@@ -1442,7 +1442,7 @@ The owner's recorded requirements are binding and are taken as given. The items 
 
 | # | Question or assumption | Assumed here |
 |---|---|---|
-| Q1 | **Name and id**: the product is "Drishti Rūpaka", the module id `rupaka`, the repository `drishti-rupaka` | yes |
+| Q1 | **Name and id**: the product is "Drishti Rūpaka", the module id `rupaka`, the repository `drishti-rupaka`. **Decided by the owner (2026-12-09): one module `rupaka` for both BI and GenBI**; no separate GenBI module or site switch: who may generate boards from a passage is the per-user permission `rupaka:passage` | **decided** |
 | Q2 | **Server language of the standalone host**: Java (a thin assembly of the Java capability jars), with Python as clients | Java |
 | Q3 | **Scale targets** of section 7.4 (1 B rows on a Lake or warehouse, 100 M on a single host, 2,000 marks, 1,000-row windows, p95 1.5 s warm, 200 MB browser) | proposed; owner to confirm or restate |
 | Q4 | **CIP defaults**: browser row cap 100,000 rows / 50 MB; browser CIPs for non-official, non-risk figures only; CIPs off by default; approval by a second person before a shared board's CIP runs for others | as the owner's 12-09 note proposed, to be confirmed |
