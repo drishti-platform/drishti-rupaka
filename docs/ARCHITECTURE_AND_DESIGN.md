@@ -226,7 +226,7 @@ sequenceDiagram
   participant S as Source
   B->>R: open board (board id)
   R->>G: may this principal read the board? which data scopes?
-  G-->>R: yes; governed data as the reader; personal data only if granted
+  G-->>R: yes, governed data as the reader, personal data only if granted
   R-->>B: the Sutra (compiled in the browser or by the server)
   B->>R: Data Protocol request: panel P, controls, window
   R->>A: model query + plan (principal, as-of, window)
@@ -959,7 +959,7 @@ sequenceDiagram
   R->>L: load staged file -> Arrow/Parquet table
   L->>D: write table + metadata
   R->>R: register personal table my.sales (scope user)
-  R-->>S: table ready; appears in the Fields pane as Private
+  R-->>S: table ready, appears in the Fields pane as Private
 ```
 
 ---
