@@ -80,7 +80,7 @@ public final class ThemeService {
 
     /** The themes for the designer's picker: id, name, title, palette and background of each. */
     public List<Map<String, Object>> list(Principal p) {
-        bi.requirePower(p, BiAccess.BI);
+        bi.requirePower(p, com.ash.drishtiplatform.rupaka.RupakaPermissions.OPEN);
         List<Map<String, Object>> out = new ArrayList<>();
         for (BiStore.Item i : items(p)) {
             Theme t = ThemeParser.parse(text(p, i)).theme();
@@ -102,7 +102,7 @@ public final class ThemeService {
 
     /** One theme as the viewer and the designer read it. */
     public Map<String, Object> get(Principal p, String ref) {
-        bi.requirePower(p, BiAccess.BI);
+        bi.requirePower(p, com.ash.drishtiplatform.rupaka.RupakaPermissions.OPEN);
         Theme t = find(p, ref);
         if (t == null) {
             throw new DrishtiException(ErrorCode.BI_NOT_FOUND, "no theme '" + ref + "' (a catalogue id, a file name such as corporate, or the theme's name)");
@@ -112,7 +112,7 @@ public final class ThemeService {
 
     /** Checks theme YAML without storing it (authors): the problems with their codes, and the theme when it reads. */
     public Map<String, Object> validate(Principal p, String yaml) {
-        bi.requirePower(p, BiAccess.AUTHOR);
+        bi.requirePower(p, com.ash.drishtiplatform.rupaka.RupakaPermissions.AUTHOR);
         ThemeParser.Result r = ThemeParser.parse(yaml);
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("valid", r.ok());

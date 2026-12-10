@@ -61,7 +61,7 @@ public final class BiAiCopilot {
     @SuppressWarnings("unchecked")
     public Map<String, Object> suggest(Principal p, String datasetRef, String goal, String currentYaml) {
         ai.on();
-        ai.bi().requirePower(p, BiAccess.AUTHOR);
+        ai.bi().requirePower(p, com.ash.drishtiplatform.rupaka.RupakaPermissions.PASSAGE);
         String text = ai.text(goal, "say what you want to see");
         Map<String, Object> model = ai.grounding(p, datasetRef);                            // a model of the model layer, or a version 1 dataset
         String have = currentYaml == null ? "" : currentYaml.length() > 20_000 ? currentYaml.substring(0, 20_000) : currentYaml;
@@ -134,7 +134,7 @@ public final class BiAiCopilot {
     @SuppressWarnings("unchecked")
     public Map<String, Object> explainChecks(Principal p, String yaml) {
         ai.on();
-        ai.bi().requirePower(p, BiAccess.AUTHOR);
+        ai.bi().requirePower(p, com.ash.drishtiplatform.rupaka.RupakaPermissions.PASSAGE);
         if (yaml == null || yaml.isBlank()) {
             throw new DrishtiException(ErrorCode.BAD_REQUEST, "send the report's YAML (yaml)");
         }
@@ -197,7 +197,7 @@ public final class BiAiCopilot {
     @SuppressWarnings("unchecked")
     public Map<String, Object> helper(Principal p, String datasetRef) {
         ai.on();
-        ai.bi().requirePower(p, BiAccess.AUTHOR);
+        ai.bi().requirePower(p, com.ash.drishtiplatform.rupaka.RupakaPermissions.PASSAGE);
         Map<String, Object> model = ai.reports().layerRef(p, datasetRef) != null ? ai.grounding(p, datasetRef) : ai.datasets().model(p, datasetRef);
         boolean layer = model.get(BiAiService.LAYER_REF) != null;                          // proposals for a model: its relationships, measures and fields: blocks
         Map<String, String> types = new LinkedHashMap<>();

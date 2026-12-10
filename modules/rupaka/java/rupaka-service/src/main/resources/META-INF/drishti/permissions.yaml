@@ -1,0 +1,28 @@
+# Project Drishti · Any data. Any domain. One grammar.
+#
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+# All rights reserved.
+#
+# PROPRIETARY AND CONFIDENTIAL.
+#
+# This file is the confidential and proprietary property of Ashutosh Sinha.
+# Unauthorised copying, use, modification, distribution or disclosure of this
+# file, via any medium, is strictly prohibited except with the express prior
+# written permission of the copyright holder.
+#
+# See the LICENSE file in the root of this repository for the full terms.
+# The permissions of the rupaka module and the BI powers they are mapped from (RupakaPermissions). The roles keep storing the powers; while the module is on, a
+# permission is held by exactly the roles that hold its power (an administrator holds all). The pivot and function powers are the platform's (analytics:use,
+# analytics:author, analytics:steward, analytics:admin: the same four powers, held on every site) and are not rupaka permissions.
+module: rupaka
+permissions:
+  rupaka:open:    { power: bi,          means: "open Rupaka and published content" }
+  rupaka:author:  { power: bi-author,   means: "make and change reports and boards, publish" }
+  rupaka:steward: { power: bi-steward,  means: "certify, decide approvals" }
+  rupaka:admin:   { power: bi-admin,    means: "Rupaka settings, every workspace" }
+  rupaka:passage: { power: bi-author,   means: "describe a board in words (BI AI)" }
+platform:
+  analytics:use:     { power: bi }
+  analytics:author:  { power: bi-author }
+  analytics:steward: { power: bi-steward }
+  analytics:admin:   { power: bi-admin }

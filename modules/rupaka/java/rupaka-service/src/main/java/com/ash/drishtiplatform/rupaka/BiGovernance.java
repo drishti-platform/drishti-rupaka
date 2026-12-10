@@ -83,7 +83,7 @@ public final class BiGovernance {
             return false;
         }
         return BiAccess.rank(bi.roleIn(bi.workspaceOf(i.workspace()), p)) >= BiAccess.rank("contributor")
-                || i.status().equals("proposed") && access.has(p, BiAccess.STEWARD);
+                || i.status().equals("proposed") && access.has(p, com.ash.drishtiplatform.rupaka.RupakaPermissions.STEWARD);
     }
 
     private BiStore.Item drafts(Principal p, String id, String what) {
@@ -121,7 +121,7 @@ public final class BiGovernance {
         out.put("publishedVersion", i.publishedVersion());
         out.put("revisions", rows);
         out.put("events", events(id));
-        out.put("canRestore", BiAccess.rank(bi.roleIn(bi.workspaceOf(i.workspace()), p)) >= BiAccess.rank("contributor") && !i.status().equals("proposed") && access.has(p, BiAccess.AUTHOR));
+        out.put("canRestore", BiAccess.rank(bi.roleIn(bi.workspaceOf(i.workspace()), p)) >= BiAccess.rank("contributor") && !i.status().equals("proposed") && access.has(p, com.ash.drishtiplatform.rupaka.RupakaPermissions.AUTHOR));
         return out;
     }
 
@@ -225,7 +225,7 @@ public final class BiGovernance {
         m.put("check", check(i));
         m.put("impact", impactMap(p, i, impactOf(i, null)));
         m.put("preview", preview(p, i));
-        m.put("mayDecide", i.status().equals("proposed") && BiAccess.rank(bi.roleIn(bi.workspaceOf(i.workspace()), p)) >= 0 || access.has(p, BiAccess.STEWARD));
+        m.put("mayDecide", i.status().equals("proposed") && BiAccess.rank(bi.roleIn(bi.workspaceOf(i.workspace()), p)) >= 0 || access.has(p, com.ash.drishtiplatform.rupaka.RupakaPermissions.STEWARD));
         return m;
     }
 
@@ -385,7 +385,7 @@ public final class BiGovernance {
         m.put("renamable", renamable(res));
         boolean refused = props.refuseBreaking() && res.change().breaking() && res.breaksPublished();
         m.put("refused", refused);
-        m.put("canForce", refused && access.has(p, BiAccess.ADMIN));
+        m.put("canForce", refused && access.has(p, com.ash.drishtiplatform.rupaka.RupakaPermissions.ADMIN));
         boolean wouldRevoke = props.revokeCertification() && res.change().breaking();
         List<String> revoke = new ArrayList<>();
         if (wouldRevoke && dataset.endorsement().equals("certified")) {

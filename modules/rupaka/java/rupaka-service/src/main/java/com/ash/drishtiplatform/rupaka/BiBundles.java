@@ -94,7 +94,7 @@ public final class BiBundles {
      * and the contributor role in each item's workspace; items they may only read, and shipped items, are listed under {@code skipped}.
      */
     public ObjectNode export(Principal p, List<String> ids, String workspace, boolean withDependencies) {
-        bi.requirePower(p, BiAccess.AUTHOR);
+        bi.requirePower(p, com.ash.drishtiplatform.rupaka.RupakaPermissions.AUTHOR);
         List<String> wanted = new ArrayList<>(ids == null ? List.of() : ids);
         if (workspace != null && !workspace.isBlank()) {
             BiStore.Workspace w = "me".equals(workspace) ? bi.personal(p) : bi.workspaceOf(workspace);
@@ -269,7 +269,7 @@ public final class BiBundles {
 
     /** As {@link #imports(Principal, JsonNode, Options)}, saying where the content came from ({@code bundle}, {@code pack <name> <version>}) for the import log. */
     public Map<String, Object> imports(Principal p, JsonNode bundle, Options o, String source) {
-        bi.requirePower(p, BiAccess.STEWARD);
+        bi.requirePower(p, com.ash.drishtiplatform.rupaka.RupakaPermissions.STEWARD);
         verify(bundle);
         List<Plan> plans = new ArrayList<>();
         Set<String> inBundle = new LinkedHashSet<>();
@@ -439,7 +439,7 @@ public final class BiBundles {
                 List<ImpactAnalyzer.Hit> hit = res.published().stream().filter(h -> !inBundle.contains(h.report().id())).toList();
                 if (res.change().breaking() && !hit.isEmpty() && props.refuseBreaking()) {
                     String names = hit.stream().map(h -> "'" + h.report().title() + "'").limit(5).collect(java.util.stream.Collectors.joining(", "));
-                    if (o.force() && access.has(p, BiAccess.ADMIN)) {
+                    if (o.force() && access.has(p, com.ash.drishtiplatform.rupaka.RupakaPermissions.ADMIN)) {
                         warnings.add("FORCED: breaks published report(s) " + names + " by removing " + String.join(", ", res.change().removed()));
                     } else {
                         blocks.add("would break published report(s) " + names + " by removing " + String.join(", ", res.change().removed())
@@ -644,13 +644,13 @@ public final class BiBundles {
 
     /** The imports whose replaced states are kept, newest first (a steward). */
     public Map<String, Object> imported(Principal p) {
-        bi.requirePower(p, BiAccess.STEWARD);
+        bi.requirePower(p, com.ash.drishtiplatform.rupaka.RupakaPermissions.STEWARD);
         return Map.of("imports", log.all().stream().map(ImportLog::summary).toList());
     }
 
     /** One import with the items it wrote and whether each is still as the import left it. */
     public Map<String, Object> importDetail(Principal p, String id) {
-        bi.requirePower(p, BiAccess.STEWARD);
+        bi.requirePower(p, com.ash.drishtiplatform.rupaka.RupakaPermissions.STEWARD);
         ObjectNode r = record(id);
         Map<String, Object> out = new LinkedHashMap<>(JSON.convertValue(ImportLog.summary(r), new com.fasterxml.jackson.core.type.TypeReference<Map<String, Object>>() {}));
         List<Map<String, Object>> items = new ArrayList<>();
@@ -692,7 +692,7 @@ public final class BiBundles {
      * {@code force} (a bi-admin) says to restore it anyway. Audited.
      */
     public Map<String, Object> rollback(Principal p, String id, boolean force) {
-        bi.requirePower(p, BiAccess.STEWARD);
+        bi.requirePower(p, com.ash.drishtiplatform.rupaka.RupakaPermissions.STEWARD);
         ObjectNode r = record(id);
         if (r.path("rolledBackAt").isTextual()) {
             throw new DrishtiException(ErrorCode.BI_CONFLICT, "import " + id + " was already rolled back by " + r.path("rolledBackBy").asText() + " at " + r.path("rolledBackAt").asText());
@@ -705,10 +705,10 @@ public final class BiBundles {
         }
         if (!changed.isEmpty() && !force) {
             throw new DrishtiException(ErrorCode.BI_CONFLICT, changed.size() + " item(s) were edited or published since the import: " + String.join(", ", changed)
-                    + ". Rolling back would lose that work; nothing was changed." + (access.has(p, BiAccess.ADMIN) ? " A bi-admin may roll back with force." : " Ask a bi-admin to roll back with force."));
+                    + ". Rolling back would lose that work; nothing was changed." + (access.has(p, com.ash.drishtiplatform.rupaka.RupakaPermissions.ADMIN) ? " A bi-admin may roll back with force." : " Ask a bi-admin to roll back with force."));
         }
         if (!changed.isEmpty()) {
-            access.require(p, BiAccess.ADMIN);
+            access.require(p, com.ash.drishtiplatform.rupaka.RupakaPermissions.ADMIN);
         }
         Instant now = Instant.now();
         int restored = 0;

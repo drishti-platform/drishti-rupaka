@@ -144,7 +144,7 @@ public final class ExpectedValueRunner {
             throw new DrishtiException(ErrorCode.BI_INVALID, "only a report, a table or a model has tests, not a " + item.kind());
         }
         if (yaml != null && !"report".equals(item.kind())) {
-            bi.requirePower(p, BiAccess.AUTHOR);
+            bi.requirePower(p, com.ash.drishtiplatform.rupaka.RupakaPermissions.AUTHOR);
         }
         String body = yaml != null ? yaml : bi.bodyFor(p, item);
         Run out = new Run(id, item.kind(), role == null || role.isBlank() ? null : role, run(p, item, body, yaml != null, role));
@@ -347,7 +347,7 @@ public final class ExpectedValueRunner {
         if (role == null) {
             return p;
         }
-        if (!p.roles().contains(role) && !bi.has(p, BiAccess.STEWARD)) {
+        if (!p.roles().contains(role) && !bi.has(p, com.ash.drishtiplatform.rupaka.RupakaPermissions.STEWARD)) {
             throw new DrishtiException(ErrorCode.BI_FORBIDDEN, p.user() + " does not hold the role '" + role + "', so cannot check as it (a bi-steward can check as any role)");
         }
         return new Principal(p.user(), List.of(role), p.embedApp());

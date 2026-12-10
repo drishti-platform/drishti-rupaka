@@ -322,7 +322,7 @@ public final class BiReportService implements RunQuestionSource {
     public Statement statement(Principal p, String id, String yaml) {
         Loaded l;
         if (yaml != null) {
-            bi.requirePower(p, BiAccess.AUTHOR);
+            bi.requirePower(p, com.ash.drishtiplatform.rupaka.RupakaPermissions.AUTHOR);
             l = load(p, null, yaml, false);
         } else {
             l = loadItem(p, id);
@@ -378,7 +378,7 @@ public final class BiReportService implements RunQuestionSource {
      * dataset answers its implicit model's.
      */
     public Map<String, Object> datasetModel(Principal p, String ref) {
-        bi.requirePower(p, BiAccess.AUTHOR);
+        bi.requirePower(p, com.ash.drishtiplatform.rupaka.RupakaPermissions.AUTHOR);
         String model = layerRef(p, ref);
         if (model != null) {
             return datasets.describeModel(p, model);
@@ -421,7 +421,7 @@ public final class BiReportService implements RunQuestionSource {
 
     /** Checks report YAML without storing it: the problems with their codes, the model, and (when {@code quality}) the accessibility and layout warnings. */
     public Map<String, Object> validate(Principal p, String yaml, boolean quality) {
-        bi.requirePower(p, BiAccess.AUTHOR);
+        bi.requirePower(p, com.ash.drishtiplatform.rupaka.RupakaPermissions.AUTHOR);
         Loaded l = load(p, null, yaml, false);
         List<ReportParser.Problem> problems = new ArrayList<>(l.problems());
         if (quality && l.parsed().report() != null) {
@@ -454,7 +454,7 @@ public final class BiReportService implements RunQuestionSource {
 
     /** Writes a report model (the structure {@link Report#toMap} has) as YAML. */
     public Map<String, Object> format(Principal p, JsonNode model) {
-        bi.requirePower(p, BiAccess.BI);
+        bi.requirePower(p, com.ash.drishtiplatform.rupaka.RupakaPermissions.OPEN);
         if (model == null || !model.isObject()) {
             throw new DrishtiException(ErrorCode.REPORT_INVALID, "send the report as an object");
         }
@@ -465,13 +465,13 @@ public final class BiReportService implements RunQuestionSource {
 
     /** The format schemas per visual family (FormatSchemas): types, families, their sections and properties. */
     public Map<String, Object> formatSchemas(Principal p) {
-        bi.requirePower(p, BiAccess.BI);
+        bi.requirePower(p, com.ash.drishtiplatform.rupaka.RupakaPermissions.OPEN);
         return FormatSchemas.get().toMap();
     }
 
     /** The visual catalogue: types, their groups and wells. */
     public Map<String, Object> catalogue(Principal p) {
-        bi.requirePower(p, BiAccess.BI);
+        bi.requirePower(p, com.ash.drishtiplatform.rupaka.RupakaPermissions.OPEN);
         return Map.of("visuals", VisualCatalogue.toMap(), "reserved", VisualCatalogue.RESERVED.stream().sorted().toList(), "slicerModes", VisualCatalogue.SLICER_MODES.stream().sorted().toList(),
                 "families", FormatSchemas.get().families());                    // a type's format family: what a theme's visual defaults are keyed by
     }
@@ -737,7 +737,7 @@ public final class BiReportService implements RunQuestionSource {
     /** As above for a draft held as text ({@code yaml}, an author's), else the stored report. */
     public Base target(Principal p, String id, String yaml) {
         if (yaml != null) {
-            bi.requirePower(p, BiAccess.AUTHOR);
+            bi.requirePower(p, com.ash.drishtiplatform.rupaka.RupakaPermissions.AUTHOR);
         }
         Loaded l = yaml != null ? load(p, null, yaml, false) : loadItem(p, id);
         if (l.dataset() == null || !ok(l.problems())) {
@@ -752,7 +752,7 @@ public final class BiReportService implements RunQuestionSource {
     private Prepared prepare(Principal p, String id, String yaml, String pageId, String visualId, JsonNode stateJson) {
         Loaded l;
         if (yaml != null) {
-            bi.requirePower(p, BiAccess.AUTHOR);
+            bi.requirePower(p, com.ash.drishtiplatform.rupaka.RupakaPermissions.AUTHOR);
             l = load(p, null, yaml, false);
         } else {
             l = loadItem(p, id);
@@ -823,7 +823,7 @@ public final class BiReportService implements RunQuestionSource {
     public Map<String, Object> pythonOf(Principal p, String id, String yaml, String pageId, String visualId) {
         Loaded l;
         if (yaml != null) {
-            bi.requirePower(p, BiAccess.AUTHOR);
+            bi.requirePower(p, com.ash.drishtiplatform.rupaka.RupakaPermissions.AUTHOR);
             l = load(p, null, yaml, false);
         } else {
             l = loadItem(p, id);

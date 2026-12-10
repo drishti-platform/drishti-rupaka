@@ -91,9 +91,9 @@ public class PythonController {
 
     @GetMapping("/runtime")
     public ResponseEntity<Map<String, Object>> runtime(@RequestAttribute(Principal.ATTRIBUTE) Principal p) {
-        bi.requirePower(p, BiAccess.BI);
+        bi.requirePower(p, com.ash.drishtiplatform.rupaka.RupakaPermissions.OPEN);
         Map<String, Object> out = new LinkedHashMap<>(runs.status());
-        out.put("mayRun", bi.has(p, BiAccess.AUTHOR));
+        out.put("mayRun", bi.has(p, com.ash.drishtiplatform.rupaka.RupakaPermissions.AUTHOR));
         return noStore(out);
     }
 
@@ -146,7 +146,7 @@ public class PythonController {
         PythonFrames.Read rows = frames.read(p, JSON.createObjectNode().put("report", report).put("page", page).put("visual", visual)
                 .set("state", body.has("state") ? body.get("state") : JSON.createObjectNode()), Integer.MAX_VALUE);
         PythonRuns.Answer a = runs.run(p, String.valueOf(manifest.get("interface")), manifest, (Map<String, Object>) item.getOrDefault("params", Map.of()),
-                new PythonRuns.Inputs(Map.of("frame.arrow", rows.arrow()), how), bi.has(p, BiAccess.AUTHOR), "visual " + visual + " of " + report);
+                new PythonRuns.Inputs(Map.of("frame.arrow", rows.arrow()), how), bi.has(p, com.ash.drishtiplatform.rupaka.RupakaPermissions.AUTHOR), "visual " + visual + " of " + report);
         Map<String, Object> out = new LinkedHashMap<>(a.body());
         out.put("measure", measure == null ? null : measure.get("name"));
         out.put("item", item.get("id"));
@@ -160,7 +160,7 @@ public class PythonController {
     /** Body {@code {source, extract, extracts?, params?}}: one Notebook cell over {@code df} (the extract) and {@code extract("<name>")}; needs bi-author. */
     @PostMapping("/cell")
     public ResponseEntity<Map<String, Object>> cell(@RequestBody JsonNode body, @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
-        bi.requirePower(p, BiAccess.AUTHOR);
+        bi.requirePower(p, com.ash.drishtiplatform.rupaka.RupakaPermissions.AUTHOR);
         String source = body.path("source").asText("");
         if (source.isBlank() || source.length() > CELL_CHARS) {
             throw new DrishtiException(ErrorCode.PYTHON_LIMIT, "a cell holds 1 to " + CELL_CHARS + " characters");
@@ -230,7 +230,7 @@ public class PythonController {
     @PostMapping("/steps")
     @SuppressWarnings("unchecked")
     public ResponseEntity<Map<String, Object>> steps(@RequestBody JsonNode body, @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
-        bi.requirePower(p, BiAccess.AUTHOR);
+        bi.requirePower(p, com.ash.drishtiplatform.rupaka.RupakaPermissions.AUTHOR);
         int limit = Math.max(1, Math.min(body.path("limit").canConvertToInt() ? body.path("limit").asInt() : STEP_ROWS, transform.maxInputRows()));
         Map<String, byte[]> files = new LinkedHashMap<>();
         List<String> fileNames = new ArrayList<>();
@@ -291,7 +291,7 @@ public class PythonController {
     /** Body {@code {extract | input, limit?}}: the profile of a frame read as the caller (per column its type, nulls, distinct values, top values...). */
     @PostMapping("/profile")
     public ResponseEntity<Map<String, Object>> profile(@RequestBody JsonNode body, @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
-        bi.requirePower(p, BiAccess.BI);
+        bi.requirePower(p, com.ash.drishtiplatform.rupaka.RupakaPermissions.OPEN);
         int limit = Math.max(1, Math.min(body.path("limit").canConvertToInt() ? body.path("limit").asInt() : CELL_ROWS, CELL_ROWS));
         JsonNode spec = body.hasNonNull("input") ? JSON.createObjectNode().set("input", body.get("input")) : body.get("extract");
         PythonFrames.Read r = frames.read(p, spec, limit);

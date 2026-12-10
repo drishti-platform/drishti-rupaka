@@ -49,7 +49,7 @@ public final class PythonItems implements PythonItemSource {
 
     /** Checks a manifest (the item page's Check button and the designer): every problem found. */
     public Map<String, Object> validate(Principal p, String yaml) {
-        bi.requirePower(p, BiAccess.BI);
+        bi.requirePower(p, com.ash.drishtiplatform.rupaka.RupakaPermissions.OPEN);
         PythonManifest.Result r = parse(yaml);
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("valid", r.ok());
@@ -65,7 +65,7 @@ public final class PythonItems implements PythonItemSource {
      */
     @Override
     public Map<String, Object> describe(Principal p, String ref, boolean viaReport) {
-        bi.requirePower(p, BiAccess.BI);
+        bi.requirePower(p, com.ash.drishtiplatform.rupaka.RupakaPermissions.OPEN);
         BiStore.Item item = find(p, ref);
         if (!viaReport && !bi.mayRead(p, item)) {
             throw new DrishtiException(ErrorCode.BI_NOT_FOUND, "no item '" + ref + "'");

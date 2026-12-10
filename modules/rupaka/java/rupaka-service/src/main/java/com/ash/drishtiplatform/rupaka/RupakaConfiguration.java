@@ -294,4 +294,21 @@ public class RupakaConfiguration {
             com.ash.drishtiplatform.framework.server.alerts.AlertProperties props) {
         return new com.ash.drishtiplatform.rupaka.alerts.BoardAlertSource(bi, users, principals, props, java.time.Clock.systemUTC());
     }
+
+    /** The permission names of the module, known to the platform's access check while the module is on. */
+    @Bean(initMethod = "register", destroyMethod = "withdraw")
+    public PermissionNames rupakaPermissionNames() {
+        return new PermissionNames();
+    }
+
+    /** Registers {@link RupakaPermissions} on start and withdraws them on close. */
+    public static final class PermissionNames {
+        public void register() {
+            RupakaPermissions.register();
+        }
+
+        public void withdraw() {
+            RupakaPermissions.withdraw();
+        }
+    }
 }

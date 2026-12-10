@@ -87,7 +87,7 @@ public final class BiBoardService {
 
     /** The reports the designer offers for a tile: the published ones, then the caller's own drafts (marked {@code draft}); a draft shows for its author only. */
     public List<Map<String, Object>> reportChoices(Principal p) {
-        bi.requirePower(p, BiAccess.AUTHOR);
+        bi.requirePower(p, com.ash.drishtiplatform.rupaka.RupakaPermissions.AUTHOR);
         List<Map<String, Object>> out = new ArrayList<>();
         for (BiStore.Item i : bi.reportItemsWithDrafts(p)) {
             Map<String, Object> m = new LinkedHashMap<>();
@@ -263,7 +263,7 @@ public final class BiBoardService {
 
     /** Checks 2.3 board YAML without storing it (authors): its structure and what its tiles name. Board pages of a report are checked with the report. */
     public Map<String, Object> validate(Principal p, String yaml) {
-        bi.requirePower(p, BiAccess.AUTHOR);
+        bi.requirePower(p, com.ash.drishtiplatform.rupaka.RupakaPermissions.AUTHOR);
         BoardParser.Result parsed = BoardParser.parse(yaml);
         List<ReportParser.Problem> problems = new ArrayList<>(parsed.problems());
         Map<String, Map<String, Object>> resolved = new LinkedHashMap<>();
@@ -282,7 +282,7 @@ public final class BiBoardService {
 
     /** A 2.3 board's YAML converted into the report with board pages it becomes (R7; nothing is stored). */
     public Map<String, Object> convert(Principal p, String yaml) {
-        bi.requirePower(p, BiAccess.AUTHOR);
+        bi.requirePower(p, com.ash.drishtiplatform.rupaka.RupakaPermissions.AUTHOR);
         String report = BoardConverter.toReport(yaml, "");
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("converted", report != null);
@@ -299,7 +299,7 @@ public final class BiBoardService {
      * line for each tile. What it writes is read back by {@link BoardParser} to the same model.
      */
     public Map<String, Object> format(Principal p, com.fasterxml.jackson.databind.JsonNode model) {
-        bi.requirePower(p, BiAccess.BI);
+        bi.requirePower(p, com.ash.drishtiplatform.rupaka.RupakaPermissions.OPEN);
         if (model == null || !model.isObject()) {
             throw new DrishtiException(ErrorCode.BOARD_INVALID, "send the board as an object");
         }

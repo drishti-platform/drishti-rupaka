@@ -100,7 +100,7 @@ public final class BiAiService {
     /** A draft report over {@code datasetRef}, written by the model from the dataset's model alone and accepted only if the report checker passes it. */
     public Map<String, Object> draft(Principal p, String datasetRef, String request) {
         on();
-        bi.requirePower(p, BiAccess.AUTHOR);
+        bi.requirePower(p, com.ash.drishtiplatform.rupaka.RupakaPermissions.PASSAGE);
         String text = text(request, "describe the report you want");
         Map<String, Object> model = grounding(p, datasetRef);                               // authors; the fields masked for this author are left out of the prompt
         String pin = pinOf(model, datasetRef);
@@ -142,7 +142,7 @@ public final class BiAiService {
     /** The model maps {@code question} to a dataset query; the engine runs it as the reader. {@code report} names the report the question is asked on, else {@code dataset}. */
     public Map<String, Object> ask(Principal p, String report, String dataset, String question) {
         on();
-        bi.requirePower(p, BiAccess.BI);
+        bi.requirePower(p, com.ash.drishtiplatform.rupaka.RupakaPermissions.OPEN);
         String text = text(question, "ask a question");
         Map<String, Object> model;
         java.util.function.Function<ModelQuery, Map<String, Object>> run;
@@ -187,7 +187,7 @@ public final class BiAiService {
     /** Lineage of the visual's measure, the engine's breakdown of its value by the main dimensions and, in aggregates mode, the model's wording of that breakdown. */
     public Map<String, Object> explain(Principal p, String report, String page, String visual, String measure, JsonNode state) {
         on();
-        bi.requirePower(p, BiAccess.BI);
+        bi.requirePower(p, com.ash.drishtiplatform.rupaka.RupakaPermissions.OPEN);
         BiReportService.Base b = reports.base(p, report, page, visual, state);
         String name = measure == null || measure.isBlank() ? (b.query().measures().isEmpty() ? "" : b.query().measures().get(0)) : measure;
         Dataset.Measure m = b.dataset().measures().get(name);
