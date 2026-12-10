@@ -1,0 +1,54 @@
+# Project Drishti · Any data. Any domain. One grammar.
+#
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+# All rights reserved.
+#
+# PROPRIETARY AND CONFIDENTIAL.
+#
+# This file is the confidential and proprietary property of Ashutosh Sinha.
+# Unauthorised copying, use, modification, distribution or disclosure of this
+# file, via any medium, is strictly prohibited except with the express prior
+# written permission of the copyright holder.
+#
+# See the LICENSE file in the root of this repository for the full terms.
+
+# The rupaka module's console part (docs/architecture/KERNEL_AND_MODULES.md section 8). While the module is off for a person, everything listed here is gone
+# for them: its routes answer 404, its templates are never drawn and its static files are not served. The core's BI shell (routes/bi_routes.py: the
+# page frame, the /bi/api proxy, the model, dataset, table, Notebook and Transform pages; core/bi.py; the BI menu) stays with the platform console.
+# Code, templates (templates/) and static files (static/, served at /static/...) live here.
+module: rupaka
+title: Rupaka
+
+routers: [plugins.rupaka.routes.pages_routes]
+registers: []
+code: [plugins.rupaka.bi_catalogue_tabs]
+paths: [/bi/catalogue, /bi/workspaces, /bi/w/, /bi/i/, /bi/environments, /bi/r/, /bi/designer, /bi/design/, /bi/run/, /admin/bi/runs,
+        /bi/api/runs/, /bi/api/admin/runs, /bi/api/catalogue-tabs]
+assets:
+  - js/drishti_bi-design*.js
+  - js/drishti_bi-elements.js
+  - js/drishti_bi-env.js
+  - js/drishti_bi-export.js
+  - js/drishti_bi-extras.js
+  - js/drishti_bi-format-*.js
+  - js/drishti_bi-frame.js
+  - js/drishti_bi-govern.js
+  - js/drishti_bi-grids.js
+  - js/drishti_bi-live.js
+  - js/drishti_bi-matrix.js
+  - js/drishti_bi-phone.js
+  - js/drishti_bi-report*.js
+  - js/drishti_bi-runs*.js
+  - js/drishti_bi-statement.js
+  - js/drishti_bi-studio.js
+  - js/drishti_bi-theme-designer.js
+  - js/drishti_bi-tooltips.js
+  - js/drishti_bi-visuals*.js
+  - css/drishti_bi-board.css
+  - css/drishti_bi-design.css
+  - css/drishti_bi-report.css
+  - css/drishti_bi-runs.css
+  - css/drishti_bi-statement.css
+  - css/drishti_bi-studio.css
+templates: [bi/catalogue.html, bi/environments.html, bi/item.html, bi/workspace.html, bi/workspaces.html, bi/runs_admin.html, bi/report.html,
+            bi/design.html, bi/design_theme.html, bi/designer.html]
