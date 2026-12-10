@@ -80,7 +80,7 @@ public class RupakaConfiguration {
 
     /** The report grammar as the model layer reads it (the port {@code ReportModels}). */
     @Bean
-    public ReportModelsImpl reportModels() {
+    public ReportModelsImpl rupakaReportModels() {
         return new ReportModelsImpl();
     }
 

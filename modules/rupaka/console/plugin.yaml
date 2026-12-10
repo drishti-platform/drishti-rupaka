@@ -16,4 +16,30 @@
 format: 2
 module: rupaka
 title: Rupaka
-routes: []   # the pages are the console plugin's (console-plugin/rupaka), served at /bi
+# The pages are drawn by the console part (console-plugin/rupaka, the console's rupaka plugin) at their own addresses under /bi; each is declared here as a route
+# of the module (under /m/rupaka/), so the module's menus, Help and switches name it by id. The landing page (pages/open.html) leads to the page itself.
+routes:
+- id: catalogue
+  path: /catalogue
+  page: open.html
+  title: Catalogue
+- id: workspace
+  path: /workspace
+  page: open.html
+  title: My workspace
+- id: runs
+  path: /runs
+  page: open.html
+  title: My runs
+- id: workspaces
+  path: /workspaces
+  page: open.html
+  title: Workspaces
+- id: designer
+  path: /designer
+  page: open.html
+  title: Report designer
+- id: environments
+  path: /environments
+  page: open.html
+  title: Promotion (test to live)

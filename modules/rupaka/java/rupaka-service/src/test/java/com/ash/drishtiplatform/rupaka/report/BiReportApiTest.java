@@ -477,4 +477,26 @@ class BiReportApiTest {
         assertThat(ds.path("refresh").path("calendar").asText()).isNotEmpty();
         assertThat(ok(call("GET", "/api/v1/bi/datasets/file:table:bi.lake_report_trades/refresh", rita(), null)).path("scheduled").asBoolean()).isFalse();
     }
+
+    @Autowired BiReportService reportService;
+
+    /**
+     * Re-homed from the framework's ModelAcceptanceTest (W7): ARCHITECTURE section 28 (BI runs, 18.2b), the access profile a report visual's answer is shared under, on the real
+     * model: rob has rita's role, so her profile; ann (MTM masked) and hana (her desk only) each have their own; a state naming the viewer has none (the answer stays personal).
+     */
+    @Test @Order(97)
+    void aReportVisualsAccessProfileIsTheSameForTheSameRolesMasksAndRowRulesOnly() throws Exception {
+        JsonNode state = json.readTree("{\"dates\":{\"from\":\"2026-10-08\",\"to\":\"2026-10-08\"}}");
+        Map<String, String> profile = new TreeMap<>();
+        for (String[] who : new String[][] {{"rita", "bi-risk"}, {"rob", "bi-risk"}, {"ann", "bi-analyst"}, {"hana", "desk-head"}}) {
+            var shared = reportService.accessProfile(new com.ash.drishtiplatform.api.kernel.security.Principal(who[0], List.of(who[1])), REPORT, "main", "by-desk", state);
+            assertThat(shared).as(who[0]).isPresent();
+            profile.put(who[0], shared.get().signature());
+        }
+        assertThat(profile.get("rob")).isEqualTo(profile.get("rita"));
+        assertThat(profile.get("ann")).isNotEqualTo(profile.get("rita"));
+        assertThat(profile.get("hana")).isNotEqualTo(profile.get("rita")).isNotEqualTo(profile.get("ann"));
+        JsonNode mine = json.readTree("{\"dates\":{\"from\":\"2026-10-08\",\"to\":\"2026-10-08\"},\"selections\":[{\"visual\":\"total\",\"field\":\"trades.desk\",\"values\":[\"@me\"]}]}");
+        assertThat(reportService.accessProfile(new com.ash.drishtiplatform.api.kernel.security.Principal("rita", List.of("bi-risk")), REPORT, "main", "by-desk", mine)).isEmpty();
+    }
 }

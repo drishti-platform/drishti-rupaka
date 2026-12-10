@@ -19,6 +19,7 @@ Rupaka is a module on one exact framework revision (see `.mvn/maven.config`). Th
 - `modules/rupaka/` the module: `module.yaml` and `java/rupaka-service` (package `com.ash.drishtiplatform.rupaka`)
 - `console-plugin/rupaka/` the console part (routes, templates, JavaScript, CSS)
 - `distribution/drishti.rupaka.yaml` the distribution file
+- `tools/app.py` build, pack (the `.dmod`, verified with its conformance checks), install and test against the one framework revision of `.mvn/maven.config`
 
 ## What it covers
 

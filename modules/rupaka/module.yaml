@@ -47,3 +47,6 @@ api:
 console:
   plugin: console/plugin.yaml
   domain-label: Rupaka
+# The kernel internals rupaka still reaches (KERNEL_AND_MODULES.md section 3.3): the packer writes the list here from the file, and
+# stamps kernel-build (the one kernel build this package loads on). Only a verified first-party module may declare it.
+kernel-internals: java/kernel-internals.txt
