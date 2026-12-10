@@ -132,7 +132,7 @@ public class BiReportController {
             @org.springframework.web.bind.annotation.RequestHeader(value = HttpHeaders.ACCEPT, required = false) String accept) {
         com.ash.drishtiplatform.framework.server.analytics.host.runs.RunSources r = runs == null ? null : runs.getIfAvailable();
         if (r != null && r.async(prefer) && !explain && !"arrow".equalsIgnoreCase(format)) {
-            return r.submit(r.report(p, id, body.path("page").asText(""), body.path("visual").asText(""), body.get("state"), body.path("interaction").asBoolean(false),
+            return com.ash.drishtiplatform.framework.server.bi.runs.RunsController.submit(r, r.report(p, id, body.path("page").asText(""), body.path("visual").asText(""), body.get("state"), body.path("interaction").asBoolean(false),
                     body.path("supersedes").isTextual() ? body.path("supersedes").asText() : null, null), prefer, "json", p, body.path("confirm").asBoolean(false),
                     body.path("confirmToken").isTextual() ? body.path("confirmToken").asText() : null);
         }
