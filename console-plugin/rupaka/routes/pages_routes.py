@@ -20,7 +20,7 @@ from __future__ import annotations
 import json
 from urllib.parse import quote
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse, RedirectResponse, Response
 
 from core.backend import BackendError
@@ -28,7 +28,15 @@ from core.csrf import json_body
 from routes.bi_routes import QUERY_WAIT_SECONDS, _page, _problem
 from routes.common import ident, render
 
-router = APIRouter(include_in_schema=False)
+
+
+def _bi_switched_on(request: Request) -> None:
+    """``bi.enabled=false`` in a console: no BI page exists (404), as before the module moved out (the routers were then never included)."""
+    if not request.app.state.bi_on:
+        raise HTTPException(status_code=404)
+
+
+router = APIRouter(include_in_schema=False, dependencies=[Depends(_bi_switched_on)])
 
 
 def _board_as_report(item: str) -> str:
