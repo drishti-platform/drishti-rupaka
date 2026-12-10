@@ -478,7 +478,7 @@ class BiReportApiTest {
         assertThat(ok(call("GET", "/api/v1/bi/datasets/file:table:bi.lake_report_trades/refresh", rita(), null)).path("scheduled").asBoolean()).isFalse();
     }
 
-    @Autowired BiReportService reportService;
+    @Autowired com.ash.drishtiplatform.framework.server.analytics.host.runs.RunQuestionSource reportService;   // the platform's port; the hosted module answers behind it
 
     /**
      * Re-homed from the framework's ModelAcceptanceTest (W7): ARCHITECTURE section 28 (BI runs, 18.2b), the access profile a report visual's answer is shared under, on the real

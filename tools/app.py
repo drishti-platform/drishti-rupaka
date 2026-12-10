@@ -7,6 +7,7 @@
     python3 tools/app.py pack                           rupaka-<version>.dmod in target/dmod, packed against THE EXEC JAR it will run on, then verified with its conformance checks
     python3 tools/app.py install                        into the application's folder (--app-home): the .dmod in <app-home>/modules, the distribution, the console part
     python3 tools/app.py install-console                only the console part (console-plugin/rupaka, package name plugins.rupaka) into the console's plugin folder
+    python3 tools/app.py it [-- mvn args]               the module's server tests (tests/it) on the hosted module: the framework's server jar and stock packages plus rupaka-<version>.dmod from pack
     python3 tools/app.py test                           tests/ of the console part (needs the framework checkout: DRISHTI_FRAMEWORK)
 
 Rupaka is a module the framework does not depend on: it requires no other module, and it is built on the framework revision of .mvn/maven.config and refuses any
@@ -243,6 +244,19 @@ def test(a) -> int:
     return subprocess.run(cmd, cwd=ROOT, env=env).returncode
 
 
+def it(a) -> int:
+    """tests/it: the Spring tests of the module on the module as the server hosts it (the .dmod made by pack, the framework's own server jar)."""
+    home = fw_home(a)
+    if check(a):
+        return 1
+    if not sorted(DMODS.glob("rupaka-*.dmod")):
+        die("no package in target/dmod: python3 tools/app.py build, then pack")
+    mvn = [shutil.which("mvn")] if shutil.which("mvn") else ["sh", str(home / "mvnw")] if (home / "mvnw").is_file() else die("no mvn on the PATH and no mvnw in the framework")
+    cmd = [*mvn, *maven_args(a, home), "clean", "verify", "-pl", "tests/it", *a.mvn_args]
+    say(" ".join(cmd))
+    return subprocess.run(cmd, cwd=ROOT).returncode
+
+
 def parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--framework", help="the framework folder (a checkout or an install); else DRISHTI_FRAMEWORK or DRISHTI_HOME (one of them is required)")
@@ -260,6 +274,8 @@ def parser() -> argparse.ArgumentParser:
     for n in ("install", "install-console"):
         sp = sub.add_parser(n)
         sp.add_argument("--console-plugins", help="the console plugin folder (its setting plugins.dirs); else <app-home>/console-plugins")
+    i = sub.add_parser("it")
+    i.add_argument("mvn_args", nargs="*", help="more Maven arguments, e.g. -Dtest=DistApiTest")
     t = sub.add_parser("test")
     t.add_argument("pytest_args", nargs="*")
     return p
@@ -267,7 +283,7 @@ def parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     a = parser().parse_args(argv)
-    return {"check": check, "build": build, "pack": pack, "install": install, "install-console": install_console, "test": test}[a.cmd](a)
+    return {"check": check, "build": build, "pack": pack, "install": install, "install-console": install_console, "it": it, "test": test}[a.cmd](a)
 
 
 if __name__ == "__main__":

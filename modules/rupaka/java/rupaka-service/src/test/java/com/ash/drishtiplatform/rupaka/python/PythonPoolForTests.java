@@ -15,17 +15,13 @@
  */
 package com.ash.drishtiplatform.rupaka.python;
 
-import com.ash.drishtiplatform.lake.tck.TestRoots;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
-import org.springframework.test.context.DynamicPropertyRegistry;
 
 /**
- * The compute pool {@code python} for the tests that run code people write over the whole server: the interpreter with pandas and pyarrow
- * ({@code -Ddrishti.compute.test.python}, {@code DRISHTI_PYTHON}, the console's virtual environment, or {@code python3}), and the shipped
- * {@code config/compute/compute.yaml} switched on for it. Whether the pool may run here (Linux with Landlock, the pinned versions) is the
+ * The interpreter for the tests that run code people write: the interpreter with pandas and pyarrow
+ * ({@code -Ddrishti.compute.test.python}, {@code DRISHTI_PYTHON}, the console's virtual environment, or {@code python3}). Whether the pool may run here (Linux with Landlock, the pinned versions) is the
  * server's own answer ({@code GET /api/v1/bi/python/runtime}): a test skips with that reason, never fails, where it cannot.
  */
 public final class PythonPoolForTests {
@@ -46,17 +42,6 @@ public final class PythonPoolForTests {
             }
         }
         return found;
-    }
-
-    /** Switches compute on with the shipped compute file and this interpreter (nothing changes when there is none: Python then refuses in words). */
-    public static void register(DynamicPropertyRegistry r) {
-        String py = interpreter();
-        if (py == null) {
-            return;
-        }
-        r.add("drishti.compute.file", () -> Path.of(TestRoots.repo(), "config", "compute", "compute.yaml").toAbsolutePath().normalize().toString());
-        r.add("DRISHTI_COMPUTE_ENABLED", () -> "true");
-        r.add("DRISHTI_PYTHON", () -> py);
     }
 
     private static String look() {

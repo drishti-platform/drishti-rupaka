@@ -73,7 +73,6 @@ class LanguagesApiTest {
 
     @Autowired MockMvc mvc;
     @Autowired TokenVerifier tokens;
-    @Autowired com.ash.drishtiplatform.rupaka.python.PythonRuns pythonRuns;
     final ObjectMapper json = new ObjectMapper();
 
     @DynamicPropertySource
@@ -184,6 +183,14 @@ class LanguagesApiTest {
         var r = mvc.perform(put("/api/v1/admin/role-definitions/" + name).header("Authorization", admin()).contentType(MediaType.APPLICATION_JSON)
                 .content(json.writeValueAsString(Map.of("kinds", List.of("*"), "approve", false, "raw", raw, "bi", List.of("bi"))))).andReturn().getResponse();
         assertThat(r.getStatus()).as(r.getContentAsString()).isEqualTo(200);
+    }
+
+    /** Why Python does not run here, or empty: the server's own answer (GET /api/v1/bi/python/runtime), as the module hosted on it gives it. */
+    java.util.Optional<String> pythonUnavailable() throws Exception {
+        var res = mvc.perform(get("/api/v1/bi/python/runtime").header("Authorization", admin())).andReturn().getResponse();
+        assertThat(res.getStatus()).as(res.getContentAsString()).isEqualTo(200);
+        JsonNode status = json.readTree(res.getContentAsString());
+        return status.path("runs").asBoolean() ? java.util.Optional.empty() : java.util.Optional.of(status.path("why").asText("unknown"));
     }
 
     ResultActions call(String method, String path, String who, Object body) throws Exception {
@@ -313,7 +320,7 @@ class LanguagesApiTest {
 
     @Test @Order(22)
     void aPythonColumnIsComputedOverTheReadersRowsAndTheLineageReachesThePackKind() throws Exception {
-        java.util.Optional<String> why = pythonRuns.unavailable();      // the server's own answer: Linux with Landlock and the pinned interpreter (PythonPoolForTests)
+        java.util.Optional<String> why = pythonUnavailable();      // the server's own answer: Linux with Landlock and the pinned interpreter (PythonPoolForTests)
         org.junit.jupiter.api.Assumptions.assumeTrue(why.isEmpty(), () -> "Python does not run here: " + why.orElse(""));
         Map<String, Object> q = Map.of("mq", 1, "model", "lang-bucket-view@1", "select", Map.of("fields", List.of("trades.bucket"), "measures", List.of("Trades", "K")), "time",
                 Map.of("as-of", DAY));

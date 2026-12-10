@@ -32,5 +32,6 @@
   <description>Drishti Rupaka: BI and GenBI as the module rupaka on the Drishti framework.</description>
   <modules>
     <module>modules/rupaka</module>
+    <module>tests/it</module>
   </modules>
 </project>

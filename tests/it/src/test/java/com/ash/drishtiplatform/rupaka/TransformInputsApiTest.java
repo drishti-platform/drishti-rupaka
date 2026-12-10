@@ -74,7 +74,6 @@ class TransformInputsApiTest {
 
     @Autowired MockMvc mvc;
     @Autowired TokenVerifier tokens;
-    @Autowired com.ash.drishtiplatform.rupaka.python.PythonRuns pythonRuns;
     final ObjectMapper json = new ObjectMapper();
 
     @DynamicPropertySource
@@ -166,6 +165,14 @@ class TransformInputsApiTest {
         assertThat(r.getStatus()).as(r.getContentAsString()).isEqualTo(200);
     }
 
+    /** Why Python does not run here, or empty: the server's own answer (GET /api/v1/bi/python/runtime), as the module hosted on it gives it. */
+    java.util.Optional<String> pythonUnavailable() throws Exception {
+        var res = mvc.perform(get("/api/v1/bi/python/runtime").header("Authorization", admin())).andReturn().getResponse();
+        assertThat(res.getStatus()).as(res.getContentAsString()).isEqualTo(200);
+        JsonNode status = json.readTree(res.getContentAsString());
+        return status.path("runs").asBoolean() ? java.util.Optional.empty() : java.util.Optional.of(status.path("why").asText("unknown"));
+    }
+
     ResultActions call(String method, String path, String who, Object body) throws Exception {
         var req = "POST".equals(method) ? post(java.net.URI.create(path)) : get(java.net.URI.create(path));
         req.header("Authorization", who);
@@ -251,7 +258,7 @@ class TransformInputsApiTest {
 
     @Test @Order(5)
     void aPythonDatasetWithAKindInputRunsAsTheReader() throws Exception {
-        java.util.Optional<String> why = pythonRuns.unavailable();      // the server's own answer: Linux with Landlock and the pinned interpreter (PythonPoolForTests)
+        java.util.Optional<String> why = pythonUnavailable();      // the server's own answer: Linux with Landlock and the pinned interpreter (PythonPoolForTests)
         org.junit.jupiter.api.Assumptions.assumeTrue(why.isEmpty(), () -> "Python does not run here: " + why.orElse(""));
         Map<String, Object> q = Map.of("mq", 1, "model", "desk-notional-prep@1", "select", Map.of("fields", List.of("desks.desk"), "measures", List.of("Notional")),
                 "time", Map.of("as-of", DAY));
@@ -278,7 +285,7 @@ class TransformInputsApiTest {
         problem(call("POST", "/api/v1/bi/python/cell", as("rita", "bi-risk"), Map.of("source", "df.shape", "extract", Map.of("input", TRADES_IN))), 403, "DRS-9002");
         problem(call("POST", "/api/v1/bi/python/cell", as("wes", "risk-author"), Map.of("source", " ", "extract", Map.of("input", TRADES_IN))), 413, "DRS-9072");
         problem(call("POST", "/api/v1/bi/python/cell", as("wes", "risk-author"), Map.of("source", "df.shape")), 422, "DRS-9070");        // no rows named
-        java.util.Optional<String> why = pythonRuns.unavailable();
+        java.util.Optional<String> why = pythonUnavailable();
         org.junit.jupiter.api.Assumptions.assumeTrue(why.isEmpty(), () -> "Python does not run here: " + why.orElse(""));
         JsonNode cell = ok(call("POST", "/api/v1/bi/python/cell", as("wes", "risk-author"), Map.of("source", "print(df.groupby('desk')['notional'].sum().to_dict())",
                 "extract", Map.of("input", TRADES_IN), "params", Map.of())));
@@ -297,7 +304,7 @@ class TransformInputsApiTest {
         Map<String, Object> ask = Map.of("name", "desk-notional-prep", "source", "def run(trades, params):\n    df = trades.groupby('desk', as_index=False)['notional'].sum()\n    return df\n",
                 "inputs", List.of(Map.of("name", "trades", "input", TRADES_IN)), "asOf", DAY);
         problem(call("POST", "/api/v1/bi/python/steps", as("rita", "bi-risk"), ask), 403, "DRS-9002");
-        java.util.Optional<String> why = pythonRuns.unavailable();
+        java.util.Optional<String> why = pythonUnavailable();
         org.junit.jupiter.api.Assumptions.assumeTrue(why.isEmpty(), () -> "Python does not run here: " + why.orElse(""));
         JsonNode steps = ok(call("POST", "/api/v1/bi/python/steps", as("wes", "risk-author"), ask));
         assertThat(steps.toString()).as(steps.toString()).contains("DESK-A").contains("92000");
@@ -311,7 +318,7 @@ class TransformInputsApiTest {
     void aProfileDescribesTheReadersFrameAndRefusesWhatNamesNoRows() throws Exception {
         problem(call("POST", "/api/v1/bi/python/profile", as("rita", "bi-risk"), Map.of()), 422, "DRS-9070");
         problem(call("POST", "/api/v1/bi/python/profile", as("rita", "bi-risk"), Map.of("input", Map.of("kind", "no-such-kind"))), 422, "DRS-9102");
-        java.util.Optional<String> why = pythonRuns.unavailable();
+        java.util.Optional<String> why = pythonUnavailable();
         org.junit.jupiter.api.Assumptions.assumeTrue(why.isEmpty(), () -> "Python does not run here: " + why.orElse(""));
         JsonNode rita = ok(call("POST", "/api/v1/bi/python/profile", as("rita", "bi-risk"), Map.of("input", TRADES_IN, "asOf", DAY)));
         assertThat(rita.path("inputRows").asInt()).isEqualTo(24);

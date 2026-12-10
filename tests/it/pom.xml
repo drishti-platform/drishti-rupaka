@@ -1,0 +1,156 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Project Drishti · Any data. Any domain. One grammar.
+
+  Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+  All rights reserved.
+
+  PROPRIETARY AND CONFIDENTIAL.
+
+  This file is the confidential and proprietary property of Ashutosh Sinha.
+  Unauthorised copying, use, modification, distribution or disclosure of this
+  file, via any medium, is strictly prohibited except with the express prior
+  written permission of the copyright holder.
+
+  See the LICENSE file in the root of this repository for the full terms.
+-->
+<!-- The rupaka module's server tests, run on the module as the server hosts it: the framework install's own server jar (the kernel of the test JVM,
+     taken from inside its exec jar), the stock .dmod packages of the install plus this repository's rupaka .dmod (target/dmod, made by tools/app.py
+     pack against that exec jar), and a first-party list of all of them written by the install's own packer. The module loads in its own child context
+     with its own wiring, exactly as on a running server; the tests reach it through the server's HTTP surface (MockMvc over the kernel's context).
+     Its test dependencies are the framework's, from the framework's SDK repository at the exact revision. -->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>com.ash.drishtiplatform.framework</groupId>
+    <artifactId>drishti-rupaka-app</artifactId>
+    <version>${revision}</version>
+    <relativePath>../../pom.xml</relativePath>
+  </parent>
+  <artifactId>drishti-rupaka-it</artifactId>
+  <name>drishti-rupaka-it</name>
+  <description>The rupaka module's tests on the hosted module: the API, distribution, statement, editor, model acceptance, BI deploy and live BI cases, on the pinned framework</description>
+  <dependencies>
+    <dependency><groupId>com.ash.drishtiplatform.api</groupId><artifactId>drishti-analytics-api</artifactId><scope>test</scope></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-server</artifactId><version>${project.version}</version><scope>test</scope></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-server</artifactId><version>${project.version}</version><type>test-jar</type><scope>test</scope></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-engine</artifactId><version>${project.version}</version><type>test-jar</type><scope>test</scope></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-testkit</artifactId><version>${project.version}</version><scope>test</scope></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-testroots</artifactId><version>${project.version}</version><scope>test</scope></dependency>
+    <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-test</artifactId><scope>test</scope></dependency>
+    <dependency>
+      <groupId>com.icegreen</groupId><artifactId>greenmail-junit5</artifactId><scope>test</scope>   <!-- the distribution tests' SMTP server; the mail API comes from spring-boot-starter-mail -->
+      <exclusions>
+        <exclusion><groupId>jakarta.mail</groupId><artifactId>jakarta.mail-api</artifactId></exclusion>
+        <exclusion><groupId>org.eclipse.angus</groupId><artifactId>jakarta.mail</artifactId></exclusion>
+      </exclusions>
+    </dependency>
+  </dependencies>
+  <properties>
+    <!-- the pinned framework: a checkout built with `build jar` and `build sdk` (framework tier), or an install (tools/app.py passes -Ddrishti.framework) -->
+    <drishti.framework>${env.DRISHTI_FRAMEWORK}</drishti.framework>
+    <drishti.app.root>${project.basedir}/../..</drishti.app.root>
+    <drishti.exec.jar>${drishti.framework}/lib/drishti-server-${project.version}-exec.jar</drishti.exec.jar>
+    <drishti.modules.home>${project.build.directory}/modules-home</drishti.modules.home>
+    <drishti.it.forks>2</drishti.it.forks>
+    <maven.deploy.skip>true</maven.deploy.skip>
+    <maven.install.skip>true</maven.install.skip>
+  </properties>
+  <build>
+    <plugins>
+      <plugin>
+        <!-- the modules as the test servers run them: the framework install's stock packages, this application's rupaka package (target/dmod, packed
+             against the install's exec jar), and a first-party list of all of them written by the install's own packer -->
+        <artifactId>maven-antrun-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>modules-home</id>
+            <phase>pre-integration-test</phase>
+            <goals><goal>run</goal></goals>
+            <configuration>
+              <target>
+                <fail message="no ${drishti.exec.jar}: name the framework with -Ddrishti.framework=&lt;framework&gt; (python3 tools/app.py does)">
+                  <condition><not><available file="${drishti.exec.jar}"/></not></condition>
+                </fail>
+                <fail message="no rupaka package in ${drishti.app.root}/target/dmod: python3 tools/app.py build and pack first">
+                  <condition><not><resourcecount count="1"><fileset dir="${drishti.app.root}/target/dmod" includes="rupaka-*.dmod" erroronmissingdir="false"/></resourcecount></not></condition>
+                </fail>
+                <delete dir="${drishti.modules.home}"/>
+                <copy todir="${drishti.modules.home}">
+                  <fileset dir="${drishti.framework}/modules" includes="*.dmod" excludes="rupaka-*.dmod"/>
+                  <fileset dir="${drishti.app.root}/target/dmod" includes="rupaka-*.dmod"/>
+                </copy>
+                <!-- the kernel of the in-process tests: the install's own drishti-server jar, from inside its exec jar (the stamp the package was packed for) -->
+                <delete dir="${project.build.directory}/install-kernel"/>
+                <unzip src="${drishti.exec.jar}" dest="${project.build.directory}/install-kernel">
+                  <patternset><include name="BOOT-INF/lib/drishti-server-${project.version}.jar"/></patternset>
+                  <mapper type="flatten"/>
+                </unzip>
+                <java jar="${drishti.exec.jar}" fork="true" failonerror="true" dir="${project.build.directory}">
+                  <env key="DRISHTI_HOME" value="${drishti.framework}"/>
+                  <arg value="module"/><arg value="first-party"/><arg value="${drishti.modules.home}"/><arg value="--out"/><arg value="${drishti.modules.home}/first-party.yaml"/>
+                </java>
+              </target>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <executions>
+          <execution>
+            <!-- every test here runs on the packaged module (target/dmod, made after the build by tools/app.py pack): the tests run in the
+                 integration-test step (mvn verify), so `mvn package` of the root builds and compiles them and runs nothing -->
+            <id>default-test</id>
+            <phase>integration-test</phase>
+          </execution>
+          <execution>
+            <id>timing-budget-tests</id>
+            <phase>integration-test</phase>
+          </execution>
+        </executions>
+        <configuration>
+          <!-- a JVM per test class: a module's functions are registered once per JVM, so two servers on the same package in one JVM refuse the second -->
+          <reuseForks>false</reuseForks>
+          <forkCount>${drishti.it.forks}</forkCount>
+          <!-- the in-process kernel is the install's (see modules-home above): the SDK's drishti-server jars leave the class path, the install's jar and
+               the SDK's test jar (helpers, no stamp) take their place -->
+          <classpathDependencyExcludes>
+            <classpathDependencyExclude>com.ash.drishtiplatform.framework:drishti-server</classpathDependencyExclude>
+          </classpathDependencyExcludes>
+          <additionalClasspathElements>
+            <additionalClasspathElement>${project.build.directory}/install-kernel/drishti-server-${project.version}.jar</additionalClasspathElement>
+            <additionalClasspathElement>${settings.localRepository}/com/ash/drishtiplatform/framework/drishti-server/${project.version}/drishti-server-${project.version}-tests.jar</additionalClasspathElement>
+          </additionalClasspathElements>
+          <systemPropertyVariables>
+            <drishti.framework>${drishti.framework}</drishti.framework>
+            <drishti.test.dir>${project.build.directory}/test-run/fork${surefire.forkNumber}</drishti.test.dir>
+            <drishti.data.dir>${project.build.directory}/test-run/fork${surefire.forkNumber}/data</drishti.data.dir>
+            <drishti.identity.users-file>${project.build.directory}/test-run/fork${surefire.forkNumber}/identity/users.json</drishti.identity.users-file>
+            <drishti.identity.audit-file>${project.build.directory}/test-run/fork${surefire.forkNumber}/identity/audit.jsonl</drishti.identity.audit-file>
+            <drishti.identity.iterations>1000</drishti.identity.iterations>
+            <drishti.disk.min-free-gb>1</drishti.disk.min-free-gb>
+            <drishti.disk.min-free-percent>1</drishti.disk.min-free-percent>
+            <spring.test.context.cache.maxSize>64</spring.test.context.cache.maxSize>
+            <drishti.modules.home>${drishti.modules.home}</drishti.modules.home>
+            <drishti.ui-kit.dir>${drishti.framework}/config/ui-kit</drishti.ui-kit.dir>
+            <drishti.ui-kit.site-dir>${project.build.directory}/test-run/fork${surefire.forkNumber}/ui-kit</drishti.ui-kit.site-dir>
+            <drishti.packs.dir>${drishti.framework}/config/packs</drishti.packs.dir>
+            <drishti.packs.extra-dirs>${drishti.framework}/examples/packs</drishti.packs.extra-dirs>
+            <drishti.packs.enabled>finance</drishti.packs.enabled>
+            <drishti.rachana.dirs>${project.build.directory}/test-run/fork${surefire.forkNumber}/no-site-sutras</drishti.rachana.dirs>
+            <drishti.identity.preferences-dir>${project.build.directory}/test-run/fork${surefire.forkNumber}/identity/preferences</drishti.identity.preferences-dir>
+            <drishti.governance.dir>${project.build.directory}/test-run/fork${surefire.forkNumber}/governance</drishti.governance.dir>
+            <DRISHTI_CACHE_ROOT>${project.build.directory}/test-run/fork${surefire.forkNumber}/cache</DRISHTI_CACHE_ROOT>
+            <drishti.sources.connectors-dir>${project.build.directory}/test-run/fork${surefire.forkNumber}/connectors</drishti.sources.connectors-dir>
+            <drishti.bi.governance.imports-dir>${project.build.directory}/test-run/fork${surefire.forkNumber}/bi-imports</drishti.bi.governance.imports-dir>
+            <drishti.exec.jar>${drishti.exec.jar}</drishti.exec.jar>
+          </systemPropertyVariables>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
+</project>
