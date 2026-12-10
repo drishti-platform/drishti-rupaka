@@ -142,7 +142,7 @@ class PackBiDeployTest {
     void theUploadPreviewDryRunsTheBiContentAndTheDeployLoadsItAsPublishedItemsForThePack() throws Exception {
         JsonNode up = upload(TestArchives.bundle("lakepack", "1.0.1", files("1.0.1", DATASET)));
         assertThat(up.path("ok").asBoolean()).as(up.toString()).isTrue();
-        assertThat(up.path("bi").path("items").asInt()).isEqualTo(2);
+        assertThat(up.path("bi").path("items").asInt()).as(up.toString()).isEqualTo(2);
         assertThat(up.path("bi").path("kinds").toString()).contains("\"table\":1").contains("\"report\":1");
         assertThat(mvc.perform(get("/api/v1/bi/items/pk-lakepack-table-lake-items")).andReturn().getResponse().getStatus()).as("a preview loads nothing").isEqualTo(404);
 

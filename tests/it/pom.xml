@@ -55,6 +55,8 @@
     <drishti.exec.jar>${drishti.framework}/lib/drishti-server-${project.version}-exec.jar</drishti.exec.jar>
     <drishti.modules.home>${project.build.directory}/modules-home</drishti.modules.home>
     <drishti.it.forks>2</drishti.it.forks>
+    <!-- Arrow (the Python and transform inputs) reads direct buffers: as the framework's server module opens java.nio for its tests -->
+    <argLine>--add-opens=java.base/java.nio=ALL-UNNAMED</argLine>
     <maven.deploy.skip>true</maven.deploy.skip>
     <maven.install.skip>true</maven.install.skip>
   </properties>
