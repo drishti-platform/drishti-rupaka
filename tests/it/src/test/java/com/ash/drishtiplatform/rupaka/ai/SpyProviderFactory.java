@@ -14,7 +14,6 @@
  * See the LICENSE file in the root of this repository for the full terms.
  */
 package com.ash.drishtiplatform.rupaka.ai;
-package com.ash.drishtiplatform.rupaka.ai;
 
 import com.ash.drishtiplatform.ai.MockProvider;
 import com.ash.drishtiplatform.ai.api.Capability;
@@ -52,7 +51,7 @@ public final class SpyProviderFactory implements ProviderFactory {
             @Override public List<ModelInfo> models() { return mock.models(); }
             @Override public Optional<EmbeddingModel> embeddingModel(String name) { return mock.embeddingModel(name); }
             @Override public Readiness check() { return mock.check(); }
-            @Override public void close() throws Exception { mock.close(); }
+            @Override public void close() { mock.close(); }
 
             @Override
             public Optional<LlmModel> chatModel(String name) {

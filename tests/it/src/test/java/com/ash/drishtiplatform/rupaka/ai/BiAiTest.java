@@ -14,7 +14,6 @@
  * See the LICENSE file in the root of this repository for the full terms.
  */
 package com.ash.drishtiplatform.rupaka.ai;
-package com.ash.drishtiplatform.rupaka.ai;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -215,5 +214,4 @@ class BiAiTest extends BiAiSupport {
         assertThat(why.path("lineage").path("sources").get(0).path("dataset").asText() + "@" + why.path("lineage").path("sources").get(0).path("version").asText())
                 .isEqualTo("bi.lake_trade@1.0.0");
     }
-}
 }

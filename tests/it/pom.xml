@@ -39,6 +39,7 @@
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-engine</artifactId><version>${project.version}</version><type>test-jar</type><scope>test</scope></dependency>
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-testkit</artifactId><version>${project.version}</version><scope>test</scope></dependency>
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-testroots</artifactId><version>${project.version}</version><scope>test</scope></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.ai</groupId><artifactId>drishti-ai</artifactId><scope>test</scope></dependency>   <!-- the platform's mock model, which the BI AI cases wrap to read the prompts -->
     <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-test</artifactId><scope>test</scope></dependency>
     <dependency>
       <groupId>com.icegreen</groupId><artifactId>greenmail-junit5</artifactId><scope>test</scope>   <!-- the distribution tests' SMTP server; the mail API comes from spring-boot-starter-mail -->

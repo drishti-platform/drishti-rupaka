@@ -14,7 +14,6 @@
  * See the LICENSE file in the root of this repository for the full terms.
  */
 package com.ash.drishtiplatform.rupaka.ai;
-package com.ash.drishtiplatform.rupaka.ai;
 
 import com.ash.drishtiplatform.ai.api.ChatRequest;
 import java.util.ArrayList;
