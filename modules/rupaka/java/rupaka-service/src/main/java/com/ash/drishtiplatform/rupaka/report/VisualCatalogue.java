@@ -45,69 +45,72 @@ public final class VisualCatalogue {
     /** Slicer modes: a list of values, a dropdown of them, a range, and the relative-date slicer ({@link RelativeDates}). */
     public static final Set<String> SLICER_MODES = Set.of("list", "dropdown", "range", "relative-date");
 
-    private static final Map<String, Type> TYPES = new LinkedHashMap<>();
+    private static final Map<String, Type> TYPES = java.util.Collections.unmodifiableMap(registry());
 
-    static {
+    /** The catalogue, built once; what is published is unmodifiable (every person using the module shares it). */
+    private static Map<String, Type> registry() {
+        Map<String, Type> m = new LinkedHashMap<>();
         Well axis = new Well(Kind.FIELD, true, 1);
         Well legend = new Well(Kind.FIELD, false, 1);
         Well values = new Well(Kind.MEASURE, true, 0);
         for (String t : List.of("bar", "column", "line", "area")) {
-            put(t, "chart", "axis", axis, "legend", legend, "values", values, "split", new Well(Kind.FIELD, false, 1));        // split: small multiples (one chart per value)
+            put(m, t, "chart", "axis", axis, "legend", legend, "values", values, "split", new Well(Kind.FIELD, false, 1));        // split: small multiples (one chart per value)
         }
-        put("combo", "chart", "axis", axis, "values", values, "secondary", new Well(Kind.MEASURE, false, 0));
-        put("scatter", "chart", "details", new Well(Kind.FIELD, true, 1), "x", new Well(Kind.MEASURE, true, 1), "y", new Well(Kind.MEASURE, true, 1), "size",
+        put(m, "combo", "chart", "axis", axis, "values", values, "secondary", new Well(Kind.MEASURE, false, 0));
+        put(m, "scatter", "chart", "details", new Well(Kind.FIELD, true, 1), "x", new Well(Kind.MEASURE, true, 1), "y", new Well(Kind.MEASURE, true, 1), "size",
                 new Well(Kind.MEASURE, false, 1));
         for (String t : List.of("pie", "donut")) {
-            put(t, "chart", "axis", axis, "values", new Well(Kind.MEASURE, true, 1));
+            put(m, t, "chart", "axis", axis, "values", new Well(Kind.MEASURE, true, 1));
         }
-        put("bubble", "chart", "details", new Well(Kind.FIELD, true, 1), "x", new Well(Kind.MEASURE, true, 1), "y", new Well(Kind.MEASURE, true, 1), "size",
+        put(m, "bubble", "chart", "details", new Well(Kind.FIELD, true, 1), "x", new Well(Kind.MEASURE, true, 1), "y", new Well(Kind.MEASURE, true, 1), "size",
                 new Well(Kind.MEASURE, true, 1));
-        put("funnel", "chart", "axis", axis, "values", new Well(Kind.MEASURE, true, 1));
-        put("histogram", "chart", "axis", axis, "values", new Well(Kind.MEASURE, true, 1));
-        put("box", "chart", "axis", legend, "details", axis, "values", new Well(Kind.MEASURE, true, 1));
-        put("map", "chart", "location", legend, "latitude", legend, "longitude", legend, "details", legend, "values", new Well(Kind.MEASURE, true, 1));
-        put("waterfall", "chart", "axis", axis, "values", new Well(Kind.MEASURE, true, 1));
+        put(m, "funnel", "chart", "axis", axis, "values", new Well(Kind.MEASURE, true, 1));
+        put(m, "histogram", "chart", "axis", axis, "values", new Well(Kind.MEASURE, true, 1));
+        put(m, "box", "chart", "axis", legend, "details", axis, "values", new Well(Kind.MEASURE, true, 1));
+        put(m, "map", "chart", "location", legend, "latitude", legend, "longitude", legend, "details", legend, "values", new Well(Kind.MEASURE, true, 1));
+        put(m, "waterfall", "chart", "axis", axis, "values", new Well(Kind.MEASURE, true, 1));
         for (String t : List.of("sunburst", "icicle")) {
-            put(t, "chart", "axis", new Well(Kind.FIELD, true, 5), "values", new Well(Kind.MEASURE, true, 1), "colour", new Well(Kind.MEASURE, false, 1));
+            put(m, t, "chart", "axis", new Well(Kind.FIELD, true, 5), "values", new Well(Kind.MEASURE, true, 1), "colour", new Well(Kind.MEASURE, false, 1));
         }
-        put("calendar", "chart", "axis", axis, "values", new Well(Kind.MEASURE, true, 1));
-        put("decomposition", "static");
-        put("treemap", "chart", "axis", new Well(Kind.FIELD, true, 2), "values", new Well(Kind.MEASURE, true, 1));
-        put("heatmap", "chart", "axis", axis, "legend", new Well(Kind.FIELD, true, 1), "values", new Well(Kind.MEASURE, true, 1));
-        put("card", "card", "values", new Well(Kind.MEASURE, true, 1));
-        put("multirow-card", "card", "axis", legend, "values", values);
-        put("kpi", "card", "values", new Well(Kind.MEASURE, true, 1), "target", new Well(Kind.MEASURE, false, 1), "axis", legend);
-        put("gauge", "card", "values", new Well(Kind.MEASURE, true, 1), "target", new Well(Kind.MEASURE, false, 1));
-        put("table", "table", "columns", new Well(Kind.ANY, true, 0));
-        put("matrix", "table", "rows", new Well(Kind.FIELD, true, 0), "columns", new Well(Kind.FIELD, false, 1), "values", values);
-        put("slicer", "slicer", "field", new Well(Kind.FIELD, true, 1));
+        put(m, "calendar", "chart", "axis", axis, "values", new Well(Kind.MEASURE, true, 1));
+        put(m, "decomposition", "static");
+        put(m, "treemap", "chart", "axis", new Well(Kind.FIELD, true, 2), "values", new Well(Kind.MEASURE, true, 1));
+        put(m, "heatmap", "chart", "axis", axis, "legend", new Well(Kind.FIELD, true, 1), "values", new Well(Kind.MEASURE, true, 1));
+        put(m, "card", "card", "values", new Well(Kind.MEASURE, true, 1));
+        put(m, "multirow-card", "card", "axis", legend, "values", values);
+        put(m, "kpi", "card", "values", new Well(Kind.MEASURE, true, 1), "target", new Well(Kind.MEASURE, false, 1), "axis", legend);
+        put(m, "gauge", "card", "values", new Well(Kind.MEASURE, true, 1), "target", new Well(Kind.MEASURE, false, 1));
+        put(m, "table", "table", "columns", new Well(Kind.ANY, true, 0));
+        put(m, "matrix", "table", "rows", new Well(Kind.FIELD, true, 0), "columns", new Well(Kind.FIELD, false, 1), "values", values);
+        put(m, "slicer", "slicer", "field", new Well(Kind.FIELD, true, 1));
         // streaming BI (phase 5): Perspective grids and pivots over the rows of one table, and a rolling line of measures
-        put("perspective-grid", "perspective", "columns", new Well(Kind.FIELD, true, 0));
-        put("perspective-pivot", "perspective", "rows", new Well(Kind.FIELD, true, 0), "columns", new Well(Kind.FIELD, false, 0), "values", new Well(Kind.FIELD, true, 0));
+        put(m, "perspective-grid", "perspective", "columns", new Well(Kind.FIELD, true, 0));
+        put(m, "perspective-pivot", "perspective", "rows", new Well(Kind.FIELD, true, 0), "columns", new Well(Kind.FIELD, false, 0), "values", new Well(Kind.FIELD, true, 0));
         // a Perspective chart (wave C): the d3fc plugin over the same rows as a pivot, the plugin named in format.plugin
-        put("perspective-chart", "perspective", "rows", new Well(Kind.FIELD, true, 0), "columns", new Well(Kind.FIELD, false, 0), "values", new Well(Kind.FIELD, true, 0));
+        put(m, "perspective-chart", "perspective", "rows", new Well(Kind.FIELD, true, 0), "columns", new Well(Kind.FIELD, false, 0), "values", new Well(Kind.FIELD, true, 0));
         // Python (ARCHITECTURE.md §28 › Rūpaka: the original design and every phase as built, section 20.8): the rows of one table (or a Python measure) go to the Python runner; the visual draws what the item returns
-        put("python", "python", "columns", new Well(Kind.FIELD, false, 0), "values", new Well(Kind.MEASURE, false, 1));
+        put(m, "python", "python", "columns", new Well(Kind.FIELD, false, 0), "values", new Well(Kind.MEASURE, false, 1));
         // a Vega-Lite specification written in the report (format.spec), its data the rows of these wells (wave C, ARCHITECTURE.md §28 › Rūpaka: the original design and every phase as built, section 20.13)
-        put("vega-lite", "chart", "axis", new Well(Kind.FIELD, false, 0), "legend", legend, "values", new Well(Kind.MEASURE, false, 0));
-        put("live-chart", "live", "values", new Well(Kind.MEASURE, true, 4));
+        put(m, "vega-lite", "chart", "axis", new Well(Kind.FIELD, false, 0), "legend", legend, "values", new Well(Kind.MEASURE, false, 0));
+        put(m, "live-chart", "live", "values", new Well(Kind.MEASURE, true, 4));
         // an entity view (ARCHITECTURE.md §28 › Rūpaka: the original design and every phase as built, section 20.3): draws no query of its own; it shows the Drishti view of the entity whose key is selected on the page
-        put("entity-view", "entity", "key", new Well(Kind.FIELD, true, 1));
+        put(m, "entity-view", "entity", "key", new Well(Kind.FIELD, true, 1));
         // a board tile (R7): a visual of another report shown on a page with layout: board, answered by that report as the person looking (its `from:`)
-        put("tile", "board");
-        put("text", "static");
-        put("image", "static");
-        put("button", "static");
+        put(m, "tile", "board");
+        put(m, "text", "static");
+        put(m, "image", "static");
+        put(m, "button", "static");
+        return m;
     }
 
     private VisualCatalogue() {}
 
-    private static void put(String type, String group, Object... wells) {
+    private static void put(Map<String, Type> into, String type, String group, Object... wells) {
         Map<String, Well> w = new LinkedHashMap<>();
         for (int i = 0; i < wells.length; i += 2) {
             w.put((String) wells[i], (Well) wells[i + 1]);
         }
-        TYPES.put(type, new Type(group, w));
+        into.put(type, new Type(group, w));
     }
 
     public static Type type(String name) {

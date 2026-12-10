@@ -3,7 +3,7 @@
 # Kept true by RupakaReachTest: a package rupaka starts to reach fails it; a package no longer reached must be removed. The list only
 # shrinks: rupaka passes conformance check C1 (no kernel internals) when it is empty. Most of it is the BI item store the platform keeps
 # (BiService, BiFolder, BiAccess ... the 14-class ceiling of NoBiProductInKernelGuardTest) and the analytics host; i11 decides whether the item store
-# becomes its own platform module. Recorded 2026-12-10 at W7: 31 packages reached in the sources. No third-party library is listed:
+# becomes its own platform module. Recorded 2026-12-10 at W7: 32 packages reached (bi.runs added in W2: RunsController.submit) in the sources. No third-party library is listed:
 # every library the kernel ships reaches every module through its class loader, kernel first (section 4.4).
 com.ash.drishtiplatform.framework.common
 com.ash.drishtiplatform.framework.common.schedule
@@ -27,6 +27,7 @@ com.ash.drishtiplatform.framework.server.bi.dataset
 com.ash.drishtiplatform.framework.server.bi.expr
 com.ash.drishtiplatform.framework.server.bi.layer
 com.ash.drishtiplatform.framework.server.bi.mq
+com.ash.drishtiplatform.framework.server.bi.runs
 com.ash.drishtiplatform.framework.server.collab
 com.ash.drishtiplatform.framework.server.compute
 com.ash.drishtiplatform.framework.server.data

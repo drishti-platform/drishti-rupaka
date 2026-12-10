@@ -233,8 +233,8 @@ public class RupakaConfiguration {
 
     @Bean
     public StatementService statementService(BiReportService reports, BiExporter bi, com.ash.drishtiplatform.framework.server.dist.DistProperties props,
-            com.ash.drishtiplatform.framework.engine.time.BusinessDates dates) {
-        return new StatementService(reports, bi, props.statements(), java.time.Clock.systemUTC(), dates.zone(), dates::current);
+            com.ash.drishtiplatform.framework.engine.time.BusinessDates dates, com.ash.drishtiplatform.api.kernel.services.ModuleExecutors executors) {
+        return new StatementService(reports, bi, props.statements(), java.time.Clock.systemUTC(), dates.zone(), dates::current, executors);
     }
 
     /** A report (a statement page included) as an export or a subscription target (the platform's port). */
@@ -271,7 +271,7 @@ public class RupakaConfiguration {
 
     @Bean
     public com.ash.drishtiplatform.rupaka.alerts.PythonAlertReader pythonAlertReader(DatasetService datasets, BiReportService reports, PythonItems items,
-            com.ash.drishtiplatform.framework.server.analytics.host.transform.TransformRunner runner, BiReportProperties report) {
+            PythonRuns runner, BiReportProperties report) {
         return new com.ash.drishtiplatform.rupaka.alerts.PythonAlertReader(datasets, reports, items, runner, report.pythonRows());
     }
 

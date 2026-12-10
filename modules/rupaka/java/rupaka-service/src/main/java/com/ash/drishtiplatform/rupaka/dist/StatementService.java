@@ -45,7 +45,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.Semaphore;
 import java.util.function.Supplier;
@@ -72,14 +71,18 @@ public final class StatementService {
     private final Clock clock;
     private final ZoneId zone;
     private final Supplier<LocalDate> businessDate;
+    /** The module's named executor for the band queries (one virtual thread a task); the kernel closes it with the module. */
+    private final ExecutorService pool;
 
-    public StatementService(BiReportService reports, BiExporter exporter, DistProperties.Statements limits, Clock clock, ZoneId zone, Supplier<LocalDate> businessDate) {
+    public StatementService(BiReportService reports, BiExporter exporter, DistProperties.Statements limits, Clock clock, ZoneId zone, Supplier<LocalDate> businessDate,
+            com.ash.drishtiplatform.api.kernel.services.ModuleExecutors executors) {
         this.reports = reports;
         this.exporter = exporter;
         this.limits = limits;
         this.clock = clock;
         this.zone = zone;
         this.businessDate = businessDate;
+        this.pool = executors.perTask("statement-bands");
     }
 
     /** One statement made for one reader: its pages, the same figures as a table document (Excel and the email), and the values its header and footer used. */
@@ -370,7 +373,7 @@ public final class StatementService {
     private List<BiExporter.Built> ask(Principal who, String reportId, String yaml, Report.Page page, List<Report.Visual> visuals, JsonNode state) {
         Semaphore room = new Semaphore(limits.bandQueries());
         List<Future<BiExporter.Built>> futures = new ArrayList<>();
-        try (ExecutorService pool = Executors.newVirtualThreadPerTaskExecutor()) {
+        try {
             for (Report.Visual v : visuals) {
                 if ("text".equals(v.type())) {
                     futures.add(null);
