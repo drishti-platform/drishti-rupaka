@@ -33,5 +33,44 @@
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-server</artifactId><type>test-jar</type><scope>test</scope></dependency>
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-testkit</artifactId><scope>test</scope></dependency>
     <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-test</artifactId><scope>test</scope></dependency>
+    <dependency>
+      <groupId>com.icegreen</groupId><artifactId>greenmail-junit5</artifactId><scope>test</scope>   <!-- the distribution tests' SMTP server; the mail API comes from spring-boot-starter-mail -->
+      <exclusions>
+        <exclusion><groupId>jakarta.mail</groupId><artifactId>jakarta.mail-api</artifactId></exclusion>
+        <exclusion><groupId>org.eclipse.angus</groupId><artifactId>jakarta.mail</artifactId></exclusion>
+      </exclusions>
+    </dependency>
   </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <!-- the Spring tests of this module run on the framework's test settings (its server module's): a fork's own folder under target/test-run,
+             the example packs (finance, logistics) the tests use as fixtures, the framework's UI kit; the framework checkout is -Ddrishti.framework -->
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <configuration>
+          <systemPropertyVariables>
+            <drishti.test.dir>${project.build.directory}/test-run/fork${surefire.forkNumber}</drishti.test.dir>
+            <drishti.data.dir>${project.build.directory}/test-run/fork${surefire.forkNumber}/data</drishti.data.dir>
+            <drishti.identity.users-file>${project.build.directory}/test-run/fork${surefire.forkNumber}/identity/users.json</drishti.identity.users-file>
+            <drishti.identity.audit-file>${project.build.directory}/test-run/fork${surefire.forkNumber}/identity/audit.jsonl</drishti.identity.audit-file>
+            <drishti.identity.iterations>1000</drishti.identity.iterations>
+            <drishti.disk.min-free-gb>1</drishti.disk.min-free-gb>
+            <drishti.disk.min-free-percent>1</drishti.disk.min-free-percent>
+            <spring.test.context.cache.maxSize>64</spring.test.context.cache.maxSize>   <!-- no context is closed before the JVM ends: closing one withdraws the module's permission names for every other (static) -->
+            <drishti.ui-kit.dir>${drishti.framework}/config/ui-kit</drishti.ui-kit.dir>
+            <drishti.ui-kit.site-dir>${project.build.directory}/test-run/fork${surefire.forkNumber}/ui-kit</drishti.ui-kit.site-dir>
+            <drishti.packs.extra-dirs>${drishti.framework}/examples/packs</drishti.packs.extra-dirs>
+            <drishti.packs.enabled>finance</drishti.packs.enabled>
+            <drishti.rachana.dirs>${project.build.directory}/test-run/fork${surefire.forkNumber}/no-site-sutras</drishti.rachana.dirs>
+            <drishti.identity.preferences-dir>${project.build.directory}/test-run/fork${surefire.forkNumber}/identity/preferences</drishti.identity.preferences-dir>
+            <drishti.governance.dir>${project.build.directory}/test-run/fork${surefire.forkNumber}/governance</drishti.governance.dir>
+            <DRISHTI_CACHE_ROOT>${project.build.directory}/test-run/fork${surefire.forkNumber}/cache</DRISHTI_CACHE_ROOT>
+            <drishti.sources.connectors-dir>${project.build.directory}/test-run/fork${surefire.forkNumber}/connectors</drishti.sources.connectors-dir>
+            <drishti.bi.governance.imports-dir>${project.build.directory}/test-run/fork${surefire.forkNumber}/bi-imports</drishti.bi.governance.imports-dir>
+          </systemPropertyVariables>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
 </project>
