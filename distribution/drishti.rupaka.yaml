@@ -13,6 +13,7 @@
 # See the LICENSE file in the root of this repository for the full terms.
 # Drishti Rupaka: the framework with the rupaka module (BI and GenBI) installed and on. The framework's own distribution is the base; this file adds the module.
 format: 1
+base: drishti.all                     # the install merges this file's modules and lenses into the base set (tools/distmerge.py of the framework), never replaces it
 distribution: drishti.rupaka
 version: 1.0.0
 kernel: ">=2.9.11 <2.10"

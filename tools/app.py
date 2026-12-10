@@ -221,9 +221,13 @@ def install(a) -> int:
         die("no package in target/dmod: python3 tools/app.py pack")
     if module_cli(home, "install", str(DMODS), "--into", str(folder / "modules"), "--only", ",".join(MODULES)):
         return 1
-    (folder / "distribution").mkdir(parents=True, exist_ok=True)
-    for f in sorted((ROOT / "distribution").glob("*.yaml")):
-        shutil.copy2(f, folder / "distribution" / f.name)
+    framework.reach()
+    try:
+        import distmerge                      # the framework's one merge: the installed modules and lenses join the site's distribution, never replace it
+    except ImportError:
+        die(f"the framework {home} has no tools/distmerge.py: build this application on a framework revision that merges distributions")
+    for f in distmerge.install(ROOT / "distribution", folder / "distribution", home):
+        say(f"distribution merged: {f}")
     if install_console(a):
         return 1
     ini = lay.write_app(PLUGIN_ID, app_settings(a, home, folder), envs=envs, modules=[PLUGIN_ID])
