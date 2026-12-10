@@ -9,7 +9,16 @@ Drishti, granted per user or role, and as a **standalone application** with its 
 
 ## Status
 
-**Design; build planned in Drishti i10.** Nothing in this repository is built yet. It holds the architecture and design document only.
+**The module `rupaka` is built in Drishti i10 (W6).** BI-as-a-product left the framework kernel unchanged in behaviour: reports, boards,
+governance, BI AI, themes, Python visuals, the designer and their screens live here. The framework does not depend on this repository;
+Rupaka is a module on one exact framework revision (see `.mvn/maven.config`). The standalone application and the Studio fold are later work
+(Rupaka 1.1). Design: [docs/ARCHITECTURE_AND_DESIGN.md](docs/ARCHITECTURE_AND_DESIGN.md).
+
+## Layout
+
+- `modules/rupaka/` the module: `module.yaml` and `java/rupaka-service` (package `com.ash.drishtiplatform.rupaka`)
+- `console-plugin/rupaka/` the console part (routes, templates, JavaScript, CSS)
+- `distribution/drishti.rupaka.yaml` the distribution file
 
 ## What it covers
 

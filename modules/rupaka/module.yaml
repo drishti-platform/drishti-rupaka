@@ -1,0 +1,49 @@
+# Project Drishti · Any data. Any domain. One grammar.
+#
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+# All rights reserved.
+#
+# PROPRIETARY AND CONFIDENTIAL.
+#
+# This file is the confidential and proprietary property of Ashutosh Sinha.
+# Unauthorised copying, use, modification, distribution or disclosure of this
+# file, via any medium, is strictly prohibited except with the express prior
+# written permission of the copyright holder.
+#
+# See the LICENSE file in the root of this repository for the full terms.
+# The rupaka module's manifest: BI and GenBI as ONE module (owner 2026-12-09). It is a module the framework does not depend on (the mothership rule).
+# Off (not installed, not licensed, or switched off by the site), nothing below exists: no report, board, designer, governance, BI AI, theme or Python visual,
+# no /api/v1/bi shell, and a Sutra that uses the analytic profile answers RCH-2060. Pivots, functions, models, model queries, runs, live and virtual tables
+# stay on the platform (G1 section 6). Per-user control is rupaka:* (permissions/rupaka.yaml): the platform's BI powers map onto it.
+format: 1
+id: rupaka
+version: 1.0.0
+title: Rupaka
+about: Business intelligence and GenBI on Sutra - reports, boards, the designer, governance, BI AI, themes and Python visuals
+domain: platform
+origin: first-party
+publisher:
+  id: drishti
+  name: Ashutosh Sinha
+licence:
+  feature: rupaka
+kernel: '>=0.7 <1.0'
+rachana: '>=1.0'
+contracts: '>=1.0'
+plugin-api: '>=2.0'
+elements: '>=3.6 <4'
+# no module is required: Rupaka reads the platform's catalogue, models and runs (framework jars). An application that ships boards declares  requires: rupaka
+requires: {}
+java:
+  jars:
+  - drishti-rupaka.jar
+  lib: []
+  spring:
+  - com.ash.drishtiplatform.rupaka.RupakaAutoConfiguration
+  packages:
+  - com.ash.drishtiplatform.rupaka
+api:
+  prefix: bi
+console:
+  plugin: console/plugin.yaml
+  domain-label: Rupaka

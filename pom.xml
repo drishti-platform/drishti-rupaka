@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Project Drishti · Any data. Any domain. One grammar.
+
+  Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+  All rights reserved.
+
+  PROPRIETARY AND CONFIDENTIAL.
+
+  This file is the confidential and proprietary property of Ashutosh Sinha.
+  Unauthorised copying, use, modification, distribution or disclosure of this
+  file, via any medium, is strictly prohibited except with the express prior
+  written permission of the copyright holder.
+
+  See the LICENSE file in the root of this repository for the full terms.
+-->
+<!-- The Drishti Rupaka application: the rupaka module (BI and GenBI: reports, boards, governance, the designer, painters, themes, BI AI and Python visuals)
+     on ONE exact revision of the Drishti framework. The parent is the framework's own (drishti-parent); the one version, the framework's, is pinned here and
+     in .mvn/maven.config. The framework names nothing here (the mothership rule): Rupaka is a module the framework does not depend on. -->
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>com.ash.drishtiplatform.framework</groupId>
+    <artifactId>drishti-parent</artifactId>
+    <version>2.9.11.i9f</version>   <!-- the exact framework revision; it must equal .mvn/maven.config -->
+    <relativePath/>
+  </parent>
+  <artifactId>drishti-rupaka-app</artifactId>
+  <version>${revision}</version>
+  <packaging>pom</packaging>
+  <name>drishti-rupaka-app</name>
+  <description>Drishti Rupaka: BI and GenBI as the module rupaka on the Drishti framework.</description>
+  <modules>
+    <module>modules/rupaka</module>
+  </modules>
+</project>
