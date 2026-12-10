@@ -17,7 +17,6 @@ package com.ash.drishtiplatform.rupaka.python;
 
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
-import com.ash.drishtiplatform.framework.server.bi.BiAccess;
 import com.ash.drishtiplatform.framework.server.bi.BiService;
 import com.ash.drishtiplatform.rupaka.report.BiReportService;
 import com.ash.drishtiplatform.framework.server.analytics.host.transform.TransformProperties;

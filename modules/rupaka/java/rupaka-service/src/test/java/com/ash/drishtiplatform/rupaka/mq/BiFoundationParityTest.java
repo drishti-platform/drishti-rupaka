@@ -15,8 +15,6 @@
  */
 package com.ash.drishtiplatform.rupaka.mq;
 
-import com.ash.drishtiplatform.rupaka.mq.BiFoundationCases;
-import com.ash.drishtiplatform.rupaka.mq.BiFoundationRecorder;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.file.Files;

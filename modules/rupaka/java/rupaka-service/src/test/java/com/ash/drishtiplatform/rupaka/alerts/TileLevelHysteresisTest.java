@@ -22,7 +22,6 @@ import com.ash.drishtiplatform.framework.server.alerts.TileAlert;
 import com.ash.drishtiplatform.framework.server.alerts.TileLevel;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.ash.drishtiplatform.rupaka.board.Board;
 import com.ash.drishtiplatform.rupaka.board.BoardParser;
 import java.util.List;
 import org.junit.jupiter.api.Tag;

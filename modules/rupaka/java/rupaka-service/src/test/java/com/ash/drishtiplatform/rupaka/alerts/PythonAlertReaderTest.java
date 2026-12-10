@@ -15,7 +15,6 @@
  */
 package com.ash.drishtiplatform.rupaka.alerts;
 
-import com.ash.drishtiplatform.framework.server.alerts.AlertLogic;
 import com.ash.drishtiplatform.framework.server.bi.Tables;
 import com.ash.drishtiplatform.framework.server.bi.mq.QueryResult;
 import static org.assertj.core.api.Assertions.assertThat;

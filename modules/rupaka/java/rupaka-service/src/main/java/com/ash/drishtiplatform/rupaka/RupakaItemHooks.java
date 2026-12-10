@@ -19,7 +19,6 @@ import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
 import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.framework.identity.bi.BiStore;
-import com.ash.drishtiplatform.framework.server.bi.BiGovProperties;
 import com.ash.drishtiplatform.framework.server.bi.BiItemHooks;
 import com.ash.drishtiplatform.rupaka.board.BoardConverter;
 import com.ash.drishtiplatform.rupaka.board.BoardParser;

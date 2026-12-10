@@ -15,7 +15,6 @@
  */
 package com.ash.drishtiplatform.rupaka;
 
-import com.ash.drishtiplatform.framework.server.bi.BiAccess;
 import com.ash.drishtiplatform.framework.server.bi.BiService;
 import com.ash.drishtiplatform.framework.common.Branding;
 import com.ash.drishtiplatform.api.error.DrishtiException;

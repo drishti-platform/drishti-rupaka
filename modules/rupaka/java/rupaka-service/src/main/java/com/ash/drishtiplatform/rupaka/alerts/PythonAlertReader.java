@@ -15,7 +15,6 @@
  */
 package com.ash.drishtiplatform.rupaka.alerts;
 
-import com.ash.drishtiplatform.framework.server.alerts.AlertLogic;
 import com.ash.drishtiplatform.framework.server.alerts.BiValueReader;
 import com.ash.drishtiplatform.framework.server.bi.mq.ModelQueryJson;
 import com.ash.drishtiplatform.api.error.DrishtiException;

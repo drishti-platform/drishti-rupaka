@@ -23,7 +23,6 @@ import java.util.Map;
 import com.ash.drishtiplatform.framework.server.alerts.TileAlert;
 import com.ash.drishtiplatform.framework.server.alerts.TileAlert.Alert;
 import com.ash.drishtiplatform.framework.server.alerts.TileAlert.Notify;
-import com.ash.drishtiplatform.framework.server.alerts.TileAlert.Rule;
 
 /**
  * A board (ARCHITECTURE.md §28 › Rūpaka: the original design and every phase as built, section 12, docs/guides/bi/README.md): a wall of tiles, each one a visual of a report, laid out on the report grid, in pages that can rotate

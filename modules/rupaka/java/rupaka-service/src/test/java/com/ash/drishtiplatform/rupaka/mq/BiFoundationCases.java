@@ -16,7 +16,6 @@
 package com.ash.drishtiplatform.rupaka.mq;
 
 import com.ash.drishtiplatform.framework.server.bi.mq.LoadedDataset;
-import com.ash.drishtiplatform.framework.server.bi.mq.ModelQuery;
 import com.ash.drishtiplatform.framework.server.bi.mq.ModelView;
 import com.ash.drishtiplatform.framework.server.bi.mq.MqHarness;
 import com.ash.drishtiplatform.framework.server.bi.mq.MqParser;

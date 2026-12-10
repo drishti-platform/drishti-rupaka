@@ -15,7 +15,6 @@
  */
 package com.ash.drishtiplatform.rupaka.alerts;
 
-import com.ash.drishtiplatform.framework.server.alerts.AlertLogic;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
 import com.ash.drishtiplatform.api.kernel.security.Principal;
@@ -23,7 +22,6 @@ import com.ash.drishtiplatform.framework.server.alerts.AlertLogic.Reading;
 import com.ash.drishtiplatform.framework.server.alerts.AlertSpec;
 import com.ash.drishtiplatform.framework.server.alerts.BiValueReader;
 import com.ash.drishtiplatform.framework.server.alerts.ReportAlertReader;
-import com.ash.drishtiplatform.framework.server.alerts.TileAlert;
 import com.ash.drishtiplatform.framework.server.analytics.host.query.DatasetService;
 import com.ash.drishtiplatform.rupaka.board.BiBoardService;
 import com.ash.drishtiplatform.rupaka.board.Board;
@@ -35,7 +33,6 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
