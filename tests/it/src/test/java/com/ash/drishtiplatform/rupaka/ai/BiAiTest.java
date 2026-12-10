@@ -25,7 +25,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
-import org.springframework.test.context.TestPropertySource;
 
 /**
  * BI on the AI layer (docs/guides/bi/README.md) with the mock provider only, the policy at its default (labels only): the prompt carries the dataset model and no row, a

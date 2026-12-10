@@ -26,6 +26,9 @@
   <name>drishti-rupaka</name>
   <description>The rupaka module's services: reports, boards, governance, BI AI, themes and Python visuals, their Spring wiring and their API under /api/v1/bi.
     A module: its manifest (META-INF/drishti/module.yaml) declares what it brings, and its auto-configuration loads only while the access registry says it is on.</description>
+  <properties>
+    <argLine>--add-opens=java.base/java.nio=ALL-UNNAMED</argLine>   <!-- Arrow reads direct buffers (the Python runs' frames) -->
+  </properties>
   <dependencies>
     <dependency><groupId>com.ash.drishtiplatform.api</groupId><artifactId>drishti-kernel-api</artifactId></dependency>
     <dependency><groupId>com.ash.drishtiplatform.api</groupId><artifactId>drishti-analytics-api</artifactId></dependency>
@@ -50,6 +53,9 @@
         <artifactId>maven-surefire-plugin</artifactId>
         <configuration>
           <systemPropertyVariables>
+            <!-- the unit tests read the framework's shared files (config/bi/themes, config/tables, vendor/) from the framework folder, as the module is built against it -->
+            <lake.repo.root>${drishti.framework}</lake.repo.root>
+            <drishti.home>${drishti.framework}</drishti.home>
             <drishti.test.dir>${project.build.directory}/test-run/fork${surefire.forkNumber}</drishti.test.dir>
             <drishti.data.dir>${project.build.directory}/test-run/fork${surefire.forkNumber}/data</drishti.data.dir>
             <drishti.identity.users-file>${project.build.directory}/test-run/fork${surefire.forkNumber}/identity/users.json</drishti.identity.users-file>
