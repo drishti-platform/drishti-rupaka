@@ -20,7 +20,6 @@ import com.ash.drishtiplatform.framework.server.bi.BiAccess;
 import com.ash.drishtiplatform.framework.server.bi.BiFolder;
 import com.ash.drishtiplatform.framework.server.bi.BiProperties;
 import com.ash.drishtiplatform.framework.server.bi.BiService;
-import com.ash.drishtiplatform.framework.server.bi.ImportLog;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
 import com.ash.drishtiplatform.framework.identity.AuditLog;

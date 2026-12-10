@@ -19,7 +19,7 @@ import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
 
 /** A Python item's own failure (DRS-9070 to 9073), with the author's own traceback when the run was asked by an author (else null). */
-public final class PythonFailure extends DrishtiException {
+public final class PythonFailure extends DrishtiException implements com.ash.drishtiplatform.framework.server.api.WithTraceback {
 
     private static final long serialVersionUID = 1L;
     private final String traceback;

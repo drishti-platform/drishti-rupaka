@@ -15,6 +15,7 @@
  */
 package com.ash.drishtiplatform.rupaka.board;
 
+import com.ash.drishtiplatform.framework.server.alerts.TileAlert;
 import com.ash.drishtiplatform.framework.server.bi.dataset.DatasetParser;
 import com.ash.drishtiplatform.rupaka.report.Report;
 import com.ash.drishtiplatform.rupaka.report.ReportParser.Problem;
@@ -113,13 +114,13 @@ public final class BoardParser {
                 rotate = (int) d.toSeconds();
             }
         }
-        Board.Notify defaults = root.has("notify") ? notify(root.get("notify"), "notify", out, null) : null;
+        TileAlert.Notify defaults = root.has("notify") ? notify(root.get("notify"), "notify", out, null) : null;
         List<Board.Page> pages = pages(root.path("pages"), out, defaults);
         return new Result(new Board(name, root.path("version").asInt(1), text(root, "title", name), text(root, "description", ""), root.path("sample").asBoolean(false), rotate, pages,
                 defaults), out);
     }
 
-    private static List<Board.Page> pages(JsonNode n, List<Problem> out, Board.Notify defaults) {
+    private static List<Board.Page> pages(JsonNode n, List<Problem> out, TileAlert.Notify defaults) {
         List<Board.Page> list = new ArrayList<>();
         if (!n.isArray() || n.isEmpty()) {
             out.add(error("pages", "`pages:` is a list of pages, each with `tiles:`"));
@@ -152,7 +153,7 @@ public final class BoardParser {
         return list;
     }
 
-    private static List<Board.Tile> tiles(JsonNode n, String path, List<Problem> out, Board.Notify defaults) {
+    private static List<Board.Tile> tiles(JsonNode n, String path, List<Problem> out, TileAlert.Notify defaults) {
         List<Board.Tile> list = new ArrayList<>();
         if (n.isArray() && n.isEmpty()) {
             out.add(error(path, "this page has no tiles yet: add a tile (a report and one of its visuals; in YAML `{ report: <report>, visual: <visual id>, at: { x, y, w, h } }`)"));
@@ -215,7 +216,7 @@ public final class BoardParser {
         return new Report.Grid(Math.max(0, x), Math.max(0, y), Math.max(1, w), Math.max(1, h));
     }
 
-    private static Board.Alert alert(JsonNode n, String path, List<Problem> out, Board.Notify defaults) {
+    private static TileAlert.Alert alert(JsonNode n, String path, List<Problem> out, TileAlert.Notify defaults) {
         if (n.isMissingNode() || n.isNull()) {
             return null;
         }
@@ -230,8 +231,8 @@ public final class BoardParser {
                 out.add(new Problem("warning", INVALID, path + "." + k, "unknown alert key '" + k + "' is ignored (on, warn, crit, hysteresis, notify)"));
             }
         });
-        Board.Rule warn = rule(n.path("warn"), path + ".warn", out);
-        Board.Rule crit = rule(n.path("crit"), path + ".crit", out);
+        TileAlert.Rule warn = rule(n.path("warn"), path + ".warn", out);
+        TileAlert.Rule crit = rule(n.path("crit"), path + ".crit", out);
         if (warn == null && crit == null) {
             out.add(error(path, "an alert needs a warn or a crit threshold"));
             return null;
@@ -244,9 +245,9 @@ public final class BoardParser {
                 out.add(error(path + ".hysteresis", "hysteresis is a number of 0 or more: how far back inside a threshold the value must be before the tile drops a level"));
             }
         }
-        Board.Notify notify = null;
+        TileAlert.Notify notify = null;
         if (n.has("notify") && !n.get("notify").isNull() && !(n.get("notify").isBoolean() && !n.get("notify").asBoolean())) {
-            notify = n.get("notify").isBoolean() ? (defaults != null ? defaults : new Board.Notify("crit", List.of("inbox"), null, null, null))
+            notify = n.get("notify").isBoolean() ? (defaults != null ? defaults : new TileAlert.Notify("crit", List.of("inbox"), null, null, null))
                     : notify(n.get("notify"), path + ".notify", out, defaults);
             if (notify != null && notify.level().equals("crit") && crit == null) {
                 out.add(error(path + ".notify", "notify level crit needs a crit threshold on this tile (or set level: warn)"));
@@ -255,11 +256,11 @@ public final class BoardParser {
                 out.add(error(path + ".notify", "notify level warn needs a warn threshold on this tile"));
             }
         }
-        return new Board.Alert(text(n, "on", ""), warn, crit, notify, hysteresis);
+        return new TileAlert.Alert(text(n, "on", ""), warn, crit, notify, hysteresis);
     }
 
     /** Reads a {@code notify:} mapping; a key it leaves out comes from {@code base} (the board's defaults), else the built-in default. */
-    private static Board.Notify notify(JsonNode n, String path, List<Problem> out, Board.Notify base) {
+    private static TileAlert.Notify notify(JsonNode n, String path, List<Problem> out, TileAlert.Notify base) {
         if (!n.isObject()) {
             out.add(error(path, "notify is { level: crit | warn, channels: [inbox, email, chat], cooldown: 1h, trigger: live | after-load | <schedule>, severity: info | warn | critical }, or true"));
             return null;
@@ -309,10 +310,10 @@ public final class BoardParser {
         if (severity != null && !Set.of("info", "warn", "critical").contains(severity)) {
             out.add(error(path + ".severity", "severity is info, warn or critical"));
         }
-        return new Board.Notify(level, List.copyOf(channels), cooldown, trigger, severity);
+        return new TileAlert.Notify(level, List.copyOf(channels), cooldown, trigger, severity);
     }
 
-    private static Board.Rule rule(JsonNode n, String path, List<Problem> out) {
+    private static TileAlert.Rule rule(JsonNode n, String path, List<Problem> out) {
         if (n.isMissingNode() || n.isNull()) {
             return null;
         }
@@ -321,7 +322,7 @@ public final class BoardParser {
             out.add(error(path, "a threshold is { op: lt|le|gt|ge|eq|ne, value: <number> }"));
             return null;
         }
-        return new Board.Rule(op, n.path("value").asDouble());
+        return new TileAlert.Rule(op, n.path("value").asDouble());
     }
 
     static Problem error(String path, String message) {

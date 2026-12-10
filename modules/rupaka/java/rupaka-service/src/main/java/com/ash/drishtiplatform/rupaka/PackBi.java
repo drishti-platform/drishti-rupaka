@@ -44,7 +44,7 @@ import java.util.stream.Stream;
  * The items live in the shared workspace {@code drishti.bi.governance.pack-workspace}, one item per file with a stable id, so a later version of the pack updates
  * them as a new published version.
  */
-public final class PackBi {
+public final class PackBi implements com.ash.drishtiplatform.framework.server.api.PackBiContent {
 
     private static final ObjectMapper YAML = new ObjectMapper(new YAMLFactory());
     private static final Map<String, String> FOLDERS = Map.of("tables", "table", "models", "model", "reports", "report", "boards", "board", "notebooks", "notebook",
@@ -128,6 +128,7 @@ public final class PackBi {
     }
 
     /** What loading the pack's BI content would do (a dry run of the import): created, changed, left alone, refused. */
+    @Override
     public Map<String, Object> preview(Principal p, Path packRoot, String pack, String version) {
         List<BiBundles.PackItem> items = read(packRoot, pack);
         Map<String, Object> out = new LinkedHashMap<>();
@@ -156,6 +157,7 @@ public final class PackBi {
      * Loads the pack's BI content as an import (overwriting what an earlier version of the pack put there). Returns what the import answered; a refusal is
      * answered as {@code {loaded: false, problem}} so the pack deploy itself goes on, and the content can be loaded again by a bi-admin with {@code force}.
      */
+    @Override
     public Map<String, Object> load(Principal p, Path packRoot, String pack, String version, boolean force) {
         List<BiBundles.PackItem> items = read(packRoot, pack);
         Map<String, Object> out = new LinkedHashMap<>();

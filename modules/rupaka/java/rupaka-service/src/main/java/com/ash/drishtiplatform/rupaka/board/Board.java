@@ -20,6 +20,10 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import com.ash.drishtiplatform.framework.server.alerts.TileAlert;
+import com.ash.drishtiplatform.framework.server.alerts.TileAlert.Alert;
+import com.ash.drishtiplatform.framework.server.alerts.TileAlert.Notify;
+import com.ash.drishtiplatform.framework.server.alerts.TileAlert.Rule;
 
 /**
  * A board (ARCHITECTURE.md §28 › Rūpaka: the original design and every phase as built, section 12, docs/guides/bi/README.md): a wall of tiles, each one a visual of a report, laid out on the report grid, in pages that can rotate
@@ -35,80 +39,10 @@ public record Board(String name, int version, String title, String description, 
         this(name, version, title, description, sample, rotateSeconds, pages, null);
     }
 
-    /**
-     * When a tile's colour raises a notification, and to whom it goes. {@code level} is the colour that notifies ({@code crit}, or {@code warn} for amber and red);
-     * {@code channels} are {@code inbox}, {@code email} and {@code chat} (the chat bridges); {@code trigger} is {@code live}, {@code after-load} or a schedule text;
-     * {@code cooldown} and {@code severity} may be null (the server's default and {@code warn}).
-     */
-    public record Notify(String level, List<String> channels, String cooldown, String trigger, String severity) {
-
-        public Map<String, Object> toMap() {
-            Map<String, Object> m = new LinkedHashMap<>();
-            m.put("level", level);
-            m.put("channels", channels);
-            if (cooldown != null) {
-                m.put("cooldown", cooldown);
-            }
-            if (trigger != null) {
-                m.put("trigger", trigger);
-            }
-            if (severity != null) {
-                m.put("severity", severity);
-            }
-            return m;
-        }
-    }
 
     /** A whole number is written as one (150000000, not 1.5E8). */
     static Object number(double v) {
-        return v == Math.rint(v) && Math.abs(v) < 1e15 ? (Object) (long) v : (Object) v;
-    }
-
-    /** A comparison against a number: {@code lt le gt ge eq ne}. */
-    public record Rule(String op, double value) {
-
-        public Map<String, Object> toMap() {
-            Map<String, Object> m = new LinkedHashMap<>();
-            m.put("op", op);
-            m.put("value", number(value));
-            return m;
-        }
-    }
-
-    /**
-     * The colour a tile takes when its value crosses a threshold: {@code crit} first, then {@code warn}. {@code on} names the measure (or column) whose values
-     * are compared; empty means the first number the tile shows. {@code hysteresis} is how far back inside a threshold the value must be before the tile drops
-     * to a lower level (the same idea as a measure alert's hysteresis): a value hovering at the edge does not flip the colour; 0 is none.
-     */
-    public record Alert(String on, Rule warn, Rule crit, Notify tell, double hysteresis) {
-
-        public Alert(String on, Rule warn, Rule crit, Notify tell) {
-            this(on, warn, crit, tell, 0);
-        }
-
-        public Alert(String on, Rule warn, Rule crit) {
-            this(on, warn, crit, null, 0);
-        }
-
-        public Map<String, Object> toMap() {
-            Map<String, Object> m = new LinkedHashMap<>();
-            if (!on.isBlank()) {
-                m.put("on", on);
-            }
-            if (warn != null) {
-                m.put("warn", warn.toMap());
-            }
-            if (crit != null) {
-                m.put("crit", crit.toMap());
-            }
-            if (hysteresis > 0) {
-                m.put("hysteresis", number(hysteresis));
-            }
-            if (tell != null) {
-                m.put("notify", tell.toMap());
-            }
-            return m;
-        }
+        return TileAlert.number(v);
     }
 
     /** One tile: the report, its page (empty: the page that holds the visual) and the visual, where it sits and how it is called. */
