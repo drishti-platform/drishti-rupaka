@@ -83,8 +83,6 @@ public final class ReportMigrator {
     /** The report visual types that stay host kinds of the module (C3 section 2.4, class H). */
     static final Set<String> HOST_TYPES = Set.of("tile", "python", "vega-lite", "entity-view", "decomposition", "perspective-grid", "perspective-pivot",
             "perspective-chart", "live-chart", "image");
-    /** The most fields one brush is by (Rachana 2.15.2). */
-    private static final int MAX_BY = 8;
     private static final Set<String> SLICER_FORMAT = Set.of("mode", "style", "scope", "syncGroup", "default", "options");
     private static final Pattern DATEISH = Pattern.compile("(?i).*(date|_dt|time|day|maturity|expiry|tenor|month|year).*");
     private static final Pattern TABLE = Pattern.compile("[a-z][a-z0-9-]*\\.[A-Za-z][A-Za-z0-9_-]*");
@@ -712,18 +710,6 @@ public final class ReportMigrator {
             if (panel.get("wells") != null) {
                 reading++;
             }
-            if (panel.get("wells") != null && panel.get("interact") == null && String.valueOf(panel.get("kind")).startsWith("rupaka.")) {
-                List<Object> by = hostBy(String.valueOf(panel.get("kind")).substring("rupaka.".length()), cast(panel.get("wells")));
-                if (by.size() > MAX_BY) {
-                    note("MIG-007", "panels[" + panel.get("id") + "].interact.by", "a brush is by " + MAX_BY + " fields at most: the fields after the first " + MAX_BY + " ("
-                            + by.subList(MAX_BY, by.size()).size() + ") are left out of the panel's interact.by");
-                    by = new ArrayList<>(by.subList(0, MAX_BY));
-                }
-                if (!by.isEmpty()) {
-                    panel.put("interact", map("by", by));                   // G4-3 (SPEC 2.15.6): a host kind takes a brush by default and gives one only when it says by: the kinds that selected in the old path say it
-                    linked = true;
-                }
-            }
             if ("none".equals(panel.get("interact"))) {
                 linked = true;                                              // the word is kept: it says something only on a page that links (the view then carries { as: none })
             }
@@ -737,23 +723,6 @@ public final class ReportMigrator {
         if (reading >= 2) {
             linked = true;
         }
-    }
-
-    /** The fields a host kind's marks carry when it gave a selection in the old path (any group but static, entity and board, with wells): its field wells; empty otherwise. */
-    private static List<Object> hostBy(String type, Map<String, Object> wells) {
-        VisualCatalogue.Type t = VisualCatalogue.type(type);
-        if (t == null || Set.of("static", "entity", "board").contains(t.group())) {
-            return List.of();
-        }
-        List<Object> by = new ArrayList<>();
-        for (String well : List.of("axis", "legend", "split", "rows", "columns", "details", "location", "latitude", "longitude", "key")) {
-            for (Object e : list(wells.get(well))) {
-                if (e instanceof String f && !by.contains(f)) {
-                    by.add(f);
-                }
-            }
-        }
-        return by;
     }
 
     /** Whether any page of the report being migrated links its panels (a pair, or two panels that read the model): the Sutra then says {@code interact: filter}. */

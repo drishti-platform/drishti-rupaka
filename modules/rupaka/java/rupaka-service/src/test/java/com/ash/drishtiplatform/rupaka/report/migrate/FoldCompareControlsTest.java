@@ -21,6 +21,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
+import com.ash.drishtiplatform.rachana.analytic.Lowering;
 import java.util.function.UnaryOperator;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -83,5 +85,37 @@ class FoldCompareControlsTest {
         assertThat(fpCodes(replace("    expect: 8\n", "    expect: 9\n"))).contains("F-TESTS");
         assertThat(fpCodes(replace("  paper: A4\n", "  paper: Letter\n"))).contains("F-STATEMENT");
         assertThat(fpCodes(replace("          groupBy: param.breakdown\n", "          groupBy: trade.DESK\n"))).contains("F-FORMAT");
+    }
+
+    /**
+     * A host kind never gives a selection (the old painter drew Perspective through {@code V.dataTable(all=true)}, Vega-Lite and Python with no mark): a Perspective grid beside a bar on one
+     * page only takes the bar's selection, in the old path and in the lowered queries, and the migrator writes no {@code interact} on it.
+     */
+    @Test
+    @SuppressWarnings("unchecked")
+    void aPerspectiveGridBesideABarOnlyTakesTheBarsSelection() throws Exception {
+        String grid = "      - { id: pg, type: perspective-grid, title: Grid, at: { x: 0, y: 7, w: 12, h: 5 }, wells: { columns: [trade.DESK, trade.BOOK] } }\n";
+        String text = Files.readString(REPORT, StandardCharsets.UTF_8);
+        String marker = "        alt: Line chart of notional for each trade date\n";
+        assertThat(text).contains(marker);
+        text = text.replace(marker, marker + grid);
+        var m = ReportMigrator.migrate(text);
+        assertThat(m.ok()).as("migrates: " + m.refusals()).isTrue();
+        assertThat(m.yaml()).as("a host kind carries no interact.by").doesNotContain("by:\n");
+        Map<String, Map<String, Object>> queries = new java.util.TreeMap<>();
+        for (Map<String, Object> q : Lowering.queries(SutraProbe.parse(m.yaml()))) {
+            queries.put(String.valueOf(q.get("panel")), q);
+        }
+        assertThat(queries).containsKeys("overview-pg", "overview-by-desk");
+        assertThat(selectionsOf(queries.get("overview-pg"))).as("the grid takes the bar's marks").contains("overview-by-desk");
+        assertThat(selectionsOf(queries.get("overview-by-desk"))).as("the bar takes no marks from the grid").doesNotContain("overview-pg");
+        FoldDatasets catalogue = new FoldDatasets(List.of(SAMPLES.toAbsolutePath()));
+        var o = FoldCompare.compare(text, REPORT.toAbsolutePath(), catalogue, UnaryOperator.identity(), false);
+        assertThat(o.diffs().stream().filter(d -> !d.code().startsWith("D-")).map(FoldCompare.Diff::code).toList()).as("both paths agree on the marks").isEmpty();
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<String> selectionsOf(Map<String, Object> query) {
+        return ((List<Map<String, Object>>) query.get("slots")).stream().filter(s -> "selection".equals(s.get("kind"))).map(s -> String.valueOf(s.get("from"))).toList();
     }
 }

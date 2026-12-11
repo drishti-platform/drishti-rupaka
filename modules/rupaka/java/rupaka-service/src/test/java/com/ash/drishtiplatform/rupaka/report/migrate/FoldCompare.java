@@ -764,15 +764,6 @@ final class FoldCompare {
         return on.containsAll(extra);
     }
 
-    /**
-     * Whether a mark of a host kind's visual can carry a field's value (a selection is by a field): one of its wells that takes fields holds an entry. A host kind of measures only (a rolling
-     * line) has none, so it gave nothing in the old path and writes no {@code by} in the new (G4-3); a profile kind is linked as a whole, as before.
-     */
-    private static boolean carriesField(Report.Visual s, VisualCatalogue.Type t) {
-        return s.wells().entrySet().stream().anyMatch(e -> !e.getValue().isEmpty() && t.wells().get(e.getKey()) != null
-                && t.wells().get(e.getKey()).kind() != VisualCatalogue.Kind.MEASURE);
-    }
-
     // ---- what reaches a query at run time -------------------------------------------------------------------------------
 
     @SuppressWarnings("unchecked")
@@ -831,7 +822,7 @@ final class FoldCompare {
             for (Report.Visual s : op.visuals()) {
                 VisualCatalogue.Type t = VisualCatalogue.type(s.type());
                 if (s == v || "slicer".equals(s.type()) || !s.interacts() || t == null || Set.of("static", "entity", "board").contains(t.group()) || s.wells().isEmpty()
-                        || ReportMigrator.HOST_TYPES.contains(s.type()) && !carriesField(s, t)) {
+                        || ReportMigrator.HOST_TYPES.contains(s.type())) {   // the old painter gave a selection from no host kind (Perspective: V.dataTable all=true; Vega-Lite: no onMark; Python: none)
                     continue;
                 }
                 String how = op.interaction(s.id(), v.id());
