@@ -1,0 +1,395 @@
+/*
+ * Project Drishti · Any data. Any domain. One grammar.
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY AND CONFIDENTIAL.
+ *
+ * This file is the confidential and proprietary property of Ashutosh Sinha.
+ * Unauthorised copying, use, modification, distribution or disclosure of this
+ * file, via any medium, is strictly prohibited except with the express prior
+ * written permission of the copyright holder.
+ *
+ * See the LICENSE file in the root of this repository for the full terms.
+ */
+package com.ash.drishtiplatform.rupaka.report.migrate;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.ash.drishtiplatform.rupaka.report.migrate.Migration.Finding;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
+import java.io.ByteArrayOutputStream;
+import java.io.PrintStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+/** The migrator, rule by rule (C3 M1 to M9) and refusal by refusal (MIG-101 to MIG-105); every migrated text compiles with no problem under the analytic profile. */
+@Tag("kernel")
+class ReportMigratorTest {
+
+    private static final ObjectMapper YAML = new ObjectMapper(new YAMLFactory());
+
+    private static final String HEAD = """
+            # A leading comment of the author.
+            rachana: 2
+            report: Sales_Report
+            version: 3
+            title: Sales
+            description: What sells
+            sample: true
+            endorsement: promoted
+            tags: [sample, sales]
+            model: sales@2
+            """;
+
+    private static String bar(String id, int x, int y) {
+        return "      - { id: " + id + ", type: bar, title: Revenue, at: { x: " + x + ", y: " + y + ", w: 6, h: 4 }, wells: { axis: [sales.region], values: [Revenue] } }\n";
+    }
+
+    private static String report(String extraTop, String pages) {
+        return HEAD + extraTop + "pages:\n" + pages;
+    }
+
+    private static final String ONE_PAGE = "  - id: overview\n    title: Overview\n    visuals:\n" + bar("rev", 0, 0);
+
+    private static Migration clean(String yaml) {
+        Migration m = ReportMigrator.migrate(yaml);
+        assertThat(m.refusals()).as("refusals").isEmpty();
+        assertThat(SutraProbe.problems(m.yaml())).as(m.yaml()).isEmpty();
+        return m;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> read(String yaml) throws Exception {
+        return YAML.readValue(yaml, Map.class);
+    }
+
+    private static boolean has(List<Finding> fs, String code) {
+        return fs.stream().anyMatch(f -> f.code().equals(code));
+    }
+
+    // ---- M1 names ----------------------------------------------------------------------------------------------------
+
+    @Test
+    void m1NamesAreKebabAndPanelIdsAreQualifiedByPage() throws Exception {
+        Migration m = clean(report("", ONE_PAGE + "  - id: Detail_Page\n    title: Detail\n    visuals:\n" + bar("rev", 0, 0)));
+        Map<String, Object> s = read(m.yaml());
+        assertThat(s.get("sutra")).isEqualTo("sales-report");
+        assertThat(m.sutraName()).isEqualTo("sales-report");
+        assertThat(m.item().get("name")).isEqualTo("Sales_Report");
+        assertThat(has(m.notes(), "MIG-002")).isTrue();
+        List<Map<String, Object>> pages = (List<Map<String, Object>>) s.get("pages");
+        assertThat(pages).extracting(p -> p.get("id")).containsExactly("overview", "detail-page");
+        assertThat(((List<Map<String, Object>>) pages.get(0).get("panels")).get(0).get("id")).isEqualTo("overview-rev");
+        assertThat(((List<Map<String, Object>>) pages.get(1).get("panels")).get(0).get("id")).isEqualTo("detail-page-rev");
+    }
+
+    // ---- M2 keys -----------------------------------------------------------------------------------------------------
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void m2KeysAreRenamedOrMovedAndUnknownKeysAreDroppedWithANote() throws Exception {
+        String pages = "  - id: p1\n    title: One\n    filters: [{ field: sales.year, op: eq, value: 2026 }]\n    drillthrough: { fields: [sales.region] }\n    visuals:\n"
+                + "      - { id: a, type: column, title: A, at: { x: 0, y: 0, w: 6, h: 4 }, wells: { axis: [sales.region], values: [Revenue] }, sort: Revenue desc, limit: 5,\n"
+                + "          filters: [{ field: sales.region, op: top, n: 3, by: Revenue }], hierarchy: geo, drillthrough: { page: p2, field: sales.region }, interacts: false,\n"
+                + "          tooltip: tip, alt: Bars, bogus: 1 }\n"
+                + "  - id: p2\n    title: Two\n    drillthrough: { fields: [sales.region] }\n    visuals:\n" + bar("b", 0, 0)
+                + "  - id: tip\n    title: Tip\n    tooltip: true\n    visuals:\n" + bar("t", 0, 0);
+        Migration m = clean(report("measures: { Margin: \"sum(sales.margin)\", Total: { expr: \"sum(sales.amount)\", format: money } }\nperspective: finance\nas-of: aligned\nselection: crossfilter\n"
+                + "dates: { from: 2026-01-01, to: 2026-01-31 }\nfilters: [{ field: sales.country, op: in, values: [US, CA] }]\nlinks: [{ fields: [sales.region, targets.region] }]\nmystery: 1\n", pages));
+        Map<String, Object> s = read(m.yaml());
+        assertThat(s).containsKeys("measures", "perspective", "as-of", "selection", "dates", "filters", "links", "model");
+        assertThat(((Map<String, Object>) s.get("dates")).get("from")).isEqualTo("2026-01-01");
+        assertThat(s.get("links")).isEqualTo(List.of(List.of("sales.region", "targets.region")));
+        List<Map<String, Object>> filters = (List<Map<String, Object>>) s.get("filters");
+        assertThat(filters.get(0)).isEqualTo(Map.of("field", "sales.country", "op", "in", "values", List.of("US", "CA")));
+        Map<String, Object> p1 = ((List<Map<String, Object>>) s.get("pages")).get(0);
+        assertThat(p1.get("filters")).isEqualTo(List.of(Map.of("field", "sales.year", "op", "eq", "values", List.of(2026))));
+        assertThat(p1.get("drill-target")).isEqualTo(List.of("sales.region"));
+        Map<String, Object> panel = ((List<Map<String, Object>>) p1.get("panels")).get(0);
+        assertThat(panel.get("kind")).isEqualTo("chart");
+        assertThat(panel.get("type")).isEqualTo("bar");
+        assertThat(panel.get("sort")).isEqualTo(Map.of("by", "Revenue", "desc", true));
+        assertThat(panel.get("limit")).isEqualTo(5);
+        assertThat(panel.get("drill-to")).isEqualTo(Map.of("page", "p2", "field", "sales.region"));
+        assertThat(panel.get("tooltip")).isEqualTo("tip");
+        assertThat(panel.get("interacts")).isEqualTo(false);
+        assertThat(panel.get("hierarchy")).isEqualTo("geo");
+        assertThat(((List<Map<String, Object>>) panel.get("filters")).get(0)).isEqualTo(Map.of("field", "sales.region", "op", "top", "n", 3, "by", "Revenue", "dir", "desc"));
+        assertThat(m.notes()).extracting(Finding::code).contains("MIG-001");
+        assertThat(m.notes().stream().filter(f -> f.code().equals("MIG-001")).map(Finding::path)).contains("mystery", "pages[0].visuals[0].bogus");
+            }
+
+    // ---- M3 order ----------------------------------------------------------------------------------------------------
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void m3PanelsAreWrittenInReadingOrder() throws Exception {
+        Migration m = clean(report("", "  - id: p\n    title: P\n    visuals:\n" + bar("late", 6, 4) + bar("right", 6, 0) + bar("left", 0, 0)));
+        List<Map<String, Object>> panels = (List<Map<String, Object>>) ((List<Map<String, Object>>) read(m.yaml()).get("pages")).get(0).get("panels");
+        assertThat(panels).extracting(p -> p.get("id")).containsExactly("p-left", "p-right", "p-late");
+        assertThat(panels.get(0).get("at")).isEqualTo(Map.of("x", 0, "y", 0, "w", 6, "h", 4));
+    }
+
+    // ---- M4 formats --------------------------------------------------------------------------------------------------
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void m4FormatsAreCarriedAsWritten() throws Exception {
+        String pages = "  - id: p\n    title: P\n    visuals:\n      - { id: t, type: table, title: T, at: { x: 0, y: 0, w: 12, h: 4 }, wells: { columns: [sales.region, Revenue] },\n"
+                + "          format: { conditional: [{ measure: Revenue, op: lt, value: 0, colour: \"#b3261e\" }], numberFormat: signed0, bogusKey: yes } }\n";
+        Map<String, Object> panel = ((List<Map<String, Object>>) ((List<Map<String, Object>>) read(clean(report("", pages)).yaml()).get("pages")).get(0).get("panels")).get(0);
+        Map<String, Object> format = (Map<String, Object>) panel.get("format");
+        assertThat(format.keySet()).containsExactly("conditional", "numberFormat", "bogusKey");
+        assertThat(format.get("numberFormat")).isEqualTo("signed0");
+        assertThat(format.get("bogusKey")).isEqualTo(true);                                    // carried, never fixed: the compiler's schema check reports it
+    }
+
+    // ---- M5 slicers --------------------------------------------------------------------------------------------------
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void m5SlicersBecomeControlsAndBookmarksSetControls() throws Exception {
+        String pages = "  - id: p\n    title: P\n    visuals:\n"
+                + "      - { id: region, type: slicer, title: Region, at: { x: 0, y: 0, w: 3, h: 2 }, wells: { field: [sales.region] }, format: { mode: dropdown, scope: report, syncGroup: geo } }\n"
+                + "      - { id: day, type: slicer, title: Day, at: { x: 3, y: 0, w: 3, h: 2 }, wells: { field: [sales.sale_date] }, format: { mode: relative-date, default: last-30-days, options: [last-7-days, last-30-days, all] } }\n"
+                + "      - { id: amount, type: slicer, title: Amount, at: { x: 6, y: 0, w: 3, h: 2 }, wells: { field: [sales.amount] }, format: { mode: range, scope: page } }\n"
+                + "      - { id: team, type: slicer, title: Team, at: { x: 9, y: 0, w: 3, h: 2 }, wells: { field: [sales.team] }, format: { style: tiles, color: red } }\n"
+                + bar("rev", 0, 2);
+        Migration m = clean(report("bookmarks:\n  - { name: Europe, page: p, slicers: { region: [EMEA], team: A } }\n", pages));
+        Map<String, Object> s = read(m.yaml());
+        List<Map<String, Object>> controls = (List<Map<String, Object>>) s.get("controls");
+        assertThat(controls).extracting(c -> c.get("id")).containsExactly("region", "p_day", "p_amount", "p_team");
+        assertThat(controls.get(0)).containsEntry("kind", "multi-select").containsEntry("style", "dropdown").containsEntry("scope", "report").containsEntry("sync", "geo")
+                .containsEntry("field", "sales.region");
+        assertThat(controls.get(1)).containsEntry("kind", "relative-date").containsEntry("default", "last-30-days").containsEntry("windows", List.of("last-7-days", "last-30-days", "all"));
+        assertThat(controls.get(2)).containsEntry("kind", "number-range");
+        assertThat(controls.get(3)).containsEntry("style", "tiles");
+        Map<String, Object> bookmark = ((List<Map<String, Object>>) s.get("bookmarks")).get(0);
+        assertThat(bookmark.get("controls")).isEqualTo(Map.of("region", List.of("EMEA"), "p_team", List.of("A")));
+        assertThat(bookmark.get("page")).isEqualTo("p");
+        assertThat(has(m.notes(), "MIG-005")).isTrue();
+        assertThat(has(m.notes(), "MIG-006")).isTrue();
+        assertThat(((List<Map<String, Object>>) ((List<Map<String, Object>>) s.get("pages")).get(0).get("panels"))).hasSize(1);
+    }
+
+    @Test
+    void m5ADateFieldRangeSlicerIsADateRange() throws Exception {
+        String pages = "  - id: p\n    title: P\n    visuals:\n      - { id: when, type: slicer, title: When, at: { x: 0, y: 0, w: 3, h: 2 }, wells: { field: [sales.trade_date] }, format: { mode: range } }\n" + bar("rev", 0, 2);
+        assertThat(clean(report("", pages)).yaml()).contains("kind: date-range");
+    }
+
+    // ---- M6 host kinds -----------------------------------------------------------------------------------------------
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void m6HostKindsAreCarriedWithNoChangeOfMeaning() throws Exception {
+        String pages = "  - id: board\n    title: Board\n    layout: board\n    visuals:\n"
+                + "      - { id: t1, type: tile, title: MTM, at: { x: 0, y: 0, w: 4, h: 3 }, from: { report: desk, page: main, visual: mtm }, alert: { on: MTM, warn: { op: lt, value: 0 }, hysteresis: 5 } }\n"
+                + "  - id: py\n    title: Python\n    visuals:\n"
+                + "      - { id: run, type: python, title: Run, at: { x: 0, y: 0, w: 12, h: 6 }, wells: { columns: [sales.region], values: [Revenue] }, format: { run: server } }\n"
+                + "      - { id: ev, type: entity-view, title: View, at: { x: 0, y: 6, w: 12, h: 6 }, wells: { key: [sales.id] }, format: { kind: sale } }\n"
+                + "      - { id: pg, type: perspective-grid, title: Grid, at: { x: 0, y: 12, w: 12, h: 6 }, wells: { columns: [sales.region, sales.amount] } }\n"
+                + "      - { id: lc, type: live-chart, title: Live, at: { x: 0, y: 18, w: 12, h: 6 }, wells: { values: [Revenue] } }\n"
+                + "      - { id: vl, type: vega-lite, title: Vega, at: { x: 0, y: 24, w: 12, h: 6 }, wells: { axis: [sales.region], values: [Revenue] }, format: { spec: { mark: bar } } }\n";
+        Migration m = clean(report("board: { rotate: \"20s\" }\n", pages));
+        Map<String, Object> s = read(m.yaml());
+        assertThat(s.get("board")).isEqualTo(Map.of("rotate", "20s"));
+        List<Map<String, Object>> tiles = (List<Map<String, Object>>) ((List<Map<String, Object>>) s.get("pages")).get(0).get("panels");
+        assertThat(tiles.get(0)).containsEntry("kind", "rupaka.tile").containsEntry("report", "desk").containsEntry("page", "main").containsEntry("visual", "mtm");
+        assertThat(tiles.get(0).get("alert")).isEqualTo("{\"on\":\"MTM\",\"warn\":{\"op\":\"lt\",\"value\":0},\"hysteresis\":5}");
+        assertThat(((Map<String, Object>) ((List<Map<String, Object>>) s.get("pages")).get(0).get("layout"))).containsEntry("kind", "board");
+        List<Map<String, Object>> py = (List<Map<String, Object>>) ((List<Map<String, Object>>) s.get("pages")).get(1).get("panels");
+        assertThat(py).extracting(p -> p.get("kind")).containsExactly("rupaka.python", "rupaka.entity-view", "rupaka.perspective-grid", "rupaka.live-chart", "rupaka.vega-lite");
+        assertThat(((Map<String, Object>) py.get(4).get("format")).get("spec")).isEqualTo(Map.of("mark", "bar"));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void m6StatementsAreCarriedAsBlocks() throws Exception {
+        Migration m = clean(report("statement: { paper: A4, margins: 10 }\n", "  - id: s\n    title: S\n    layout: statement\n    visuals:\n      - { id: a, type: table, at: { x: 0, y: 0, w: 12, h: 4 }, wells: { columns: [sales.region, Revenue] } }\n"));
+        assertThat(read(m.yaml()).get("statement")).isEqualTo(Map.of("paper", "A4", "margins", 10));
+    }
+
+    // ---- the profile's kinds, one report with most of them ------------------------------------------------------------
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void everyVisualTypeLandsOnACompilingPanel() throws Exception {
+        StringBuilder v = new StringBuilder("  - id: all\n    title: All\n    visuals:\n");
+        int y = 0;
+        for (String t : List.of("bar", "column", "line", "area", "pie", "donut", "funnel", "histogram", "heatmap", "calendar", "treemap", "waterfall")) {
+            v.append("      - { id: ").append(t).append(", type: ").append(t).append(", at: { x: 0, y: ").append(y++).append(", w: 6, h: 4 }, wells: { axis: [sales.region]")
+                    .append("heatmap".equals(t) ? ", legend: [sales.team]" : "").append(", values: [Revenue] } }\n");
+        }
+        v.append("      - { id: combo, type: combo, at: { x: 0, y: 20, w: 6, h: 4 }, wells: { axis: [sales.region], values: [Revenue], secondary: [Margin] } }\n");
+        v.append("      - { id: box, type: box, at: { x: 0, y: 21, w: 6, h: 4 }, wells: { details: [sales.id], values: [Revenue] } }\n");
+        v.append("      - { id: sc, type: scatter, at: { x: 0, y: 22, w: 6, h: 4 }, wells: { details: [sales.id], x: [Revenue], y: [Margin] } }\n");
+        v.append("      - { id: bb, type: bubble, at: { x: 0, y: 23, w: 6, h: 4 }, wells: { details: [sales.id], x: [Revenue], y: [Margin], size: [Units] } }\n");
+        v.append("      - { id: mp, type: map, at: { x: 0, y: 24, w: 6, h: 4 }, wells: { location: [sales.country], values: [Revenue] } }\n");
+        v.append("      - { id: sb, type: sunburst, at: { x: 0, y: 25, w: 6, h: 4 }, wells: { axis: [sales.region, sales.country], values: [Revenue] } }\n");
+        v.append("      - { id: ic, type: icicle, at: { x: 0, y: 26, w: 6, h: 4 }, wells: { axis: [sales.region], values: [Revenue] } }\n");
+        v.append("      - { id: cd, type: card, at: { x: 0, y: 27, w: 3, h: 2 }, wells: { values: [Revenue] } }\n");
+        v.append("      - { id: kp, type: kpi, at: { x: 3, y: 27, w: 3, h: 2 }, wells: { values: [Revenue], target: [Margin] } }\n");
+        v.append("      - { id: gg, type: gauge, at: { x: 6, y: 27, w: 3, h: 2 }, wells: { values: [Revenue], target: [Margin] } }\n");
+        v.append("      - { id: mr, type: multirow-card, at: { x: 0, y: 29, w: 6, h: 3 }, wells: { axis: [sales.region], values: [Revenue, Margin] } }\n");
+        v.append("      - { id: tb, type: table, at: { x: 0, y: 32, w: 12, h: 4 }, wells: { columns: [sales.region, Revenue] } }\n");
+        v.append("      - { id: mx, type: matrix, at: { x: 0, y: 36, w: 12, h: 4 }, wells: { rows: [sales.region], columns: [sales.team], values: [Revenue] } }\n");
+        v.append("      - { id: tx, type: text, text: Hello, at: { x: 0, y: 40, w: 6, h: 2 } }\n");
+        v.append("      - { id: im, type: image, src: /static/logo.png, alt: Logo, at: { x: 6, y: 40, w: 6, h: 2 } }\n");
+        v.append("      - { id: bt, type: button, title: Go to detail, at: { x: 0, y: 42, w: 3, h: 1 }, action: { navigate: all } }\n");
+        v.append("      - { id: bm, type: button, title: Europe, at: { x: 3, y: 42, w: 3, h: 1 }, action: { bookmark: Europe } }\n");
+        Migration m = clean(report("bookmarks:\n  - { name: Europe, page: all }\n", v.toString()));
+        List<Map<String, Object>> panels = (List<Map<String, Object>>) ((List<Map<String, Object>>) read(m.yaml()).get("pages")).get(0).get("panels");
+        Map<String, Object> byId = new java.util.LinkedHashMap<>();
+        panels.forEach(p -> byId.put((String) p.get("id"), p));
+        assertThat(((Map<String, Object>) byId.get("all-bar"))).containsEntry("horizontal", true);
+        assertThat(((Map<String, Object>) byId.get("all-column"))).doesNotContainKey("horizontal");
+        assertThat(((Map<String, Object>) byId.get("all-sb"))).containsEntry("kind", "tree").containsEntry("mode", "sunburst");
+        assertThat(((Map<String, Object>) byId.get("all-mr"))).containsEntry("kind", "table");
+        assertThat(((Map<String, Object>) byId.get("all-mx"))).containsEntry("kind", "pivot");
+        assertThat(((Map<String, Object>) byId.get("all-im"))).containsEntry("kind", "rupaka.image").containsEntry("src", "/static/logo.png");
+        assertThat(m.notes().stream().filter(f -> f.code().equals("MIG-004")).count()).isEqualTo(5);   // kpi, multirow-card, an image, two buttons
+    }
+
+    // ---- layouts, interactions -----------------------------------------------------------------------------------------
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void phoneAndTabletLayoutsAndInteractionsMoveToThePage() throws Exception {
+        String pages = "  - id: p\n    title: P\n    interactions: { a: { b: highlight, s: none }, s: { a: none } }\n    visuals:\n"
+                + "      - { id: s, type: slicer, at: { x: 0, y: 0, w: 3, h: 2 }, wells: { field: [sales.region] } }\n" + bar("a", 0, 2) + bar("b", 6, 2);
+        Migration m = clean(report("layouts:\n  phone: { p: { order: [b, a], hide: [s], span: { a: 6, b: 20 } } }\n  tablet: { p: { wide: [a] } }\n", pages));
+        Map<String, Object> page = ((List<Map<String, Object>>) read(m.yaml()).get("pages")).get(0);
+        assertThat(page.get("interactions")).isEqualTo(Map.of("p-a", Map.of("p-b", "highlight")));
+        assertThat(page.get("phone")).isEqualTo(Map.of("order", List.of("p-b", "p-a"), "span", Map.of("p-a", 6, "p-b", 12)));
+        assertThat(page.get("tablet")).isEqualTo(Map.of("wide", List.of("p-a")));
+        assertThat(m.notes().stream().filter(f -> f.code().equals("MIG-007")).count()).isGreaterThanOrEqualTo(2);
+        assertThat(has(m.notes(), "MIG-003")).isTrue();
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void themeAndModelDatasetAndOldNames() throws Exception {
+        Migration m = clean(report("theme: { palette: colour-blind, background: \"#ffffff\" }\n", ONE_PAGE));
+        assertThat(read(m.yaml()).get("theme")).isEqualTo(Map.of("use", "colour-blind", "background", "#ffffff"));
+        assertThat(has(m.notes(), "MIG-003")).isTrue();
+        Migration table = ReportMigrator.migrate("rachana: 1\nreport: t\ndataset: trading.trades\npages:\n  - id: p\n    visuals:\n" + bar("a", 0, 0));
+        assertThat(table.ok()).isTrue();
+        assertThat(table.yaml()).contains("model: \"table:trading.trades\"");
+        assertThat(SutraProbe.problems(table.yaml())).isEmpty();
+    }
+
+    // ---- M7 refusals ---------------------------------------------------------------------------------------------------
+
+    @Test
+    void mig101AVisualTypeTheProfileDoesNotCarry() {
+        Migration m = ReportMigrator.migrate(report("", "  - id: p\n    visuals:\n      - { id: a, type: sparkline, at: { x: 0, y: 0, w: 6, h: 4 }, wells: { values: [Revenue] } }\n"));
+        assertThat(m.ok()).isFalse();
+        assertThat(m.result()).isEqualTo("refused");
+        assertThat(m.refusals()).extracting(Finding::code).containsExactly("MIG-101");
+        assertThat(m.refusals().get(0).message()).contains("sparkline");
+        assertThat(m.yaml()).isNull();
+    }
+
+    @Test
+    void mig102ADatasetThatIsNotATable() {
+        Migration m = ReportMigrator.migrate("rachana: 1\nreport: t\ndataset: trades-basic\npages:\n  - id: p\n    visuals:\n" + bar("a", 0, 0));
+        assertThat(m.refusals()).extracting(Finding::code).contains("MIG-102");
+        assertThat(m.refusals().get(0).message()).contains("make a model");
+        Migration visual = ReportMigrator.migrate(report("", "  - id: p\n    visuals:\n      - { id: a, type: bar, dataset: trades-basic, at: { x: 0, y: 0, w: 6, h: 4 }, wells: { axis: [x.y], values: [Revenue] } }\n"));
+        assertThat(visual.refusals()).extracting(Finding::code).contains("MIG-102");
+    }
+
+    @Test
+    void mig103AReservedType() {
+        Migration m = ReportMigrator.migrate(report("", "  - id: p\n    visuals:\n      - { id: a, type: shape, at: { x: 0, y: 0, w: 6, h: 4 } }\n"));
+        assertThat(m.refusals()).extracting(Finding::code).containsExactly("MIG-103");
+    }
+
+    @Test
+    void mig104AReportThatDoesNotRead() {
+        assertThat(ReportMigrator.migrate("report: [unclosed").refusals()).extracting(Finding::code).containsExactly("MIG-104");
+        assertThat(ReportMigrator.migrate("- a\n- b\n").refusals()).extracting(Finding::code).containsExactly("MIG-104");
+        assertThat(ReportMigrator.migrate("").refusals()).extracting(Finding::code).containsExactly("MIG-104");
+        Migration noPages = ReportMigrator.migrate("rachana: 2\nreport: x\nmodel: m@1\n");
+        assertThat(noPages.refusals()).extracting(Finding::code).containsOnly("MIG-104");
+        Migration badBookmark = ReportMigrator.migrate(report("bookmarks:\n  - { name: B, page: overview, slicers: { nothing: [1] } }\n", ONE_PAGE));
+        assertThat(badBookmark.refusals()).extracting(Finding::code).containsExactly("MIG-104");
+        assertThat(badBookmark.refusals().get(0).message()).contains("nothing");
+    }
+
+    @Test
+    void mig105AWellTheTargetKindCannotTake() {
+        Migration m = ReportMigrator.migrate(report("", "  - id: p\n    visuals:\n      - { id: k, type: kpi, at: { x: 0, y: 0, w: 3, h: 2 }, wells: { values: [Revenue], axis: [sales.month] } }\n"));
+        assertThat(m.refusals()).extracting(Finding::code).containsExactly("MIG-105");
+        assertThat(m.refusals().get(0).message()).contains("axis");
+    }
+
+    // ---- M8 idempotence, M9 item record ---------------------------------------------------------------------------------
+
+    @Test
+    void m8TheSameInputGivesTheSameBytesAndASutraIsReturnedUnchanged() {
+        String in = report("theme: { palette: default }\n", ONE_PAGE);
+        Migration a = ReportMigrator.migrate(in);
+        Migration b = ReportMigrator.migrate(in);
+        assertThat(a.yaml()).isEqualTo(b.yaml());
+        assertThat(a.yaml().getBytes(StandardCharsets.UTF_8)).isEqualTo(b.yaml().getBytes(StandardCharsets.UTF_8));
+        assertThat(a.yaml()).doesNotContain("\r").endsWith("\n");
+        Migration again = ReportMigrator.migrate(a.yaml());
+        assertThat(again.ok()).isTrue();
+        assertThat(again.yaml()).isEqualTo(a.yaml());
+    }
+
+    @Test
+    void m9GovernanceFieldsGoToTheItemRecordNotTheDocument() throws Exception {
+        Migration m = clean(report("endorsedBy: ops\nowner: ash\naudience: [desk]\n", ONE_PAGE));
+        assertThat(m.item()).containsEntry("name", "Sales_Report").containsEntry("sample", true).containsEntry("endorsement", "promoted").containsEntry("endorsedBy", "ops")
+                .containsEntry("owner", "ash").containsEntry("tags", List.of("sample", "sales")).containsEntry("audience", List.of("desk"));
+        Map<String, Object> s = read(m.yaml());
+        assertThat(s).doesNotContainKeys("sample", "endorsement", "endorsedBy", "tags", "owner", "audience", "title");
+        assertThat(s.get("page")).isEqualTo(Map.of("title", "Sales"));
+        assertThat((String) s.get("notes")).contains("A leading comment of the author.").doesNotContain("PROPRIETARY");
+        assertThat(s.get("rachana")).isEqualTo(1.6);
+    }
+
+    @Test
+    void theCommandWritesTheSutraAndItsItemRecordAndRefusesInWords(@TempDir Path dir) throws Exception {
+        Path good = dir.resolve("good.report.yaml");
+        Files.writeString(good, report("", ONE_PAGE));
+        Path bad = dir.resolve("bad.report.yaml");
+        Files.writeString(bad, report("", "  - id: p\n    visuals:\n      - { id: a, type: shape, at: { x: 0, y: 0, w: 6, h: 4 } }\n"));
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        ByteArrayOutputStream err = new ByteArrayOutputStream();
+        int ok = MigrateReportCli.run(new String[] {"--out", dir.resolve("out").toString(), good.toString()}, new PrintStream(out), new PrintStream(err));
+        assertThat(ok).isZero();
+        assertThat(dir.resolve("out/sales-report.sutra.yaml")).exists();
+        assertThat(Files.readString(dir.resolve("out/sales-report.item.yaml"))).contains("name: Sales_Report");
+        int refused = MigrateReportCli.run(new String[] {bad.toString()}, new PrintStream(out), new PrintStream(err));
+        assertThat(refused).isEqualTo(1);
+        assertThat(err.toString(StandardCharsets.UTF_8)).contains("MIG-103").contains("refused");
+        assertThat(MigrateReportCli.run(new String[] {}, new PrintStream(out), new PrintStream(err))).isEqualTo(2);
+    }
+
+    @Test
+    void theYamlWriterQuotesWhatCouldBeReadBackAsAnotherType() throws Exception {
+        Map<String, Object> m = new java.util.LinkedHashMap<>();
+        for (String s : List.of("yes", "No", "null", "2026-01-31", "1.6", "12", "a: b", "# x", "@at", "plain words (ok)", "tab\there", "line\nbreak", " lead", "trail ", "#fff", "é ü", "20s")) {
+            m.put("k" + m.size(), s);
+        }
+        m.put("empty", "");
+        m.put("list", List.of(List.of("a", "b"), Map.of("x", 1)));
+        m.put("emptyMap", Map.of());
+        String text = MigrationYaml.write(m);
+        Map<String, Object> back = read(text);
+        m.forEach((k, v) -> assertThat(back.get(k)).as(k + " in\n" + text).isEqualTo(v));
+    }
+}

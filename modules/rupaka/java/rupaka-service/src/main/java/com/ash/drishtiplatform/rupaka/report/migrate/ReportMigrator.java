@@ -1,0 +1,832 @@
+/*
+ * Project Drishti · Any data. Any domain. One grammar.
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY AND CONFIDENTIAL.
+ *
+ * This file is the confidential and proprietary property of Ashutosh Sinha.
+ * Unauthorised copying, use, modification, distribution or disclosure of this
+ * file, via any medium, is strictly prohibited except with the express prior
+ * written permission of the copyright holder.
+ *
+ * See the LICENSE file in the root of this repository for the full terms.
+ */
+package com.ash.drishtiplatform.rupaka.report.migrate;
+
+import com.ash.drishtiplatform.rupaka.report.ReportParser;
+import com.ash.drishtiplatform.rupaka.report.migrate.Migration.Finding;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Predicate;
+import java.util.regex.Pattern;
+
+/**
+ * The BI report file to Sutra migrator (C3 section 4, W8a step 1): turns the YAML of a report ({@code report:}, {@code pages:}, {@code visuals:}) into a
+ * Sutra of language level 1.6 that uses the {@code analytic} profile. A pure function of the text: deterministic, the same input gives the same bytes
+ * (canonical block YAML, fixed key order), and a Sutra given back is returned unchanged.
+ *
+ * <p>Rules (C3 M1 to M9, as built):
+ * <ul>
+ *   <li>M1 names: {@code report:} becomes {@code sutra:} (kebab; the old name goes to the item record), page ids are kebab, a visual's id is
+ *       qualified by its page ({@code <page>-<visual>}) because a Sutra's panel ids are unique across its pages.</li>
+ *   <li>M2 keys: every key of the report is renamed or moved as C3 section 2 lists; a key the report grammar does not know is dropped with the
+ *       note {@code MIG-001}.</li>
+ *   <li>M3 order: panels are written in the picture's reading order (top to bottom, left to right), which makes the keyboard order explicit.</li>
+ *   <li>M4 formats: {@code format:} is copied as written; its schema check belongs to the compiler.</li>
+ *   <li>M5 slicers become controls ({@code <page>_<id>} when page-scoped), a bookmark's {@code slicers} become {@code controls}.</li>
+ *   <li>M6 statements, boards, Python, Vega-Lite, entity views, tiles, Perspective and live charts are host kinds ({@code rupaka.<type>}), carried
+ *       with no change of meaning.</li>
+ *   <li>M7 refusals: {@code MIG-101} a visual type the profile does not carry, {@code MIG-102} a {@code dataset:} that is not a table,
+ *       {@code MIG-103} a reserved type; {@code MIG-104} a report that does not read; {@code MIG-105} a well the target kind cannot take. A
+ *       refused report gives no Sutra; nothing is dropped silently.</li>
+ *   <li>M8 idempotence: migrating twice, or migrating a Sutra, gives the same bytes. (The lowered-plan equality is the side-by-side proof's.)</li>
+ *   <li>M9 workspace items are migrated by an admin command that calls this class per draft and version; not part of this class.</li>
+ * </ul>
+ *
+ * <p>Notes ({@code MIG-00x}) never refuse: {@code 001} a key dropped, {@code 002} a name rewritten, {@code 003} a value adjusted, {@code 004} a visual
+ * migrated as another kind, {@code 005} slicer place or format not carried, {@code 006} a kind guessed, {@code 007} a reference to a slicer left
+ * out where the slicer is now a control, {@code 008} a format value the format schema refuses, carried as written.
+ */
+public final class ReportMigrator {
+
+    /** The language level the migrator writes. */
+    public static final String LEVEL = "1.6";
+
+    private static final ObjectMapper YAML = new ObjectMapper(new YAMLFactory());
+    private static final Set<String> TOP = Set.of("rachana", "report", "version", "title", "description", "sample", "dataset", "model", "perspective", "measures",
+            "theme", "dates", "filters", "bookmarks", "layouts", "links", "tests", "pages", "owner", "tags", "endorsement", "endorsedBy", "audience", "board",
+            "statement", "as-of", "selection");
+    private static final Set<String> PAGE = Set.of("id", "title", "filters", "drillthrough", "visuals", "layout", "tooltip", "interactions");
+    private static final Set<String> VISUAL = Set.of("id", "type", "title", "at", "wells", "filters", "sort", "limit", "hierarchy", "drillthrough", "format", "text",
+            "src", "alt", "interacts", "action", "dataset", "tooltip", "from", "alert");
+    private static final Set<String> RESERVED = Set.of("shape");
+    /** The report visual types that stay host kinds of the module (C3 section 2.4, class H). */
+    static final Set<String> HOST_TYPES = Set.of("tile", "python", "vega-lite", "entity-view", "decomposition", "perspective-grid", "perspective-pivot",
+            "perspective-chart", "live-chart", "image");
+    private static final Set<String> SLICER_FORMAT = Set.of("mode", "style", "scope", "syncGroup", "default", "options");
+    private static final Pattern DATEISH = Pattern.compile("(?i).*(date|_dt|time|day|maturity|expiry|tenor|month|year).*");
+    private static final Pattern TABLE = Pattern.compile("[a-z][a-z0-9-]*\\.[A-Za-z][A-Za-z0-9_-]*");
+    private static final String HEADER = "Project Drishti · Any data. Any domain. One grammar.\n\nCopyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.\nAll rights reserved.\n\n"
+            + "PROPRIETARY AND CONFIDENTIAL.\n\nThis file is the confidential and proprietary property of Ashutosh Sinha.\nUnauthorised copying, use, modification, distribution or disclosure of this\n"
+            + "file, via any medium, is strictly prohibited except with the express prior\nwritten permission of the copyright holder.\n\nSee the LICENSE file in the root of this repository for the full terms.";
+
+    /**
+     * What the migrator may ask of its host.
+     *
+     * @param isTable whether a v1 report's {@code dataset:} names a table (so {@code model: table:<name>} reads it); the default accepts
+     *     {@code <domain>.<name>}
+     */
+    public record Options(Predicate<String> isTable) {
+        /** The defaults. */
+        public static Options defaults() {
+            return new Options(d -> TABLE.matcher(d).matches());
+        }
+    }
+
+    private final Options options;
+    private final List<Finding> notes = new ArrayList<>();
+    private final List<Finding> refusals = new ArrayList<>();
+    private final Map<String, String> pageIds = new LinkedHashMap<>();
+    /** page (report id) to visual (report id) to the panel's id; a slicer's value is its control's id. */
+    private final Map<String, Map<String, String>> panelIds = new LinkedHashMap<>();
+    private final Map<String, Map<String, String>> controlIds = new LinkedHashMap<>();
+    private final Set<String> usedControls = new LinkedHashSet<>();
+
+    private ReportMigrator(Options options) {
+        this.options = options;
+    }
+
+    /** Migrates one report file with the default options. */
+    public static Migration migrate(String text) {
+        return migrate(text, Options.defaults());
+    }
+
+    /** Migrates one report file. Never throws for a bad document: a report that cannot migrate is refused in words. */
+    public static Migration migrate(String text, Options options) {
+        return new ReportMigrator(options).run(text);
+    }
+
+    // ---- the run -----------------------------------------------------------------------------------------------------
+
+    private Migration run(String text) {
+        Object tree;
+        try {
+            tree = text == null || text.isBlank() ? null : YAML.readValue(text, Object.class);
+        } catch (JsonProcessingException e) {
+            refuse("MIG-104", "", "the YAML does not read: " + e.getOriginalMessage());
+            return result(null, null, Map.of());
+        }
+        if (!(tree instanceof Map<?, ?> rawRoot)) {
+            refuse("MIG-104", "", "a report is a YAML mapping with at least report:, pages: and model: or dataset:");
+            return result(null, null, Map.of());
+        }
+        Map<String, Object> root = cast(rawRoot);
+        if (root.containsKey("sutra") && !root.containsKey("report")) {                       // M8: a Sutra is already migrated
+            return new Migration(String.valueOf(root.get("sutra")), text, Map.of(), List.of(), List.of());
+        }
+        root.keySet().stream().filter(k -> !TOP.contains(k)).forEach(k -> note("MIG-001", k, "the key '" + k + "' is not part of the report grammar and is dropped"));
+        Object rachana = root.getOrDefault("rachana", 1);
+        if (!(rachana instanceof Integer r) || r != 1 && r != 2) {
+            refuse("MIG-104", "rachana", "a report is rachana: 1 or 2, not " + rachana);
+        }
+        String name = str(root.get("report"));
+        if (name.isBlank()) {
+            refuse("MIG-104", "report", "report: names the report");
+        }
+        List<Object> pages = list(root.get("pages"));
+        if (pages.isEmpty()) {
+            refuse("MIG-104", "pages", "a report needs pages: with at least one page");
+        }
+        String model = modelOf(str(root.get("model")), str(root.get("dataset")), "dataset");
+        prescan(pages);
+        if (!refusals.isEmpty()) {
+            return result(null, null, Map.of());
+        }
+        ReportParser.Result parsed = ReportParser.parse(text);
+        for (ReportParser.Problem p : parsed.problems()) {
+            if (!p.error()) {
+                continue;
+            }
+            if (p.path().contains(".format.") || p.path().endsWith(".format")) {                 // M4: a format value the schema refuses is carried as written and reported
+                note("MIG-008", p.path(), "the format is carried as written, though the format schema refuses it (" + p.code() + "): " + p.message());
+            } else {
+                refuse("MIG-104", p.path(), "the report does not read (" + p.code() + "): " + p.message());
+            }
+        }
+        if (!refusals.isEmpty()) {
+            return result(null, null, Map.of());
+        }
+        String sutra = sutraName(name);
+        Map<String, Object> item = item(root, name);
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("rachana", Double.valueOf(LEVEL));
+        out.put("sutra", sutra);
+        out.put("version", root.get("version") instanceof Integer v && v >= 1 ? v : 1);
+        put(out, "description", str(root.get("description")).strip());
+        String title = str(root.get("title"));
+        if (!title.isBlank()) {
+            out.put("page", map("title", title));
+        }
+        int notesAt = out.size();
+        put(out, "model", model);
+        links(root.get("links"), out);
+        put(out, "perspective", str(root.get("perspective")));
+        measures(root.get("measures"), out);
+        theme(root.get("theme"), out);
+        dates(root.get("dates"), out);
+        put(out, "as-of", str(root.get("as-of")));
+        put(out, "selection", str(root.get("selection")));
+        List<Object> filters = filters(root.get("filters"), "filters");
+        if (!filters.isEmpty()) {
+            out.put("filters", filters);
+        }
+        assignIds(pages);
+        List<Object> controls = new ArrayList<>();
+        List<Object> outPages = new ArrayList<>();
+        for (Object p : pages) {
+            outPages.add(page(cast(p), root, controls));
+        }
+        if (!controls.isEmpty()) {
+            out.put("controls", controls);
+        }
+        bookmarks(root.get("bookmarks"), out);
+        if (root.get("tests") instanceof List<?> t && !t.isEmpty()) {
+            out.put("tests", t);
+        }
+        if (root.get("board") instanceof Map<?, ?> b && !b.isEmpty()) {
+            out.put("board", b);
+        }
+        if (root.get("statement") instanceof Map<?, ?> s && !s.isEmpty()) {
+            out.put("statement", s);
+        }
+        out.put("pages", outPages);
+        if (!refusals.isEmpty()) {
+            return result(null, null, Map.of());
+        }
+        Map<String, Object> ordered = new LinkedHashMap<>();
+        int i = 0;
+        for (Map.Entry<String, Object> e : out.entrySet()) {
+            if (i++ == notesAt) {
+                putNotes(ordered, text, name);
+            }
+            ordered.put(e.getKey(), e.getValue());
+        }
+        String yaml = header(text) + MigrationYaml.write(ordered);
+        return new Migration(sutra, yaml, item, List.copyOf(notes), List.of());
+    }
+
+    private Migration result(String name, String yaml, Map<String, Object> item) {
+        return new Migration(name, yaml, item, List.copyOf(notes), List.copyOf(refusals));
+    }
+
+    private void note(String code, String path, String message) {
+        notes.add(new Finding(code, path, message));
+    }
+
+    private void refuse(String code, String path, String message) {
+        refusals.add(new Finding(code, path, message));
+    }
+
+    // ---- refusals before anything is built ----------------------------------------------------------------------------
+
+    private void prescan(List<Object> pages) {
+        int pi = 0;
+        for (Object p : pages) {
+            Map<String, Object> page = p instanceof Map<?, ?> m ? cast(m) : Map.of();
+            int vi = 0;
+            for (Object v : list(page.get("visuals"))) {
+                String at = "pages[" + pi + "].visuals[" + vi++ + "]";
+                if (!(v instanceof Map<?, ?> vm)) {
+                    continue;
+                }
+                String type = str(vm.get("type"));
+                if (RESERVED.contains(type)) {
+                    refuse("MIG-103", at + ".type", "the visual type '" + type + "' is reserved and was never built; the report cannot be migrated until it is replaced");
+                } else if (!Kinds.known(type) && !type.isBlank()) {
+                    refuse("MIG-101", at + ".type", "the visual type '" + type + "' is not carried by the analytic profile or the module's host kinds");
+                }
+                String ds = str(vm.get("dataset"));
+                if (!ds.isBlank() && !options.isTable().test(ds)) {
+                    refuse("MIG-102", at + ".dataset", "the dataset '" + ds + "' is not a table: make a model of it first, then name the model");
+                }
+            }
+            pi++;
+        }
+    }
+
+    /** {@code model:} as written, or a table dataset as {@code table:<name>}; a dataset that is no table is {@code MIG-102}. */
+    private String modelOf(String model, String dataset, String path) {
+        if (!model.isBlank()) {
+            return model;
+        }
+        if (dataset.isBlank()) {
+            return "";
+        }
+        if (!options.isTable().test(dataset)) {
+            refuse("MIG-102", path, "the dataset '" + dataset + "' is not a table: make a model of it first, then name the model");
+            return "";
+        }
+        return "table:" + dataset;
+    }
+
+    // ---- names -------------------------------------------------------------------------------------------------------
+
+    static String kebab(String s, String prefix, int max) {
+        String k = s.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9-]+", "-").replaceAll("-{2,}", "-").replaceAll("^-+|-+$", "");
+        if (k.isEmpty() || !Character.isLetter(k.charAt(0))) {
+            k = prefix + k;
+        }
+        return k.length() > max ? k.substring(0, max).replaceAll("-+$", "") : k;
+    }
+
+    /** The id the report parser makes up for a page that has none (its title as a slug, else {@code page<n>}). */
+    private static String slug(String title, String fallback) {
+        String s = title.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "-").replaceAll("^-+|-+$", "");
+        return s.isEmpty() ? fallback : s.length() > 40 ? s.substring(0, 40) : s;
+    }
+
+    private String sutraName(String report) {
+        String k = kebab(report, "r-", 64);
+        if (k.length() < 2) {
+            k = k + "-r";
+        }
+        if (!k.equals(report)) {
+            note("MIG-002", "report", "the name '" + report + "' became '" + k + "' (a Sutra's name is lower-case kebab); the old name is kept in the item record");
+        }
+        return k;
+    }
+
+    private void assignIds(List<Object> pages) {
+        Set<String> seen = new LinkedHashSet<>();
+        int i = 0;
+        for (Object p : pages) {
+            Map<String, Object> page = cast(p);
+            i++;
+            String orig = str(page.get("id"));
+            if (orig.isBlank()) {
+                orig = slug(str(page.get("title")), "page" + i);
+                page.put("id", orig);
+            }
+            String k = kebab(orig, "p-", 64);
+            String unique = k;
+            for (int n = 2; !seen.add(unique); n++) {
+                unique = k + "-" + n;
+            }
+            if (!unique.equals(orig)) {
+                note("MIG-002", "pages[" + (i - 1) + "].id", "the page id '" + orig + "' became '" + unique + "' (lower-case kebab)");
+            }
+            pageIds.put(orig, unique);
+            Map<String, String> panels = new LinkedHashMap<>();
+            Map<String, String> ctl = new LinkedHashMap<>();
+            panelIds.put(orig, panels);
+            controlIds.put(orig, ctl);
+            int v = 0;
+            for (Object o : list(page.get("visuals"))) {
+                Map<String, Object> vis = cast(o);
+                v++;
+                String vid = str(vis.get("id"));
+                if (vid.isBlank()) {
+                    vid = "v" + v;
+                    vis.put("id", vid);
+                }
+                if ("slicer".equals(str(vis.get("type")))) {
+                    ctl.put(vid, controlId(unique, orig, vid, vis));
+                } else {
+                    panels.put(vid, unique + "-" + kebab(vid, "v-", 40));
+                }
+            }
+        }
+        Set<String> all = new LinkedHashSet<>();
+        panelIds.values().forEach(m -> m.values().forEach(id -> {
+            if (!all.add(id)) {
+                refuse("MIG-104", "pages", "two visuals are both called '" + id + "' after the page's id is put in front: rename one of them");
+            }
+        }));
+    }
+
+    private String controlId(String sutraPage, String origPage, String vid, Map<String, Object> slicer) {
+        String scope = str(map(slicer.get("format")).get("scope"));
+        String base = ("report".equals(scope) ? "" : sutraPage.replace('-', '_') + "_") + vid.replaceAll("[^A-Za-z0-9_]+", "_");
+        if (!Character.isLetter(base.charAt(0))) {
+            base = "c_" + base;
+        }
+        String id = base;
+        if (id.length() > 32) {
+            id = base.substring(0, 25) + "_" + String.format("%06x", base.hashCode() & 0xffffff);
+        }
+        for (int n = 2; !usedControls.add(id); n++) {
+            id = (base.length() > 28 ? base.substring(0, 28) : base) + "_" + n;
+        }
+        if (!id.equals(vid)) {
+            note("MIG-002", "pages[" + origPage + "].visuals[" + vid + "].id", "the slicer '" + vid + "' is the control '" + id + "' (a control's id has letters, digits and _ only, 32 at most"
+                    + ("report".equals(scope) ? ")" : "; the page's id is put in front because a page-scoped control belongs to its page)"));
+        }
+        return id;
+    }
+
+    // ---- document keys -----------------------------------------------------------------------------------------------
+
+    private Map<String, Object> item(Map<String, Object> root, String name) {
+        Map<String, Object> item = new LinkedHashMap<>();
+        item.put("name", name);
+        for (String k : List.of("sample", "endorsement", "endorsedBy", "tags", "owner", "audience")) {
+            if (root.get(k) != null) {
+                item.put(k, root.get(k));
+            }
+        }
+        return item;
+    }
+
+    private void links(Object v, Map<String, Object> out) {
+        List<Object> links = new ArrayList<>();
+        for (Object l : list(v)) {
+            Object fields = l instanceof Map<?, ?> m ? m.get("fields") : l;
+            links.add(new ArrayList<>(list(fields)));
+        }
+        if (!links.isEmpty()) {
+            out.put("links", links);
+        }
+    }
+
+    private void measures(Object v, Map<String, Object> out) {
+        if (!(v instanceof Map<?, ?> m) || m.isEmpty()) {
+            return;
+        }
+        Map<String, Object> ms = new LinkedHashMap<>();
+        for (Map.Entry<?, ?> e : m.entrySet()) {
+            if (e.getValue() instanceof Map<?, ?> d) {
+                Map<String, Object> one = new LinkedHashMap<>();
+                for (String k : List.of("expr", "format", "description")) {
+                    put(one, k, str(d.get(k)));
+                }
+                d.keySet().stream().filter(k -> !List.of("expr", "format", "description").contains(String.valueOf(k)))
+                        .forEach(k -> note("MIG-001", "measures." + e.getKey() + "." + k, "the key '" + k + "' of a measure is dropped (a measure takes expr, format, description)"));
+                ms.put(String.valueOf(e.getKey()), one);
+            } else {
+                ms.put(String.valueOf(e.getKey()), e.getValue());
+            }
+        }
+        out.put("measures", ms);
+    }
+
+    private void theme(Object v, Map<String, Object> out) {
+        if (v == null) {
+            return;
+        }
+        Map<String, Object> in = v instanceof Map<?, ?> m ? cast(m) : null;
+        String use = in == null ? "" : str(in.get("use"));
+        String palette = in == null ? str(v) : str(in.get("palette"));
+        if (in == null && !palette.isBlank()) {
+            use = palette;                                           // a bare name: a built-in palette or a theme item, both are named themes now
+            palette = "";
+        }
+        Map<String, Object> theme = new LinkedHashMap<>();
+        if (use.isBlank() && !palette.isBlank()) {
+            use = palette;
+            note("MIG-003", "theme.palette", "the palette '" + palette + "' is written as theme use: " + palette + " (a Sutra's palette is a list of colours; the host's built-in themes carry these names)");
+        } else if (!palette.isBlank()) {
+            note("MIG-003", "theme.palette", "the palette '" + palette + "' is dropped: the theme is the named theme '" + use + "' (a theme names its colours or uses a palette, not both)");
+        }
+        put(theme, "use", use);
+        if (in != null) {
+            put(theme, "background", str(in.get("background")));
+            in.keySet().stream().filter(k -> !List.of("use", "palette", "background").contains(k))
+                    .forEach(k -> note("MIG-001", "theme." + k, "the theme key '" + k + "' is dropped"));
+        }
+        if (!theme.isEmpty()) {
+            out.put("theme", theme);
+        }
+    }
+
+    private void dates(Object v, Map<String, Object> out) {
+        if (v instanceof Map<?, ?> m) {
+            Map<String, Object> d = new LinkedHashMap<>();
+            put(d, "from", str(m.get("from")));
+            put(d, "to", str(m.get("to")));
+            if (!d.isEmpty()) {
+                out.put("dates", d);
+            }
+        }
+    }
+
+    private void bookmarks(Object v, Map<String, Object> out) {
+        List<Object> bs = new ArrayList<>();
+        int i = 0;
+        for (Object o : list(v)) {
+            Map<String, Object> b = cast(o);
+            String at = "bookmarks[" + i++ + "]";
+            Map<String, Object> one = new LinkedHashMap<>();
+            one.put("name", str(b.get("name")));
+            String page = str(b.get("page"));
+            put(one, "page", pageIds.get(page));
+            Map<String, Object> controls = new LinkedHashMap<>();
+            for (Map.Entry<String, Object> e : map(b.get("slicers")).entrySet()) {
+                String id = controlIds.getOrDefault(page, Map.of()).get(e.getKey());
+                if (id == null) {
+                    id = controlIds.values().stream().map(m -> m.get(e.getKey())).filter(java.util.Objects::nonNull).findFirst().orElse(null);
+                }
+                if (id == null) {
+                    refuse("MIG-104", at + ".slicers." + e.getKey(), "the bookmark sets the slicer '" + e.getKey() + "', which no page of the report has");
+                } else {
+                    controls.put(id, e.getValue() instanceof List<?> ? e.getValue() : new ArrayList<>(java.util.Arrays.asList(e.getValue())));
+                }
+            }
+            if (!controls.isEmpty()) {
+                one.put("controls", controls);
+            }
+            List<Object> f = filters(b.get("filters"), at + ".filters");
+            if (!f.isEmpty()) {
+                one.put("filters", f);
+            }
+            b.keySet().stream().filter(k -> !List.of("name", "page", "slicers", "filters").contains(k))
+                    .forEach(k -> note("MIG-001", at + "." + k, "the bookmark key '" + k + "' is dropped"));
+            bs.add(one);
+        }
+        if (!bs.isEmpty()) {
+            out.put("bookmarks", bs);
+        }
+    }
+
+    private List<Object> filters(Object v, String path) {
+        List<Object> out = new ArrayList<>();
+        int i = 0;
+        for (Object o : list(v)) {
+            Map<String, Object> f = cast(o);
+            String at = path + "[" + i++ + "]";
+            Map<String, Object> one = new LinkedHashMap<>();
+            String op = str(f.getOrDefault("op", "in")).toLowerCase(Locale.ROOT);
+            one.put("field", str(f.get("field")));
+            one.put("op", op);
+            if ("top".equals(op)) {
+                one.put("n", f.get("n"));
+                one.put("by", str(f.get("by")));
+                one.put("dir", str(f.getOrDefault("dir", "desc")).toLowerCase(Locale.ROOT));
+            } else {
+                Object vs = f.containsKey("values") ? f.get("values") : f.get("value");
+                List<Object> values = vs == null ? new ArrayList<>() : vs instanceof List<?> l ? new ArrayList<>(l) : new ArrayList<>(java.util.Arrays.asList(vs));
+                one.put("values", values);
+            }
+            f.keySet().stream().filter(k -> !List.of("field", "op", "values", "value", "n", "by", "dir").contains(k))
+                    .forEach(k -> note("MIG-001", at + "." + k, "the filter key '" + k + "' is dropped"));
+            out.add(one);
+        }
+        return out;
+    }
+
+    // ---- notes ---------------------------------------------------------------------------------------------------------
+
+    /** The leading comment block of the report, minus the licence header: it becomes the Sutra's {@code notes:}, with what the migration changed. */
+    private void putNotes(Map<String, Object> out, String text, String name) {
+        StringBuilder sb = new StringBuilder();
+        String lead = leadingComments(text);
+        if (!lead.isBlank()) {
+            sb.append(lead.strip()).append("\n\n");
+        }
+        sb.append("Migrated from the report file '").append(name).append("' by the Rūpaka report migrator (analytic profile, level ").append(LEVEL).append(").");
+        for (Finding f : notes) {
+            sb.append("\n").append(f);
+        }
+        out.put("notes", sb.toString());
+    }
+
+    static String leadingComments(String text) {
+        List<String> lines = new ArrayList<>();
+        for (String raw : text.split("\n", -1)) {
+            String l = raw.stripTrailing();
+            if (l.startsWith("#")) {
+                lines.add(l.length() > 1 && l.charAt(1) == ' ' ? l.substring(2) : l.substring(1));
+            } else if (l.isBlank()) {
+                lines.add("");
+            } else {
+                break;
+            }
+        }
+        String joined = String.join("\n", lines);
+        String licence = joined.contains("Project Drishti") ? joined.substring(0, Math.max(0, joined.indexOf("full terms.") < 0 ? 0 : joined.indexOf("full terms.") + "full terms.".length())) : "";
+        return joined.substring(licence.length()).strip();
+    }
+
+    private static String header(String text) {
+        StringBuilder sb = new StringBuilder();
+        for (String l : HEADER.split("\n", -1)) {
+            sb.append(l.isEmpty() ? "#" : "# " + l).append('\n');
+        }
+        return sb.append('\n').toString();
+    }
+
+    // ---- pages -------------------------------------------------------------------------------------------------------
+
+    private Map<String, Object> page(Map<String, Object> page, Map<String, Object> root, List<Object> controls) {
+        String orig = str(page.get("id"));
+        int pi = new ArrayList<>(pageIds.keySet()).indexOf(orig);
+        String at = "pages[" + pi + "]";
+        page.keySet().stream().filter(k -> !PAGE.contains(k)).forEach(k -> note("MIG-001", at + "." + k, "the key '" + k + "' is not part of the report grammar and is dropped"));
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("id", pageIds.get(orig));
+        put(out, "title", str(page.get("title")));
+        List<Object> filters = filters(page.get("filters"), at + ".filters");
+        if (!filters.isEmpty()) {
+            out.put("filters", filters);
+        }
+        if (page.get("drillthrough") instanceof Map<?, ?> d) {
+            out.put("drill-target", new ArrayList<>(list(d.get("fields"))));
+        }
+        if (Boolean.TRUE.equals(page.get("tooltip"))) {
+            out.put("tooltip", true);
+        }
+        String layout = str(page.getOrDefault("layout", "grid"));
+        Map<String, Object> lay = new LinkedHashMap<>();
+        if (!"grid".equals(layout)) {
+            lay.put("kind", layout);
+        }
+        lay.put("grid", "placed");
+        out.put("layout", lay);
+        Map<String, String> slicerIds = controlIds.get(orig);
+        interactions(page.get("interactions"), orig, at, out);
+        for (String dev : List.of("phone", "tablet")) {
+            tier(map(map(root.get("layouts")).get(dev)).get(orig), dev, orig, out);
+        }
+        List<Object> panels = new ArrayList<>();
+        List<Map<String, Object>> visuals = new ArrayList<>();
+        List<Object> raw = list(page.get("visuals"));
+        for (int i = 0; i < raw.size(); i++) {
+            Map<String, Object> v = cast(raw.get(i));
+            v.put("$index", i);
+            visuals.add(v);
+        }
+        visuals.sort(Comparator.<Map<String, Object>>comparingInt(v -> num(map(v.get("at")).get("y"))).thenComparingInt(v -> num(map(v.get("at")).get("x")))
+                .thenComparingInt(v -> (Integer) v.get("$index")));
+        List<String> slicerNotes = new ArrayList<>();
+        for (Map<String, Object> v : visuals) {
+            String vat = at + ".visuals[" + v.get("$index") + "]";
+            v.remove("$index");
+            if ("slicer".equals(str(v.get("type")))) {
+                controls.add(control(v, orig, slicerIds.get(str(v.get("id"))), vat));
+                slicerNotes.add(str(v.get("id")));
+            } else {
+                panels.add(Panels.build(this, v, orig, vat));
+            }
+        }
+        if (!slicerNotes.isEmpty()) {
+            note("MIG-005", at, "the slicers " + slicerNotes + " are controls of the Sutra now; the places they had on the grid are not carried (controls sit in the strip)");
+        }
+        out.put("panels", panels);
+        return out;
+    }
+
+    private static int num(Object o) {
+        return o instanceof Number n ? n.intValue() : 0;
+    }
+
+    private void interactions(Object v, String orig, String at, Map<String, Object> out) {
+        Map<String, Object> in = map(v);
+        if (in.isEmpty()) {
+            return;
+        }
+        Map<String, Object> rows = new LinkedHashMap<>();
+        for (Map.Entry<String, Object> src : in.entrySet()) {
+            String s = panelIds.get(orig).get(src.getKey());
+            if (s == null) {
+                note("MIG-007", at + ".interactions." + src.getKey(), "the interactions of the slicer '" + src.getKey() + "' are left out: it is a control now and filters by its scope");
+                continue;
+            }
+            Map<String, Object> row = new LinkedHashMap<>();
+            for (Map.Entry<String, Object> t : map(src.getValue()).entrySet()) {
+                String target = panelIds.get(orig).get(t.getKey());
+                if (target == null) {
+                    note("MIG-007", at + ".interactions." + src.getKey() + "." + t.getKey(), "the interaction towards the slicer '" + t.getKey() + "' is left out: it is a control now");
+                } else {
+                    row.put(target, str(t.getValue()).toLowerCase(Locale.ROOT));
+                }
+            }
+            if (!row.isEmpty()) {
+                rows.put(s, row);
+            }
+        }
+        if (!rows.isEmpty()) {
+            out.put("interactions", rows);
+        }
+    }
+
+    /** A page's {@code layouts.<device>} entry: {@code order}, {@code hide}, {@code span}, {@code wide} over panel ids. */
+    private void tier(Object v, String dev, String orig, Map<String, Object> out) {
+        if (!(v instanceof Map<?, ?>)) {
+            return;
+        }
+        Map<String, Object> in = cast(v);
+        String at = "layouts." + dev + "." + orig;
+        Map<String, Object> t = new LinkedHashMap<>();
+        for (String k : List.of("order", "hide", "span", "wide")) {
+            if (!in.containsKey(k)) {
+                continue;
+            }
+            if ("span".equals(k)) {
+                Map<String, Object> span = new LinkedHashMap<>();
+                for (Map.Entry<String, Object> e : map(in.get(k)).entrySet()) {
+                    String id = panelId(orig, e.getKey(), at + ".span");
+                    if (id != null) {
+                        int rows = num(e.getValue());
+                        span.put(id, Math.min(rows, 12));
+                        note("MIG-003", at + ".span." + e.getKey(), "the " + dev + " span of '" + e.getKey() + "' was " + rows + " grid rows and is the column count " + Math.min(rows, 12)
+                                + " now (a Sutra's span is columns, 1 to 12): check the result");
+                    }
+                }
+                if (!span.isEmpty()) {
+                    t.put(k, span);
+                }
+            } else {
+                List<Object> ids = new ArrayList<>();
+                for (Object o : list(in.get(k))) {
+                    String id = panelId(orig, str(o), at + "." + k);
+                    if (id != null) {
+                        ids.add(id);
+                    }
+                }
+                if (!ids.isEmpty()) {
+                    t.put(k, ids);
+                }
+            }
+        }
+        in.keySet().stream().filter(k -> !List.of("order", "hide", "span", "wide").contains(k)).forEach(k -> note("MIG-001", at + "." + k, "the key '" + k + "' is dropped"));
+        if (!t.isEmpty()) {
+            out.put(dev, t);
+        }
+    }
+
+    /** The panel id of a visual named in a layout; null (with a note) when it is a slicer or unknown. */
+    private String panelId(String page, String visual, String at) {
+        String id = panelIds.getOrDefault(page, Map.of()).get(visual);
+        if (id == null) {
+            note("MIG-007", at, "'" + visual + "' is left out: it is " + (controlIds.getOrDefault(page, Map.of()).containsKey(visual) ? "a slicer, a control now" : "not a visual of the page"));
+        }
+        return id;
+    }
+
+    // ---- slicers -----------------------------------------------------------------------------------------------------
+
+    private Map<String, Object> control(Map<String, Object> v, String page, String id, String at) {
+        v.keySet().stream().filter(k -> !VISUAL.contains(k)).forEach(k -> note("MIG-001", at + "." + k, "the key '" + k + "' is not part of the report grammar and is dropped"));
+        Map<String, Object> f = map(v.get("format"));
+        String field = list(map(v.get("wells")).get("field")).stream().findFirst().map(String::valueOf).orElse("");
+        String mode = str(f.getOrDefault("mode", "list"));
+        String style = str(f.get("style"));
+        Map<String, Object> c = new LinkedHashMap<>();
+        c.put("id", id);
+        switch (mode) {
+            case "dropdown" -> {
+                c.put("kind", "multi-select");
+                style = "dropdown";
+            }
+            case "range" -> {
+                boolean date = DATEISH.matcher(field.substring(field.lastIndexOf('.') + 1)).matches();
+                c.put("kind", date ? "date-range" : "number-range");
+                note("MIG-006", at, "the range slicer on '" + field + "' is a " + c.get("kind") + " control: the kind is guessed from the field's name, check it");
+                style = "";
+            }
+            case "relative-date" -> {
+                c.put("kind", "relative-date");
+                style = "";
+            }
+            default -> c.put("kind", "multi-select");
+        }
+        put(c, "label", str(v.get("title")).isBlank() ? field : str(v.get("title")));
+        c.put("field", field);
+        if (!"relative-date".equals(mode) && !"range".equals(mode)) {
+            put(c, "style", style.isBlank() ? "list" : style);
+        }
+        c.put("scope", "report".equals(str(f.get("scope"))) ? "report" : "page");
+        String sync = str(f.get("syncGroup"));
+        if (!sync.isBlank()) {
+            put(c, "sync", kebab(sync, "g-", 40));
+        }
+        if ("relative-date".equals(mode)) {
+            put(c, "default", str(f.get("default")));
+            if (f.get("options") instanceof List<?> l && !l.isEmpty()) {
+                c.put("windows", new ArrayList<>(l));
+            }
+        } else {
+            if (f.get("default") != null) {
+                c.put("default", f.get("default"));
+            }
+            if (f.get("options") != null) {
+                note("MIG-005", at + ".format.options", "options of a " + mode + " slicer are not carried: a control reads its values from the model's field");
+            }
+        }
+        List<String> extra = f.keySet().stream().filter(k -> !SLICER_FORMAT.contains(k)).toList();
+        if (!extra.isEmpty()) {
+            note("MIG-005", at + ".format", "the slicer format keys " + extra + " are not carried (a control has no format: block)");
+        }
+        for (String k : List.of("filters", "sort", "limit", "hierarchy", "drillthrough", "text", "src", "alt", "interacts", "action", "dataset", "tooltip", "from", "alert")) {
+            if (v.get(k) != null) {
+                note("MIG-005", at + "." + k, "the slicer key '" + k + "' is not carried (a control takes none)");
+            }
+        }
+        return c;
+    }
+
+    // ---- shared with Panels --------------------------------------------------------------------------------------------
+
+    String pageId(String report) {
+        return pageIds.get(report);
+    }
+
+    String panelOf(String page, String visual) {
+        return panelIds.get(page).get(visual);
+    }
+
+    Predicate<String> isTable() {
+        return options.isTable();
+    }
+
+    void addNote(String code, String path, String message) {
+        note(code, path, message);
+    }
+
+    void addRefusal(String code, String path, String message) {
+        refuse(code, path, message);
+    }
+
+    List<Object> filtersOf(Object v, String path) {
+        return filters(v, path);
+    }
+
+    static void put(Map<String, Object> m, String k, String v) {
+        if (v != null && !v.isBlank()) {
+            m.put(k, v);
+        }
+    }
+
+    static String str(Object o) {
+        return o == null ? "" : String.valueOf(o);
+    }
+
+    @SuppressWarnings("unchecked")
+    static Map<String, Object> cast(Object o) {
+        return (Map<String, Object>) o;
+    }
+
+    static Map<String, Object> map(Object o) {
+        return o instanceof Map<?, ?> m ? cast(m) : new LinkedHashMap<>();
+    }
+
+    static List<Object> list(Object o) {
+        return o instanceof List<?> l ? new ArrayList<>(l) : o == null ? new ArrayList<>() : new ArrayList<>(List.of(o));
+    }
+
+    private static Map<String, Object> map(String k, Object v) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put(k, v);
+        return m;
+    }
+}

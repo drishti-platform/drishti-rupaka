@@ -1,0 +1,57 @@
+# Project Drishti · Any data. Any domain. One grammar.
+#
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+# All rights reserved.
+#
+# PROPRIETARY AND CONFIDENTIAL.
+#
+# This file is the confidential and proprietary property of Ashutosh Sinha.
+# Unauthorised copying, use, modification, distribution or disclosure of this
+# file, via any medium, is strictly prohibited except with the express prior
+# written permission of the copyright holder.
+#
+# See the LICENSE file in the root of this repository for the full terms.
+
+# The host kinds of the rupaka module (Rachana language level 1.4, SPEC 2.11.14): the panel kinds the analytic profile does not interpret, that the
+# module's own components draw (C3 section 2.4, class H). The report migrator writes a visual of one of these types as a panel of kind rupaka.<type>
+# with the report's keys as written (wells, filters, format and the rest are the profile's panel keys, checked by the module, not by Rachana).
+kinds:
+  - kind: rupaka.tile
+    label: Board tile
+    alt: A tile showing one visual of another report, with its alert colour
+    doc: A visual of another report on a board page. report and visual name it (page when the visual is not on the first page); alert is the tile's colour rule as JSON text ({"on","warn","crit","hysteresis"}).
+    options:
+      report: { type: text, required: true }
+      page: { type: text }
+      visual: { type: text, required: true }
+      alert: { type: text }
+  - kind: rupaka.python
+    label: Python visual
+    alt: A visual drawn by a Python script from the rows of its wells
+  - kind: rupaka.vega-lite
+    label: Vega-Lite visual
+    alt: A chart drawn from a Vega-Lite specification over the rows of its wells
+  - kind: rupaka.entity-view
+    label: Entity view
+    alt: The Drishti view of the entity whose key is selected on the page
+  - kind: rupaka.decomposition
+    label: Decomposition tree
+    alt: A decomposition tree of a measure over the fields of its wells
+  - kind: rupaka.perspective-grid
+    label: Perspective grid
+    alt: A live grid of the rows of one table
+  - kind: rupaka.perspective-pivot
+    label: Perspective pivot
+    alt: A live pivot of the rows of one table
+  - kind: rupaka.perspective-chart
+    label: Perspective chart
+    alt: A live chart of the rows of one table
+  - kind: rupaka.live-chart
+    label: Live chart
+    alt: A rolling line of measures that update as the data changes
+  - kind: rupaka.image
+    label: Image
+    alt: A picture of this site's static files or an inline data:image address
+    doc: src is a path under /static/ or a data:image/ address; the host draws it (a Sutra's own image panel takes a handle, never an address).
+    options:
+      src: { type: text, required: true }

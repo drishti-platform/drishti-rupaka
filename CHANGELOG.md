@@ -3,6 +3,7 @@
 
 ## Unreleased (Drishti i10, wave W7)
 
+- **The report migrator (W8a, the fold, step 1)**: `com.ash.drishtiplatform.rupaka.report.migrate.ReportMigrator` turns a report file into a Sutra of language level 1.6 that uses the `analytic` profile (C3 rules M1 to M9; pure, byte-stable; notes `MIG-001` to `MIG-008` never refuse; refusals `MIG-101` to `MIG-105` give no Sutra). Command: `MigrateReportCli [--out DIR] [--check] FILE...`. The visual types the profile does not interpret are the host kinds `rupaka.tile`, `rupaka.python`, `rupaka.vega-lite`, `rupaka.entity-view`, `rupaka.decomposition`, `rupaka.perspective-grid`, `rupaka.perspective-pivot`, `rupaka.perspective-chart`, `rupaka.live-chart` and `rupaka.image` (`META-INF/drishti/host-kinds.yaml`). Tests: `ReportMigratorTest` (a case per rule and refusal) and `ReportMigratorGoldenTest` (every report file of the Drishti and Banking repositories compiles with no problem; table `bi/migrator/golden-results.tsv`). The old grammar stays until the painter proof.
 
 - **Version 0.9.0 (i10a)**, pre-1.0: the `version:` of `modules/rupaka/module.yaml` (and the distribution file). The module carries its README, Help, guide and tutorial (conformance C7: `modules/rupaka/docs/`).
 - Documents: `docs/DEPLOYMENT_GUIDE.md` (the module form; the standalone application is not runnable yet), `docs/QA_GUIDE.md`, `docs/IDE_GUIDE.md`, `docs/WINDOWS_DEPLOYMENT_0.9.0.md`; IDE launchers in `run-configs/` and `drishti-rupaka.code-workspace`.
