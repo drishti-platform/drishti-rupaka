@@ -88,22 +88,34 @@ public final class AsOfRule {
      */
     public static ReportState apply(Report report, ReportState state, Supplier<LocalDate> current, BusinessCalendar calendar, Function<LocalDate, LocalDate> aligned) {
         String rule = report.asOf() == null ? PER_TABLE : report.asOf();
-        if (PER_TABLE.equals(rule)) {
-            return state;
-        }
         String from = state.from() != null ? state.from() : report.dates() == null ? null : report.dates().from();
         String to = state.to() != null ? state.to() : report.dates() == null ? null : report.dates().to();
+        LocalDate d = day(rule, from, to, current, calendar, aligned);
+        return d == null ? state : state.withDates(d.toString(), d.toString());
+    }
+
+    /**
+     * The day the rule means for the dates asked: the one place the rule is worked out, for the report path ({@link #apply}) and for a lowered Sutra query (the
+     * host's time rules, {@link LoweredHost}). Null when the dates stay as they are: the default rule, a window (two different dates, read as it is), a date
+     * that is not a date (the query says so) or a rule that means the asked date itself.
+     *
+     * @param from the first date asked (the reader's, else the report's), or null
+     * @param to the last date asked, or null; with neither, the current business date is asked
+     */
+    public static LocalDate day(String rule, String from, String to, Supplier<LocalDate> current, BusinessCalendar calendar, Function<LocalDate, LocalDate> aligned) {
+        if (rule == null || PER_TABLE.equals(rule)) {
+            return null;
+        }
         if (from != null && to != null && !from.equals(to)) {
-            return state;                                                       // a window: read as it is
+            return null;                                                        // a window: read as it is
         }
         LocalDate asked;
         try {
             asked = to != null ? LocalDate.parse(to) : from != null ? LocalDate.parse(from) : current.get();
         } catch (RuntimeException e) {
-            return state;                                                       // not a date: the visual query says so
+            return null;                                                        // not a date: the visual query says so
         }
-        LocalDate d = resolve(rule, asked, calendar, aligned);
-        return d == null ? state : state.withDates(d.toString(), d.toString());
+        return resolve(rule, asked, calendar, aligned);
     }
 
     /** The date a rule means at the asked date; null when it means the asked date itself (or the sources cannot say). */
