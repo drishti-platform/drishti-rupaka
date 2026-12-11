@@ -16,7 +16,6 @@
 package com.ash.drishtiplatform.rupaka.report.migrate;
 
 import com.ash.drishtiplatform.rupaka.report.ReportParser;
-import com.ash.drishtiplatform.rupaka.report.VisualCatalogue;
 import com.ash.drishtiplatform.rupaka.report.migrate.Migration.Finding;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
