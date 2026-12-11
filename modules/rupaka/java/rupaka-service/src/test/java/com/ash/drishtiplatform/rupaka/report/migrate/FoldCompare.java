@@ -202,7 +202,7 @@ final class FoldCompare {
         same("F-DATES", "dates", "the report's dates", oldDates, newDates);
         String asOf = "per-table".equals(old.asOf()) ? "" : blank(old.asOf());
         same("F-AS-OF", "as-of", "the as-of rule", asOf, blank((String) sutra.extension("as-of")));
-        same("F-SELECTION", "selection", "the selection mode", blank(old.selection()), blank((String) sutra.extension("selection")));
+        same("F-SELECTION", "selection", "the selection mode", blank(old.selection()).isBlank() ? "single" : blank(old.selection()), blank((String) sutra.extension("selection")));   // GL1: no word is the old default, written as single
         same("F-PERSPECTIVE", "perspective", "the perspective", blank(old.perspective()), blank((String) sutra.extension("perspective")));
         List<Object> oldLinks = new ArrayList<>();
         old.links().forEach(l -> oldLinks.add(l.fields()));
@@ -378,7 +378,7 @@ final class FoldCompare {
         Map<String, Map<String, String>> expect = new TreeMap<>();
         op.interactions().forEach((src, row) -> {
             Report.Visual sv = op.visual(src);
-            if (sv == null || "slicer".equals(sv.type())) {
+            if (sv == null || "slicer".equals(sv.type()) || !sv.interacts()) {       // GL1: a visual that does not interact is interact: none, which carries no pairs
                 return;
             }
             Map<String, String> r = new TreeMap<>();
@@ -393,7 +393,13 @@ final class FoldCompare {
             }
         });
         Map<String, Map<String, String>> got = new TreeMap<>();
-        np.interactions().forEach((k, v) -> got.put(k, new TreeMap<>(v)));
+        for (Panel q : Lowering.flatten(sutra.panels())) {                       // GL1: the matrix is interact.to of each source panel
+            if (np.panels().contains(q.id()) && q.options().get("interact") instanceof Map<?, ?> m && m.get("to") instanceof Map<?, ?> to) {
+                Map<String, String> r = new TreeMap<>();
+                to.forEach((t, how) -> r.put(String.valueOf(t), String.valueOf(how)));
+                got.put(q.id(), r);
+            }
+        }
         same("F-INTERACTIONS", at, "the interactions matrix (between panels)", expect, got);
     }
 
@@ -525,7 +531,7 @@ final class FoldCompare {
             same("F-ALT", at, "the text alternative", blank(v.alt()), blank((String) p.options().get("alt")));
         }
         same("F-HIERARCHY", at, "the hierarchy", blank(v.hierarchy()), blank((String) p.options().get("hierarchy")));
-        same("F-INTERACTS", at, "interacts", v.interacts(), !Boolean.FALSE.equals(p.options().get("interacts")));
+        same("F-INTERACTS", at, "interacts", v.interacts(), !(p.options().get("interact") instanceof Map<?, ?> in && "none".equals(in.get("as"))) && !"none".equals(p.options().get("interact")));   // GL1: interact: none
         if (v.drillThrough() != null) {
             Map<String, Object> to = new LinkedHashMap<>();
             to.put("page", pageId(v.drillThrough().page()));

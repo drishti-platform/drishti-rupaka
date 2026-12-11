@@ -121,7 +121,9 @@ class ReportMigratorTest {
         assertThat(panel.get("limit")).isEqualTo(5);
         assertThat(panel.get("drill-to")).isEqualTo(Map.of("page", "p2", "field", "sales.region"));
         assertThat(panel.get("tooltip")).isEqualTo("tip");
-        assertThat(panel.get("interacts")).isEqualTo(false);
+        assertThat(panel.get("interact")).isEqualTo("none");                       // GL1: interacts: false is interact: none
+        assertThat(panel).doesNotContainKey("interacts");
+        assertThat(s.get("selection")).isEqualTo("crossfilter");                  // a word the report wrote is kept
         assertThat(panel.get("hierarchy")).isEqualTo("geo");
         assertThat(((List<Map<String, Object>>) panel.get("filters")).get(0)).isEqualTo(Map.of("field", "sales.region", "op", "top", "n", 3, "by", "Revenue", "dir", "desc"));
         assertThat(m.notes()).extracting(Finding::code).contains("MIG-001");
@@ -270,12 +272,31 @@ class ReportMigratorTest {
                 + "      - { id: s, type: slicer, at: { x: 0, y: 0, w: 3, h: 2 }, wells: { field: [sales.region] } }\n" + bar("a", 0, 2) + bar("b", 6, 2);
         Migration m = clean(report("layouts:\n  phone: { p: { order: [b, a], hide: [s], span: { a: 6, b: 20 } } }\n  tablet: { p: { wide: [a] } }\n", pages));
         Map<String, Object> page = ((List<Map<String, Object>>) read(m.yaml()).get("pages")).get(0);
-        assertThat(page.get("interactions")).isEqualTo(Map.of("p-a", Map.of("p-b", "highlight")));
+        assertThat(page).doesNotContainKey("interactions");                                                                                   // GL1: the matrix is interact.to of the source panel
+        Map<String, Object> source = ((List<Map<String, Object>>) page.get("panels")).stream().filter(p -> "p-a".equals(p.get("id"))).findFirst().orElseThrow();
+        assertThat(source.get("interact")).isEqualTo(Map.of("to", Map.of("p-b", "highlight")));
+        assertThat(read(m.yaml()).get("interact")).isEqualTo("filter");                                                                       // linking is opt-in at 1.7: the page links, as it did at 1.6
+        assertThat(read(m.yaml()).get("selection")).isEqualTo("single");                                                                      // no word: the old default, kept
         assertThat(page.get("phone")).isEqualTo(Map.of("order", List.of("p-b", "p-a"), "span", Map.of("p-a", 12, "p-b", 12)));          // decision 3: full width on the phone
         assertThat(page.get("tablet")).isEqualTo(Map.of("wide", List.of("p-a")));
         assertThat(m.notes().stream().filter(f -> f.code().equals("MIG-007")).count()).isGreaterThanOrEqualTo(2);
         assertThat(m.notes().stream().filter(f -> f.code().equals("MIG-003")).map(Finding::message)).anyMatch(t -> t.contains("phone span of 'b'") && t.contains("full width"));
         assertThat(has(m.notes(), "MIG-003")).isTrue();
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void gl1LinkingIsWrittenAtTheNewestLevelAndOnlyWhereTheOldReportLinked() throws Exception {
+        Migration one = clean(report("", ONE_PAGE));
+        assertThat(read(one.yaml())).doesNotContainKey("interact").containsEntry("selection", "single");     // one panel: nothing to link
+        String pages = "  - id: p\n    title: P\n    visuals:\n" + bar("a", 0, 0) + bar("b", 6, 0) + "      - { id: c, type: bar, title: C, interacts: false, at: { x: 0, y: 4, w: 6, h: 4 }, wells: { axis: [sales.region], values: [Revenue] } }\n";
+        Migration two = clean(report("", pages));
+        Map<String, Object> s = read(two.yaml());
+        assertThat(s).containsEntry("interact", "filter").containsEntry("rachana", 1.7);
+        List<Map<String, Object>> panels = (List<Map<String, Object>>) ((List<Map<String, Object>>) s.get("pages")).get(0).get("panels");
+        assertThat(panels.get(0)).doesNotContainKey("interact");
+        assertThat(panels.get(2).get("interact")).isEqualTo("none");
+        assertThat(SutraProbe.problems(two.yaml())).isEmpty();
     }
 
     @Test
@@ -303,7 +324,8 @@ class ReportMigratorTest {
         List<Map<String, Object>> ps = (List<Map<String, Object>>) s.get("pages");
         assertThat(((List<Map<String, Object>>) ps.get(0).get("panels")).stream().map(p -> p.get("id"))).containsExactly("p1-a", "p1-b", "p1-go");
         assertThat(((List<Map<String, Object>>) ps.get(1).get("panels")).get(0).get("id")).isEqualTo("p2-a");
-        assertThat(ps.get(0).get("interactions")).isEqualTo(Map.of("p1-a", Map.of("p1-b", "filter")));
+        assertThat(ps.get(0)).doesNotContainKey("interactions");
+        assertThat(((List<Map<String, Object>>) ps.get(0).get("panels")).get(0).get("interact")).isEqualTo(Map.of("to", Map.of("p1-b", "filter")));
     }
 
     @Test
@@ -473,7 +495,7 @@ class ReportMigratorTest {
         assertThat(s).doesNotContainKeys("sample", "endorsement", "endorsedBy", "tags", "owner", "audience", "title");
         assertThat(s.get("page")).isEqualTo(Map.of("title", "Sales"));
         assertThat((String) s.get("notes")).contains("A leading comment of the author.").doesNotContain("PROPRIETARY");
-        assertThat(s.get("rachana")).isEqualTo(1.6);
+        assertThat(s.get("rachana")).isEqualTo(1.7);
     }
 
     @Test

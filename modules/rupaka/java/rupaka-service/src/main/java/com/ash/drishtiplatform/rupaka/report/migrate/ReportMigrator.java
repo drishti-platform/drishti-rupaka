@@ -66,7 +66,7 @@ import java.util.regex.Pattern;
 public final class ReportMigrator {
 
     /** The language level the migrator writes. */
-    public static final String LEVEL = "1.6";
+    public static final String LEVEL = "1.7";
 
     private static final ObjectMapper YAML = new ObjectMapper(new YAMLFactory());
     private static final Set<String> TOP = Set.of("rachana", "report", "version", "title", "description", "sample", "dataset", "model", "perspective", "measures",
@@ -193,7 +193,9 @@ public final class ReportMigrator {
         theme(root.get("theme"), out);
         dates(root.get("dates"), out);
         put(out, "as-of", str(root.get("as-of")));
-        put(out, "selection", str(root.get("selection")));
+        put(out, "selection", str(root.get("selection")).isBlank() ? "single" : str(root.get("selection")));   // GL1: an old report with no word is the old default, one brush at a time
+        out.put("interact", "filter");                                  // GL1: linking is opt-in at 1.7; the old report linked its visuals, so the page says so (dropped below when nothing links)
+        linked = false;
         List<Object> filters = filters(root.get("filters"), "filters");
         if (!filters.isEmpty()) {
             out.put("filters", filters);
@@ -218,6 +220,9 @@ public final class ReportMigrator {
             out.put("statement", s);
         }
         out.put("pages", outPages);
+        if (!linked) {
+            out.remove("interact");                                     // no page has two panels that read the model, and none has a pair: nothing to link
+        }
         if (!refusals.isEmpty()) {
             return result(null, null, Map.of());
         }
@@ -661,7 +666,7 @@ public final class ReportMigrator {
         lay.put("grid", "placed");
         out.put("layout", lay);
         Map<String, String> slicerIds = controlIds.get(orig);
-        interactions(page.get("interactions"), orig, at, out);
+        Map<String, Object> pairs = interactions(page.get("interactions"), orig, at);
         for (String dev : List.of("phone", "tablet")) {
             tier(map(map(root.get("layouts")).get(dev)).get(orig), dev, orig, out);
         }
@@ -687,18 +692,48 @@ public final class ReportMigrator {
         if (!slicerNotes.isEmpty()) {
             note("MIG-005", at, "the slicers " + slicerNotes + " are controls of the Sutra now; the places they had on the grid are not carried (controls sit in the strip)");
         }
+        linking(panels, pairs);
         out.put("panels", panels);
         return out;
     }
+
+    /** GL1 (SPEC 2.15.5): the 1.6 matrix of a page is {@code interact.to} on each source panel; a panel that took no part is {@code interact: none} (set by the panel). */
+    private void linking(List<Object> panels, Map<String, Object> pairs) {
+        int reading = 0;
+        for (Object o : panels) {
+            Map<String, Object> panel = cast(o);
+            if (panel.get("wells") != null) {
+                reading++;
+            }
+            if (panel.get("wells") != null && panel.get("interact") == null && String.valueOf(panel.get("kind")).contains(".")) {
+                panel.put("interact", map("as", "filter"));                 // a host kind that reads the model linked at 1.6; the kinds that hold other panels do not join at 1.7 unless they say so
+            }
+            if ("none".equals(panel.get("interact"))) {
+                linked = true;                                              // the word is kept: it says something only on a page that links (the view then carries { as: none })
+            }
+            if (pairs.get(panel.get("id")) != null && !"none".equals(panel.get("interact"))) {
+                Map<String, Object> mapping = new LinkedHashMap<>(panel.get("interact") instanceof Map<?, ?> have ? cast(have) : Map.of());
+                mapping.put("to", pairs.get(panel.get("id")));
+                panel.put("interact", mapping);
+                linked = true;
+            }
+        }
+        if (reading >= 2) {
+            linked = true;
+        }
+    }
+
+    /** Whether any page of the report being migrated links its panels (a pair, or two panels that read the model): the Sutra then says {@code interact: filter}. */
+    private boolean linked;
 
     private static int num(Object o) {
         return o instanceof Number n ? n.intValue() : 0;
     }
 
-    private void interactions(Object v, String orig, String at, Map<String, Object> out) {
+    private Map<String, Object> interactions(Object v, String orig, String at) {
         Map<String, Object> in = map(v);
         if (in.isEmpty()) {
-            return;
+            return Map.of();
         }
         Map<String, Object> rows = new LinkedHashMap<>();
         for (Map.Entry<String, Object> src : in.entrySet()) {
@@ -720,9 +755,7 @@ public final class ReportMigrator {
                 rows.put(s, row);
             }
         }
-        if (!rows.isEmpty()) {
-            out.put("interactions", rows);
-        }
+        return rows;
     }
 
     /** A page's {@code layouts.<device>} entry: {@code order}, {@code hide}, {@code span}, {@code wide} over panel ids. */

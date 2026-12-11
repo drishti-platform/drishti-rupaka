@@ -82,7 +82,7 @@ final class Panels {
             p.put("drill-to", to);
         }
         if (Boolean.FALSE.equals(v.get("interacts"))) {
-            p.put("interacts", false);
+            p.put("interact", "none");          // GL1: the 1.6 key interacts: false is interact: none (SPEC 2.15.5)
         }
         String tip = str(v.get("tooltip"));
         if (!tip.isBlank()) {
