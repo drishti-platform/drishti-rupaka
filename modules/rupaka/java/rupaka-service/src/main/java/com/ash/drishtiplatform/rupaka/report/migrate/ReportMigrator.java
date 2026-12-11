@@ -54,7 +54,7 @@ import java.util.regex.Pattern;
  *       with no change of meaning.</li>
  *   <li>M7 refusals: {@code MIG-101} a visual type the profile does not carry, {@code MIG-102} a {@code dataset:} that is not a table,
  *       {@code MIG-103} a reserved type; {@code MIG-104} a report that does not read; {@code MIG-105} a well the target kind cannot take, {@code MIG-106} a typed
- *       option of a host kind that is missing or of the wrong type. A
+ *       option of a host kind that is missing or of the wrong type, {@code MIG-107} a field parameter where a Sutra has no form for it (a sort, the wells of a host kind). A
  *       refused report gives no Sutra; nothing is dropped silently.</li>
  *   <li>M8 idempotence: migrating twice, or migrating a Sutra, gives the same bytes. (The lowered-plan equality is the side-by-side proof's.)</li>
  *   <li>M9 workspace items are migrated by an admin command that calls this class per draft and version; not part of this class.</li>
@@ -62,7 +62,8 @@ import java.util.regex.Pattern;
  *
  * <p>Notes ({@code MIG-00x}) never refuse: {@code 001} a key dropped, {@code 002} a name rewritten, {@code 003} a value adjusted, {@code 004} a visual
  * migrated as another kind, {@code 005} slicer place or format not carried, {@code 006} a kind guessed, {@code 007} a reference to a slicer left
- * out where the slicer is now a control, {@code 008} a format value the format schema refuses, carried as written.
+ * out where the slicer is now a control, {@code 008} a format value the format schema refuses, carried as written, {@code 009} a field parameter of the wells
+ * made a control.
  */
 public final class ReportMigrator {
 
@@ -112,6 +113,8 @@ public final class ReportMigrator {
     private final Map<String, Map<String, String>> panelIds = new LinkedHashMap<>();
     private final Map<String, Map<String, String>> controlIds = new LinkedHashMap<>();
     private final Set<String> usedControls = new LinkedHashSet<>();
+    /** The model's field parameters the report's wells name ({@code param.<name>}) to the id of the control that stands for each. */
+    private final Map<String, String> paramControls = new LinkedHashMap<>();
 
     private ReportMigrator(Options options) {
         this.options = options;
@@ -209,6 +212,7 @@ public final class ReportMigrator {
         for (Object p : pages) {
             outPages.add(page(cast(p), root, controls));
         }
+        paramControls.forEach((param, ctl) -> controls.add(paramControlOf(param, ctl)));
         if (!controls.isEmpty()) {
             out.put("controls", controls);
         }
@@ -910,6 +914,44 @@ public final class ReportMigrator {
                 note("MIG-005", at + "." + k, "the slicer key '" + k + "' is not carried (a control takes none)");
             }
         }
+        return c;
+    }
+
+    // ---- field parameters ----------------------------------------------------------------------------------------------
+
+    /**
+     * The control of a field parameter (G4-5, Rachana SPEC 2.14.5): a well's {@code param.<name>} is {@code { param: <control id> }}, and the control of that id is
+     * {@code field-parameter: <name>} (the model's parameter the reader's choice sets), for every page (the old report's parameter values are the report's). The id is
+     * the parameter's name, a letter first and 32 characters at most, and never a slicer's.
+     */
+    String paramControl(String name) {
+        String known = paramControls.get(name);
+        if (known != null) {
+            return known;
+        }
+        String base = name.replaceAll("[^A-Za-z0-9_]+", "_");
+        if (base.isEmpty() || !Character.isLetter(base.charAt(0))) {
+            base = "p_" + base;
+        }
+        base = base.length() > 32 ? base.substring(0, 25) + "_" + String.format("%06x", base.hashCode() & 0xffffff) : base;
+        String id = base;
+        for (int n = 2; !usedControls.add(id); n++) {
+            id = (base.length() > 28 ? base.substring(0, 28) : base) + "_" + n;
+        }
+        paramControls.put(name, id);
+        note("MIG-009", "controls." + id, "the field parameter 'param." + name + "' of the wells is the control '" + id + "' (field-parameter: " + name + ", for every page); a well names it as { param: " + id
+                + " }, and the reader's choice is one of the model's parameter's choices");
+        return id;
+    }
+
+    private static Map<String, Object> paramControlOf(String name, String id) {
+        Map<String, Object> c = new LinkedHashMap<>();
+        c.put("id", id);
+        c.put("kind", "dropdown");
+        c.put("label", name);
+        c.put("scope", "report");
+        c.put("field-parameter", name);
+        c.put("options", new ArrayList<>());                         // the choices are the model parameter's: the host fills them (as the analytic profile does for a control of a field)
         return c;
     }
 

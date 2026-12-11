@@ -3,7 +3,7 @@ drishti/config/bi/reports/world-economics.report.yaml	notes	MIG-003,MIG-005
 drishti/docs/tutorials/data/cp-risk-view.report.yaml	notes	MIG-002,MIG-005	
 drishti/docs/tutorials/data/desk-check.report.yaml	clean		
 drishti/docs/tutorials/data/desk-python.report.yaml	notes	MIG-002,MIG-005	
-drishti/docs/tutorials/data/monthly-statement.report.yaml	clean		
+drishti/docs/tutorials/data/monthly-statement.report.yaml	notes	MIG-009	
 drishti/docs/tutorials/data/night-desk.report.yaml	clean		
 drishti/docs/tutorials/data/slicer-kinds.report.yaml	notes	MIG-002,MIG-005,MIG-006	
 drishti/docs/tutorials/data/trades-report.report.yaml	clean		
@@ -37,3 +37,4 @@ drishti-banking/modules/banking/bi/reports/trades-overview.report.yaml	notes	MIG
 drishti-banking/modules/banking/java/banking-service/src/test/resources/bi/samples/reports/live-trading-desk.report.yaml	notes	MIG-003,MIG-007	
 boards-2.3-reports/desk-wall.report.yaml	clean		
 boards-2.3-reports/python-wall.report.yaml	clean		
+fold-fixtures/fold-fp-statement.report.yaml	notes	MIG-009	

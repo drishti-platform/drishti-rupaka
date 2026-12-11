@@ -17,6 +17,7 @@ package com.ash.drishtiplatform.rupaka.report.migrate;
 
 import com.ash.drishtiplatform.api.analytics.ModelQuery;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
+import com.ash.drishtiplatform.framework.server.bi.dataset.ExpectedValue;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Resolver;
 import com.ash.drishtiplatform.rachana.analytic.AnalyticPages;
 import com.ash.drishtiplatform.rachana.analytic.Analytic;
@@ -24,6 +25,7 @@ import com.ash.drishtiplatform.rachana.analytic.Lowering;
 import com.ash.drishtiplatform.rachana.model.Panel;
 import com.ash.drishtiplatform.rachana.model.Sutra;
 import com.ash.drishtiplatform.rupaka.report.BiReportProperties;
+import com.ash.drishtiplatform.rupaka.report.FieldParams;
 import com.ash.drishtiplatform.rupaka.report.LoweredHost;
 import com.ash.drishtiplatform.rupaka.report.Report;
 import com.ash.drishtiplatform.rupaka.report.ReportParser;
@@ -85,11 +87,25 @@ final class FoldCompare {
     private int runs;
     private String execNote = "";
 
-    private FoldCompare(Report old, Sutra sutra, Migration migration, Dataset ds) {
+    private final Map<String, com.ash.drishtiplatform.framework.server.bi.layer.ModelDef.Parameter> params;
+    private final Map<String, String> paramControls;
+
+    private FoldCompare(Report old, Sutra sutra, Migration migration, Dataset ds, Map<String, com.ash.drishtiplatform.framework.server.bi.layer.ModelDef.Parameter> params) {
         this.old = old;
         this.sutra = sutra;
         this.migration = migration;
         this.ds = ds;
+        this.params = params;
+        this.paramControls = LoweredHost.parameterControls(sutra);
+    }
+
+    /** The model's parameters (the field parameters a well may name), empty when the model does not read. */
+    private static Map<String, com.ash.drishtiplatform.framework.server.bi.layer.ModelDef.Parameter> parametersOf(FoldDatasets.Texts texts) {
+        if (texts.model() == null) {
+            return Map.of();
+        }
+        var r = com.ash.drishtiplatform.framework.server.bi.layer.ModelDefParser.parse(texts.model());
+        return r.model() == null || r.model().calculation() == null ? Map.of() : r.model().calculation().parameters();
     }
 
     /** Runs both paths on one report file and compares them. */
@@ -128,10 +144,11 @@ final class FoldCompare {
         } else {
             note = "no model";
         }
-        FoldCompare c = new FoldCompare(old, sutra, m, ds);
+        FoldDatasets.Texts texts = old.model() == null ? null : catalogue.texts(old.model(), file);
+        FoldCompare c = new FoldCompare(old, sutra, m, ds, texts == null ? Map.of() : parametersOf(texts));
         c.run();
         if (execute && ds != null) {
-            c.execute(catalogue.texts(old.model(), file), file);
+            c.execute(texts, file);
         }
         return new Outcome(c.diffs, c.panels, c.plans, c.hosted, c.controls, c.runs, note.isEmpty() ? c.execNote : note, FoldFeatures.of(old, ds, c.queries.values()));
     }
@@ -181,7 +198,7 @@ final class FoldCompare {
     /** Runs both queries of every data panel on the engine, as seven readers, and compares the tables ({@link FoldExecute}). */
     private void execute(FoldDatasets.Texts texts, Path file) {
         try {
-            FoldExecute.Done d = FoldExecute.run(old, ds, texts, queries, this::panelId, this::panelModel, this::controlId, (code, a) -> diff(code, a[0], a[1]), Path.of("target", "fold-exec", file.getFileName().toString().replace(".report.yaml", "")));
+            FoldExecute.Done d = FoldExecute.run(old, ds, texts, queries, this::panelId, this::panelModel, this::controlId, new FoldExecute.Extras(params, paramControls, old.tests()), (code, a) -> diff(code, a[0], a[1]), Path.of("target", "fold-exec", file.getFileName().toString().replace(".report.yaml", "")));
             runs = d.asked();
             execNote = d.note();
         } catch (Exception e) {
@@ -220,7 +237,17 @@ final class FoldCompare {
         if (old.statement() != null && !old.statement().isEmpty()) {
             same("F-STATEMENT", "statement", "the statement block", json(old.statement()), json(sutra.extension("statement")));
         }
-        same("F-TESTS", "tests", "the expected-value tests", old.tests().size(), sutra.extension("tests") instanceof List<?> l ? l.size() : 0);
+        same("F-TESTS", "tests", "the expected-value tests, as the Check runner reads them", old.tests(), testsOf(sutra.extension("tests")));
+    }
+
+    /** The tests of the Sutra as the Check runner's own parser reads them ({@link ExpectedValue#parse}): the same records as the old report's, or the tests differ. */
+    private static List<ExpectedValue> testsOf(Object tests) {
+        if (!(tests instanceof List<?> l) || l.isEmpty()) {
+            return List.of();
+        }
+        List<ExpectedValue.Problem> problems = new ArrayList<>();
+        List<ExpectedValue> out = ExpectedValue.parse(JSON.valueToTree(l), "tests", true, problems);
+        return problems.isEmpty() ? out : List.of();
     }
 
     private static String blank(String s) {
@@ -627,7 +654,7 @@ final class FoldCompare {
         VisualQueries.Built built = null;
         if (ds != null) {
             try {
-                built = VisualQueries.build(old, op, v, FoldTime.old(old, ReportState.of(JSON.createObjectNode())), ds, BiReportProperties.defaults(), (field, n, by, desc, ctx, from, to) -> List.of(TOP_MARK + field + "|" + n + "|" + by
+                built = VisualQueries.build(old, op, FieldParams.resolve(v, params, Map.of()), FoldTime.old(old, ReportState.of(JSON.createObjectNode())), ds, BiReportProperties.defaults(), (field, n, by, desc, ctx, from, to) -> List.of(TOP_MARK + field + "|" + n + "|" + by
                         + "|" + (desc ? "desc" : "asc")));
             } catch (RuntimeException e) {
                 diff("F-OLD-QUERY", at, "the old path cannot build the query: " + e.getMessage());
@@ -638,7 +665,8 @@ final class FoldCompare {
         if (built != null) {                                                                // the new side is what the production host asks for the lowered query (G4-6)
             Map<String, Object> host;
             try {
-                host = LoweredHost.query(q, ds, p, LoweredHost.Slots.NONE, BiReportProperties.defaults(), FoldTime.HOST);
+                LoweredHost.Slots chosen = new LoweredHost.Slots(Map.of(), Map.of(), List.of(), Map.of(), LoweredHost.params(paramControls, params, Map.of()));         // the defaults of the parameters
+                host = LoweredHost.query(q, ds, p, chosen, BiReportProperties.defaults(), FoldTime.HOST);
             } catch (RuntimeException e) {
                 diff("F-NEW-QUERY", at, "the host function refuses the lowered query: " + e.getMessage());
                 return;

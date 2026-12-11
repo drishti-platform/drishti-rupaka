@@ -20,6 +20,7 @@ import static com.ash.drishtiplatform.rupaka.report.migrate.ReportMigrator.map;
 import static com.ash.drishtiplatform.rupaka.report.migrate.ReportMigrator.put;
 import static com.ash.drishtiplatform.rupaka.report.migrate.ReportMigrator.str;
 
+import com.ash.drishtiplatform.rupaka.report.FieldParams;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -135,7 +136,7 @@ final class Panels {
             List<Object> cols = new ArrayList<>(list(in.get("axis")));
             cols.addAll(list(in.get("values")));
             if (!cols.isEmpty()) {
-                out.put("columns", cols);
+                out.put("columns", params(m, cols, at + ".wells"));
             }
             return out;
         }
@@ -150,15 +151,40 @@ final class Panels {
             if (k != null && !k.wells().contains(w)) {
                 m.addRefusal("MIG-105", at + ".wells." + w, "the visual '" + type + "' is a " + k.kind() + " panel in a Sutra, which takes the wells " + k.wells() + ", not '" + w + "'");
             }
-            out.put(w, entries);
+            if (k == null && entries.stream().anyMatch(e -> FieldParams.isParam(str(e)))) {
+                m.addRefusal("MIG-107", at + ".wells." + w, "a field parameter in the wells of the host kind rupaka." + type + " has no form in a Sutra: the host kind's own query reads its wells as written");
+            }
+            out.put(w, k == null ? entries : params(m, entries, at + ".wells." + w));
         }
         in.keySet().stream().filter(w -> !WELLS.contains(w) && !"field".equals(w)).forEach(w -> m.addNote("MIG-001", at + ".wells." + w, "'" + w + "' is not a well and is dropped"));
         return out;
     }
 
+    /**
+     * Rachana 1.6's analytic profile (SPEC 2.14.5): a well entry {@code param.<name>} is {@code { param: <control id> }}, the control being a {@code field-parameter}
+     * control of the model's parameter {@code <name>} ({@link ReportMigrator#paramControl}). The host resolves it as {@code FieldParams.choice} does (one way).
+     */
+    private static List<Object> params(ReportMigrator m, List<Object> entries, String at) {
+        List<Object> out = new ArrayList<>();
+        for (Object e : entries) {
+            String item = str(e);
+            if (FieldParams.isParam(item)) {
+                Map<String, Object> ref = new LinkedHashMap<>();
+                ref.put("param", m.paramControl(item.substring(FieldParams.PREFIX.length())));
+                out.add(ref);
+            } else {
+                out.add(e);
+            }
+        }
+        return out;
+    }
+
     private static void sortAndLimit(ReportMigrator m, Map<String, Object> v, Map<String, Object> p, boolean wells, String at) {
         Object s = v.get("sort");
-        if (s != null && wells) {
+        if (s != null && wells && FieldParams.isParam(s instanceof Map<?, ?> sm ? str(sm.get("by")) : str(s).trim().split("\\s+")[0])) {
+            m.addRefusal("MIG-107", at + ".sort", "a sort by a field parameter ('" + (s instanceof Map<?, ?> sm ? str(sm.get("by")) : str(s)) + "') has no form in a Sutra: a sort names a field or a measure, "
+                    + "and a well takes { param: <control id> } only; sort by the field the parameter's default names, or by a measure");
+        } else if (s != null && wells) {
             Map<String, Object> sort = new LinkedHashMap<>();
             if (s instanceof Map<?, ?> sm) {
                 sort.put("by", str(sm.get("by")));

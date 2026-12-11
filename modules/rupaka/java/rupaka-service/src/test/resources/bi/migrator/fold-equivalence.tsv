@@ -38,3 +38,4 @@ drishti-banking/modules/banking/bi/reports/trades-overview.report.yaml	documente
 drishti-banking/modules/banking/java/banking-service/src/test/resources/bi/samples/reports/live-trading-desk.report.yaml	documented	D-HOSTED:4,D-PALETTE-DEFAULT:1,D-PHONE-SPAN:1		13	9	4	0	108	
 boards-2.3-reports/desk-wall.report.yaml	equal			13	0	13	0	0	no model
 boards-2.3-reports/python-wall.report.yaml	equal			3	0	3	0	0	no model
+fold-fixtures/fold-fp-statement.report.yaml	equal			8	7	0	0	192	

@@ -228,6 +228,35 @@ class ReportMigratorTest {
         assertThat(read(m.yaml()).get("statement")).isEqualTo(Map.of("paper", "A4", "margins", 10));
     }
 
+    @Test
+    @SuppressWarnings("unchecked")
+    void m10AFieldParameterInAWellIsAFieldParameterControlAndAWellOfThatControl() throws Exception {
+        String page = "  - id: overview\n    visuals:\n      - { id: c, type: column, at: { x: 0, y: 0, w: 8, h: 4 }, wells: { axis: [param.breakdown], values: [param.metric] } }\n"
+                + "      - { id: t, type: table, at: { x: 0, y: 4, w: 8, h: 4 }, wells: { columns: [param.breakdown, Revenue] } }\n";
+        Migration m = clean(report("", page));
+        Map<String, Object> sutra = read(m.yaml());
+        assertThat((List<Map<String, Object>>) sutra.get("controls")).extracting(c -> c.get("id") + ":" + c.get("field-parameter") + ":" + c.get("scope")).containsExactly("breakdown:breakdown:report", "metric:metric:report");
+        List<Map<String, Object>> panels = (List<Map<String, Object>>) ((Map<String, Object>) ((List<?>) sutra.get("pages")).get(0)).get("panels");
+        assertThat(((Map<String, Object>) panels.get(0).get("wells")).get("axis")).isEqualTo(List.of(Map.of("param", "breakdown")));
+        assertThat(((Map<String, Object>) panels.get(1).get("wells")).get("columns")).isEqualTo(List.of(Map.of("param", "breakdown"), "Revenue"));
+        assertThat(m.yaml()).doesNotContain("- param.breakdown");
+        assertThat(has(m.notes(), "MIG-009")).isTrue();
+        assertThat(ReportMigrator.migrate(m.yaml()).yaml()).as("a migrated Sutra is returned unchanged").isEqualTo(m.yaml());
+    }
+
+    @Test
+    void m10AParameterControlNeverTakesASlicersIdAndASortByAParameterIsRefusedInWords() throws Exception {
+        String slicer = "      - { id: breakdown, type: slicer, at: { x: 8, y: 0, w: 4, h: 2 }, wells: { field: [sales.region] }, format: { scope: report } }\n";
+        String page = "  - id: overview\n    visuals:\n" + slicer + "      - { id: c, type: column, at: { x: 0, y: 0, w: 8, h: 4 }, wells: { axis: [param.breakdown], values: [Revenue] } }\n";
+        Migration m = clean(report("", page));
+        assertThat(m.yaml()).contains("id: breakdown_2").contains("param: breakdown_2").contains("field-parameter: breakdown");
+        Migration sorted = ReportMigrator.migrate(report("", "  - id: o\n    visuals:\n      - { id: c, type: column, at: { x: 0, y: 0, w: 8, h: 4 }, wells: { axis: [param.breakdown], values: [Revenue] }, sort: { by: param.breakdown } }\n"));
+        assertThat(sorted.ok()).isFalse();
+        assertThat(sorted.refusals()).extracting(Finding::code).contains("MIG-107");
+        Migration hosted = ReportMigrator.migrate(report("", "  - id: o\n    visuals:\n      - { id: p, type: perspective-grid, at: { x: 0, y: 0, w: 8, h: 4 }, wells: { columns: [param.breakdown] } }\n"));
+        assertThat(hosted.refusals()).extracting(Finding::code).contains("MIG-107");
+    }
+
     // ---- the profile's kinds, one report with most of them ------------------------------------------------------------
 
     @Test

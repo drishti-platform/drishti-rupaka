@@ -18,12 +18,15 @@ package com.ash.drishtiplatform.rupaka.report;
 import com.ash.drishtiplatform.framework.server.analytics.host.mq.MqService;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Resolver;
+import com.ash.drishtiplatform.framework.server.bi.layer.ModelDef;
 import com.ash.drishtiplatform.framework.server.bi.mq.MqBound;
 import com.ash.drishtiplatform.framework.server.bi.mq.MqParser;
+import com.ash.drishtiplatform.rachana.analytic.Analytic;
 import com.ash.drishtiplatform.rachana.el.BusinessCalendar;
 import com.ash.drishtiplatform.rachana.model.Effects;
 import com.ash.drishtiplatform.rachana.model.HostKind;
 import com.ash.drishtiplatform.rachana.model.Panel;
+import com.ash.drishtiplatform.rachana.model.Sutra;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -42,7 +45,7 @@ import java.util.function.Supplier;
  * <li>a filter on a measure moves to {@code having};</li>
  * <li>the slots are filled from {@link Slots}: a control ({@code ctl.<id>}) and a mark chosen on another panel ({@code select.<panel>}, mode {@code filter}) become
  *     filters, a drill-through argument ({@code arg.<field>}) a filter, the drill-down path ({@code drill.<panel>}) the query's {@code drill.path}, a field
- *     parameter ({@code @param.<id>}) the field it names; a slot the query does not hold is never applied (a control of another page is not a slot of this one);</li>
+ *     parameter ({@code @param.<id>}) the field it names ({@link #params} works it out, as the report path does); a slot the query does not hold is never applied (a control of another page is not a slot of this one);</li>
  * <li>a query that writes no {@code sort} is ordered: a date axis ascending; else, when {@code order} is {@code rank} (or the query has no {@code order}, a Sutra
  *     below level 1.7), the first measure descending; else none. The host reads the {@code order} word, never the panel's kind;</li>
  * <li>a query that writes no {@code limit} gets the default of the panel's kind (the same properties by the same groups as {@link VisualQueries});</li>
@@ -65,10 +68,54 @@ public final class LoweredHost {
 
     /**
      * What the person and the page supply at run time, by slot: the values of each control (by control id; {@code between} takes two), the marks chosen on other panels
-     * (by panel id), the drill-down path, the drill-through arguments (by field) and the field a field parameter names (by control id). A slot not in the query is ignored.
+     * (by panel id), the drill-down path, the drill-through arguments (by field), the field each field parameter names (by control id; {@link #params} works it out) and
+     * the conditions a run carries (Check's tests). A slot not in the query is ignored.
      */
-    public record Slots(Map<String, List<Object>> controls, Map<String, Selection> selections, List<String> drill, Map<String, List<Object>> args, Map<String, String> params) {
+    public record Slots(Map<String, List<Object>> controls, Map<String, Selection> selections, List<String> drill, Map<String, List<Object>> args, Map<String, String> params,
+            List<ReportState.Carry> carry) {
+
         public static final Slots NONE = new Slots(Map.of(), Map.of(), List.of(), Map.of(), Map.of());
+
+        /** No condition carried. */
+        public Slots(Map<String, List<Object>> controls, Map<String, Selection> selections, List<String> drill, Map<String, List<Object>> args, Map<String, String> params) {
+            this(controls, selections, drill, args, params, List.of());
+        }
+
+        /** The same slots with the conditions a run carries. */
+        public Slots carrying(List<ReportState.Carry> conditions) {
+            return new Slots(controls, selections, drill, args, params, conditions);
+        }
+    }
+
+    /**
+     * The Sutra's field-parameter controls: control id to the name of the model's parameter its choice sets ({@code field-parameter:} of the control, Rachana SPEC 2.14.5). A well
+     * names such a control as {@code { param: <control id> }}.
+     */
+    public static Map<String, String> parameterControls(Sutra sutra) {
+        Map<String, String> out = new LinkedHashMap<>();
+        if (sutra.extension(Analytic.CONTROLS) instanceof Map<?, ?> controls) {
+            controls.forEach((id, c) -> {
+                if (c instanceof Map<?, ?> m && m.get("field-parameter") != null) {
+                    out.put(String.valueOf(id), String.valueOf(m.get("field-parameter")));
+                }
+            });
+        }
+        return out;
+    }
+
+    /**
+     * The field each field-parameter control names for a reader's values, by control id, worked out as the report path does ({@link FieldParams#choice}: the reader's value
+     * when it is one of the parameter's choices, else the parameter's default, else its first choice). The one resolver of a field parameter.
+     *
+     * @param controls {@link #parameterControls}
+     * @param model the model's parameters
+     * @param values the reader's parameter values by parameter name (empty: the defaults)
+     * @throws com.ash.drishtiplatform.api.error.DrishtiException {@code DRS-9037} for a value that is not a choice, or a parameter the model does not have
+     */
+    public static Map<String, String> params(Map<String, String> controls, Map<String, ModelDef.Parameter> model, Map<String, Object> values) {
+        Map<String, String> out = new LinkedHashMap<>();
+        controls.forEach((id, name) -> out.put(id, FieldParams.choice(FieldParams.PREFIX + name, model, values)));
+        return out;
     }
 
     /**
@@ -159,7 +206,7 @@ public final class LoweredHost {
             if ("field-parameter".equals(s.get("kind"))) {
                 String named = slots.params().get(String.valueOf(s.get("control")));
                 if (named == null) {
-                    throw new IllegalArgumentException("the field parameter " + s.get("control") + " is not filled");
+                    throw new IllegalArgumentException("the field parameter " + s.get("control") + " is not filled (LoweredHost.params works out the reader's choice, or the default)");
                 }
                 fields.replaceAll(x -> x.equals(s.get("slot")) ? named : x);
                 measures.replaceAll(x -> x.equals(s.get("slot")) ? named : x);
@@ -177,7 +224,9 @@ public final class LoweredHost {
         select.put("measures", measures);
         List<Object> where = new ArrayList<>();
         List<Object> having = new ArrayList<>((List<Object>) mq.get("having"));
-        for (Object o : (List<Object>) mq.get("where")) {                                           // a filter on a measure is the having
+        List<Object> asked = new ArrayList<>((List<Object>) mq.get("where"));
+        slots.carry().forEach(c -> asked.add(filter(c.field(), c.op(), c.values())));               // a run's own conditions (Check's tests) are filters of the query as it stands
+        for (Object o : asked) {                                                                     // a filter on a measure is the having
             Map<String, Object> w = (Map<String, Object>) o;
             if (ds.measures().containsKey(String.valueOf(w.get("field"))) && !"top".equals(w.get("op"))) {
                 Map<String, Object> h = new LinkedHashMap<>();

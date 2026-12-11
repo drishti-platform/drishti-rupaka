@@ -24,6 +24,8 @@ import com.ash.drishtiplatform.framework.server.analytics.host.query.Layers;
 import com.ash.drishtiplatform.framework.server.analytics.host.query.QueryProperties;
 import com.ash.drishtiplatform.framework.server.analytics.host.query.QueryService;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
+import com.ash.drishtiplatform.framework.server.bi.dataset.ExpectedValue;
+import com.ash.drishtiplatform.framework.server.bi.layer.ModelDef;
 import com.ash.drishtiplatform.framework.server.bi.mq.LoadedDataset;
 import com.ash.drishtiplatform.framework.server.bi.mq.ModelView;
 import com.ash.drishtiplatform.framework.server.bi.mq.MqHarness;
@@ -32,10 +34,12 @@ import com.ash.drishtiplatform.framework.server.bi.mq.QueryResult;
 import com.ash.drishtiplatform.framework.server.bi.mq.SampleLake;
 import com.ash.drishtiplatform.rachana.model.Panel;
 import com.ash.drishtiplatform.rupaka.report.BiReportProperties;
+import com.ash.drishtiplatform.rupaka.report.FieldParams;
 import com.ash.drishtiplatform.rupaka.report.LoweredHost;
 import com.ash.drishtiplatform.rupaka.report.Report;
 import com.ash.drishtiplatform.rupaka.report.ReportState;
 import com.ash.drishtiplatform.rupaka.report.VisualQueries;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import java.math.BigDecimal;
@@ -50,6 +54,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.function.BiConsumer;
 
 /**
@@ -74,16 +79,54 @@ final class FoldExecute {
     private final BiConsumer<String, String[]> diff;
     private final Report report;
     private final Report.Page page;
+    private final Extras extras;
     private int runs;
 
-    private FoldExecute(BiConsumer<String, String[]> diff, Report report, Report.Page page) {
+    private FoldExecute(BiConsumer<String, String[]> diff, Report report, Report.Page page, Extras extras) {
         this.diff = diff;
         this.report = report;
         this.page = page;
+        this.extras = extras;
+    }
+
+    /**
+     * The ways of asking one visual as to the reader's parameters: none chosen (every parameter at its default), then, for each field parameter its wells name, each of its
+     * other choices alone.
+     */
+    private static List<Variant> parameterVariants(Report.Visual v, Extras extras) {
+        List<Variant> out = new ArrayList<>(List.of(Variant.PLAIN));
+        java.util.Set<String> used = new TreeSet<>();
+        v.wells().values().forEach(l -> l.stream().filter(FieldParams::isParam).forEach(i -> used.add(i.substring(FieldParams.PREFIX.length()))));
+        for (String name : used) {
+            ModelDef.Parameter p = extras.params().get(name);
+            if (p == null) {
+                continue;
+            }
+            String standard = FieldParams.choice(FieldParams.PREFIX + name, extras.params(), Map.of());
+            for (String choice : p.fields()) {
+                if (!choice.equals(standard)) {
+                    out.add(new Variant(" | " + name + " = " + choice, null, null, null, Map.of(name, choice), List.of(), null));
+                }
+            }
+        }
+        return out;
     }
 
     /** What the execution did: the queries asked on each side (counted once per reader). */
     record Done(int asked, String note) {}
+
+    /**
+     * What a report asks beyond its slicers: the model's parameters, the field-parameter controls of the migrated Sutra (control id to the model's parameter name) and
+     * the report's expected-value tests (Check).
+     */
+    record Extras(Map<String, ModelDef.Parameter> params, Map<String, String> paramControls, List<ExpectedValue> tests) {
+        static final Extras NONE = new Extras(Map.of(), Map.of(), List.of());
+    }
+
+    /** One way of asking a panel: a slicer choice, the reader's parameter values, the conditions and the date a Check test carries. */
+    private record Variant(String how, String slicerId, String slicerValue, String control, Map<String, Object> params, List<ReportState.Carry> carry, String date) {
+        static final Variant PLAIN = new Variant("", null, null, null, Map.of(), List.of(), null);
+    }
 
     /**
      * Runs every data panel of the report on both paths and reports each difference to {@code diff} (code, then at and text).
@@ -92,7 +135,7 @@ final class FoldExecute {
      * @param panelOf the new panel id of an old visual
      */
     static Done run(Report report, Dataset ds, FoldDatasets.Texts texts, Map<String, Map<String, Object>> queries, java.util.function.BiFunction<String, String, String> panelOf, java.util.function.Function<String, Panel> panelById,
-            java.util.function.BiFunction<String, String, String> controlOf, BiConsumer<String, String[]> diff, Path scratch) throws Exception {
+            java.util.function.BiFunction<String, String, String> controlOf, Extras extras, BiConsumer<String, String[]> diff, Path scratch) throws Exception {
         ModelView view;
         try {
             view = MqHarness.model(texts.model(), k -> Optional.empty(), texts.tables().toArray(String[]::new));
@@ -121,16 +164,37 @@ final class FoldExecute {
                         continue;
                     }
                     for (Map.Entry<String, MqHarness.Reader> person : PERSONS) {
-                        FoldExecute x = new FoldExecute(diff, report, p);
-                        x.panel(service, loaded, h, mq, view, flat, key, v, q, panelById.apply(id), person, null, null, "", null);
-                        asked += x.runs;
+                        for (Variant a : parameterVariants(v, extras)) {                        // the defaults, then each other choice of each field parameter the visual names
+                            FoldExecute x = new FoldExecute(diff, report, p, extras);
+                            x.panel(service, loaded, h, mq, view, flat, key, v, q, panelById.apply(id), person, a);
+                            asked += x.runs;
+                        }
                         if (choice != null) {
-                            FoldExecute y = new FoldExecute(diff, report, p);
                             String sid = choice.substring(0, choice.indexOf('\u0001'));
-                            y.panel(service, loaded, h, mq, view, flat, key, v, q, panelById.apply(id), person, sid, choice.substring(choice.indexOf('\u0001') + 1), " | slicer", controlOf.apply(p.id(), sid));
+                            FoldExecute y = new FoldExecute(diff, report, p, extras);
+                            y.panel(service, loaded, h, mq, view, flat, key, v, q, panelById.apply(id), person,
+                                    new Variant(" | slicer", sid, choice.substring(choice.indexOf('\u0001') + 1), controlOf.apply(p.id(), sid), Map.of(), List.of(), null));
                             asked += y.runs;
                         }
                     }
+                }
+            }
+            for (ExpectedValue t : extras.tests()) {                                        // Check's visual tests: the visual's query with the test's own conditions and date
+                if (t.visual() == null) {
+                    continue;                                                               // a measure test asks the model, not a visual: the same on either path
+                }
+                Report.Page p = report.pages().stream().filter(x -> x.visual(t.visual()) != null).findFirst().orElse(null);
+                Report.Visual v = p == null ? null : p.visual(t.visual());
+                String id = v == null ? null : panelOf.apply(p.id(), v.id());
+                Map<String, Object> q = id == null ? null : queries.get(id);
+                if (q == null || Kinds.of(v.type()) == null) {
+                    continue;
+                }
+                List<ReportState.Carry> carry = t.filters().stream().map(c -> new ReportState.Carry(c.field(), c.op(), c.values().stream().<Object>map(String::valueOf).toList())).toList();
+                for (Map.Entry<String, MqHarness.Reader> person : PERSONS) {
+                    FoldExecute x = new FoldExecute(diff, report, p, extras);
+                    x.panel(service, loaded, h, mq, view, flat, key, v, q, panelById.apply(id), person, new Variant(" | test '" + t.label() + "'", null, null, null, Map.of(), carry, t.date()));
+                    asked += x.runs;
                 }
             }
         }
@@ -170,12 +234,14 @@ final class FoldExecute {
 
     @SuppressWarnings("unchecked")
     private void panel(QueryService service, LoadedDataset loaded, MqHarness h, MqService mq, ModelView view, Dataset ds, String key, Report.Visual v, Map<String, Object> q,
-            Panel panelModel, Map.Entry<String, MqHarness.Reader> person, String slicerId, String slicerValue, String how, String control) {
-        String at = "pages[" + page.id() + "].visuals[" + v.id() + "] as " + person.getKey() + how + (slicerValue == null ? "" : " = " + slicerValue);
+            Panel panelModel, Map.Entry<String, MqHarness.Reader> person, Variant a) {
+        String at = "pages[" + page.id() + "].visuals[" + v.id() + "] as " + person.getKey() + a.how() + (a.slicerValue() == null ? "" : " = " + a.slicerValue());
         QueryCaller who = h.caller(ds, person.getValue());
         BiReportProperties props = BiReportProperties.defaults();
+        ReportState state = stateOf(a);
         Result o = ask(() -> {
-            ModelQuery built = VisualQueries.build(report, page, v, FoldTime.old(report, stateOf(slicerId, slicerValue)), ds, props, (field, n, by, desc, context, from, to) -> {
+            Report.Visual drawn = FieldParams.resolve(v, extras.params(), state.params());       // the reader's field-parameter choices, as the report service resolves them
+            ModelQuery built = VisualQueries.build(report, page, drawn, FoldTime.old(report, state), ds, props, (field, n, by, desc, context, from, to) -> {
                 ModelQuery tq = new ModelQuery(List.of(field), List.of(by), context, from, to, List.of(new ModelQuery.Sort(by, desc)), Math.min(n, props.topCandidates()), "auto");
                 QueryResult r = service.query(loaded, tq, who, false);
                 List<Object> values = new ArrayList<>();
@@ -186,18 +252,28 @@ final class FoldExecute {
             }).query();
             return MqService.rows(service.query(loaded, built, who, false));
         });
-        LoweredHost.Slots slots = control == null ? LoweredHost.Slots.NONE : new LoweredHost.Slots(Map.of(control, List.of(slicerValue)), Map.of(), List.of(), Map.of(), Map.of());
-        Map<String, Object> mqMap = LoweredHost.query(q, ds, panelModel, slots, props, FoldTime.HOST);        // for the order word below; the run asks the host function itself
-        Result n = ask(() -> LoweredHost.ask(mq, h.bind(view, person.getValue(), key), ds, q, panelModel, slots, props, FoldTime.HOST).rows());
+        Map<String, List<Object>> controls = a.control() == null ? Map.of() : Map.of(a.control(), List.of(a.slicerValue()));
+        LoweredHost.Time time = a.date() == null ? FoldTime.HOST : FoldTime.HOST.asking(a.date(), a.date());
+        Result n;
+        boolean explicit = false;
+        try {
+            LoweredHost.Slots slots = new LoweredHost.Slots(controls, Map.of(), List.of(), Map.of(), LoweredHost.params(extras.paramControls(), extras.params(), a.params())).carrying(a.carry());
+            Map<String, Object> mqMap = LoweredHost.query(q, ds, panelModel, slots, props, time);        // for the order word below; the run asks the host function itself
+            explicit = !((List<?>) mqMap.get("sort")).isEmpty() && explicitOrder(v, mqMap);
+            n = ask(() -> LoweredHost.ask(mq, h.bind(view, person.getValue(), key), ds, q, panelModel, slots, props, time).rows());
+        } catch (RuntimeException e) {
+            n = new Result(null, e.getClass().getSimpleName(), String.valueOf(e.getMessage()).lines().findFirst().orElse(""));
+        }
         runs += 2;
-        compare(at, o, n, !((List<?>) mqMap.get("sort")).isEmpty() && explicitOrder(v, mqMap));
+        compare(at, o, n, explicit);
     }
 
-    private static ReportState stateOf(String slicerId, String value) {
-        if (slicerId == null) {
-            return ReportState.NONE;
+    private static ReportState stateOf(Variant a) {
+        Map<String, JsonNode> slicers = new TreeMap<>();
+        if (a.slicerId() != null) {
+            slicers.put(a.slicerId(), JsonNodeFactory.instance.arrayNode().add(a.slicerValue()));
         }
-        return new ReportState(new TreeMap<>(Map.of(slicerId, JsonNodeFactory.instance.arrayNode().add(value))), List.of(), List.of(), List.of(), null, null, null, null, null);
+        return new ReportState(slicers, List.of(), List.of(), a.carry(), a.date(), a.date(), null, null, null, a.params());
     }
 
     /** True when the old path also orders the answer (an order is compared as a list only then). */

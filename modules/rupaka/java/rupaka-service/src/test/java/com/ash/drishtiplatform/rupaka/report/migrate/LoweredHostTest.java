@@ -132,6 +132,40 @@ class LoweredHostTest {
         assertThat(lowered(s, "bar").get("steps")).isInstanceOf(List.class);
     }
 
+    private static final Map<String, com.ash.drishtiplatform.framework.server.bi.layer.ModelDef.Parameter> MODEL_PARAMS = Map.of(
+            "breakdown", new com.ash.drishtiplatform.framework.server.bi.layer.ModelDef.Parameter("breakdown", "field", "trade.PORTFOLIO", null, null, null, List.of(),
+                    List.of("trade.DESK", "trade.PORTFOLIO"), "Break down by", null),
+            "metric", new com.ash.drishtiplatform.framework.server.bi.layer.ModelDef.Parameter("metric", "field", null, null, null, null, List.of(), List.of("MTM", "Notional"), "Show", null));
+
+    @Test
+    void aFieldParameterIsWorkedOutByTheOldPathsResolverAndFillsTheWellsOfItsControl() throws IOException {
+        String controls = "controls:\n  - { id: by, kind: dropdown, label: By, scope: report, field-parameter: breakdown, options: [] }\n"
+                + "  - { id: shown, kind: dropdown, label: Show, scope: report, field-parameter: metric, options: [] }\n";
+        Sutra s = SutraProbe.parse(sutra("1.7", controls, "  - id: one\n    panels:\n      - { id: bar, kind: chart, type: bar, wells: { axis: [{ param: by }], values: [{ param: shown }] } }\n"));
+        Map<String, String> byControl = LoweredHost.parameterControls(s);
+        assertThat(byControl).isEqualTo(Map.of("by", "breakdown", "shown", "metric"));
+        Map<String, String> defaults = LoweredHost.params(byControl, MODEL_PARAMS, Map.of());
+        assertThat(defaults).as("the parameter's default, else its first choice (FieldParams.choice)").isEqualTo(Map.of("by", "trade.PORTFOLIO", "shown", "MTM"));
+        assertThat(defaults.get("by")).isEqualTo(com.ash.drishtiplatform.rupaka.report.FieldParams.choice("param.breakdown", MODEL_PARAMS, Map.of()));
+        Map<String, String> chosen = LoweredHost.params(byControl, MODEL_PARAMS, Map.of("breakdown", "trade.DESK", "metric", "Notional"));
+        Map<String, Object> mq = ask(s, "bar", new Slots(Map.of(), Map.of(), List.of(), Map.of(), chosen));
+        assertThat(((Map<?, ?>) mq.get("select")).get("fields")).isEqualTo(List.of("trade.DESK"));
+        assertThat(((Map<?, ?>) mq.get("select")).get("measures")).isEqualTo(List.of("Notional"));
+        assertThatThrownBy(() -> LoweredHost.params(byControl, MODEL_PARAMS, Map.of("breakdown", "trade.NOPE"))).hasMessageContaining("trade.NOPE");
+        assertThatThrownBy(() -> LoweredHost.params(Map.of("by", "missing"), MODEL_PARAMS, Map.of())).hasMessageContaining("param.missing");
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void theConditionsARunCarriesAreFiltersOfTheQueryAndAMeasureOneIsTheHaving() throws IOException {
+        Sutra s = SutraProbe.parse(sutra("1.7", "", TWO_PAGES));
+        Slots carried = Slots.NONE.carrying(List.of(new com.ash.drishtiplatform.rupaka.report.ReportState.Carry("trade.CURRENCY", "in", List.of("USD", "EUR")),
+                new com.ash.drishtiplatform.rupaka.report.ReportState.Carry("MTM", "gt", List.of(0))));
+        Map<String, Object> mq = ask(s, "bar", carried);
+        assertThat(mq.get("where")).isEqualTo(List.of(Map.of("field", "trade.CURRENCY", "op", "in", "values", List.of("USD", "EUR"))));
+        assertThat(((List<?>) mq.get("having"))).singleElement().satisfies(h -> assertThat((Map<Object, Object>) h).containsEntry("measure", "MTM").containsEntry("op", "gt"));
+    }
+
     @Test
     void anUnfilledFieldParameterIsRefusedInWords() throws IOException {
         Map<String, Object> q = Map.of("mq", Map.of("select", Map.of("fields", List.of("@param.p"), "measures", List.of("MTM")), "where", List.of(), "having", List.of(), "sort", List.of()),

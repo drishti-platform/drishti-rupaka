@@ -1,0 +1,54 @@
+# Project Drishti · Any data. Any domain. One grammar.
+#
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+# All rights reserved.
+#
+# PROPRIETARY AND CONFIDENTIAL.
+#
+# This file is the confidential and proprietary property of Ashutosh Sinha.
+# Unauthorised copying, use, modification, distribution or disclosure of this
+# file, via any medium, is strictly prohibited except with the express prior
+# written permission of the copyright holder.
+#
+# See the LICENSE file in the root of this repository for the full terms.
+
+# The fold proof's report for what the tutorial reports could not show (their old model form does not load in the sample lake): field parameters in wells (column,
+# table), a statement (paper, header and footer, a statement page, a group-by and a page break) and Check's tests (a measure test and visual tests with a row, a
+# carried filter and a date). It is the shape of tutorial 20's monthly-statement on a model that loads.
+rachana: 1
+report: fold-fp-statement
+title: Fold proof statement
+model: fold-fp@1
+statement:
+  paper: A4
+  orientation: portrait
+  margins: { top: 15, right: 12, bottom: 15, left: 12 }
+  header: { left: "{title}", center: "{period}", right: "For {reader}" }
+  footer: { left: "Run {run-date} · by {param.breakdown}", right: "Page {page} of {pages}" }
+  period: month
+  fontSize: 9
+pages:
+  - id: overview
+    title: Overview
+    visuals:
+      - { id: chart, type: column, title: By the reader's choice, at: { x: 0, y: 0, w: 8, h: 5 }, wells: { axis: [param.breakdown], values: [param.metric] } }
+      - { id: choice, type: table, title: Table by the choice, at: { x: 0, y: 5, w: 8, h: 5 }, wells: { columns: [param.breakdown, param.metric, Trades] } }
+  - id: statement
+    title: Statement
+    layout: statement
+    visuals:
+      - { id: intro, type: text, at: { x: 0, y: 0, w: 12, h: 1 }, text: "Positions of {reader} for {period}", format: { size: heading } }
+      - { id: notional, type: card, title: Notional, at: { x: 0, y: 1, w: 4, h: 2 }, wells: { values: [NOTIONAL] } }
+      - { id: mtm, type: card, title: MTM, at: { x: 4, y: 1, w: 4, h: 2 }, wells: { values: [MTM] } }
+      - { id: trades, type: card, title: Trades, at: { x: 8, y: 1, w: 4, h: 2 }, wells: { values: [Trades] } }
+      - { id: positions, type: table, title: Positions, at: { x: 0, y: 3, w: 12, h: 8 },
+          wells: { columns: [param.breakdown, trade.TRADE_ID, trade.CURRENCY, NOTIONAL, MTM] }, sort: { by: trade.TRADE_ID },
+          format: { groupBy: param.breakdown } }
+      - { id: by-currency, type: matrix, title: Notional by book and currency, at: { x: 0, y: 11, w: 12, h: 4 },
+          wells: { rows: [trade.PORTFOLIO], columns: [trade.CURRENCY], values: [NOTIONAL] }, format: { pageBreak: before } }
+tests:
+  - { name: The book holds 8 trades, measure: Trades, expect: 8 }
+  - { name: The trades card, visual: trades, expect: 8 }
+  - { name: One desk on the chart, visual: chart, row: { trade.DESK: desk-0 }, expect: 1 }
+  - { name: One currency on the chart, visual: chart, row: { trade.DESK: desk-0 }, filters: [{ field: trade.CURRENCY, op: in, values: [USD, EUR] }], expect: 1 }
+  - { name: The card on a date, visual: notional, date: "2026-10-09", expect: 1 }

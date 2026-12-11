@@ -50,6 +50,22 @@ import org.junit.jupiter.api.Test;
  * Documented differences ({@code D-}): {@code D-PHONE-SPAN} (decision 3), {@code D-PALETTE-DEFAULT}, {@code D-PALETTE-NAME}, {@code D-OKABE-ITO}
  * (decision 6), {@code D-RANGE-CONTROL} (decision 7), {@code D-HOSTED} (decision 9), {@code D-SNAP} (decision 4). Every other code is a finding.
  *
+ * <p>What is proven of the three features of the tutorial reports that the others did not run (G4-5, on the fixture report {@code fold-fp-statement} over the model
+ * {@code fold-fp}, 8 readers' worth of runs each):
+ * <ul>
+ *   <li><b>Field parameters</b>: the migrator writes a {@code field-parameter} control and wells {@code { param: <control id> }}; the host works out the field with
+ *       {@link com.ash.drishtiplatform.rupaka.report.LoweredHost#params} (which is {@code FieldParams.choice}, the resolver of the old path); the tables of both paths are
+ *       equal for the defaults and for each other choice of each parameter, as each of the six readers.</li>
+ *   <li><b>Statement</b>: the statement block, the page layout and each band's {@code format} ({@code groupBy}, {@code pageBreak}) are carried and compared equal; the data of
+ *       every band (cards, table, matrix) is run on both paths and compared. NOT proven: paper, pages and PDF/Excel output of a statement from the Sutra, because the
+ *       statement runner ({@code StatementService}) reads the old report and a Sutra's statement page is painted by the host as before (decision 9); the groupBy's own
+ *       resolution ({@code param.breakdown} in {@code format}) is the runner's, on the same literal.</li>
+ *   <li><b>Report tests (Check)</b>: the Sutra's {@code tests} are read by Check's own parser ({@code ExpectedValue.parse}) to records equal to the old report's; each
+ *       visual test is run on both paths with its own conditions and date, and the tables compared. NOT proven: the verdict of a test (pass/fail by tolerance), which
+ *       is {@code ExpectedValueRunner.judge} on equal tables; a measure test asks the model, not a visual, so it is the same on either path and is compared by its
+ *       definition only.</li>
+ * </ul>
+ *
  * <p>Findings that are gaps of the new path, not of the migrator (to be decided; the migrator cannot express the old behaviour in a Sutra):
  * <ul>
  *   <li>{@code F-QUERY-ORDER}: the old path orders by kind (a date axis in date order; the first measure descending for the ranked kinds; the engine's own
@@ -69,19 +85,12 @@ class ReportFoldEquivalenceTest {
 
     /**
      * The features of the plans of the reports whose tables were not run (the old model form does not load in the sample lake) that no report whose tables were run
-     * has, by feature, with what would cover it. The coverage check asks that this list is exactly what is uncovered: a new gap fails it, and so does a covered one.
+     * has, by feature, with what would cover it. The coverage check asks that this map is exactly what is uncovered: a new gap fails it, and so does a covered one.
+     * It is empty: the features the tutorial reports hold that the others did not (field parameters, a statement page with its group-by and page break, report tests) are
+     * run by {@code fold-fixtures/fold-fp-statement.report.yaml} on the model {@code fold-fp} (a model with field parameters that loads in the sample lake); see the
+     * class comment for what is proven of each.
      */
-    private static final Map<String, String> UNCOVERED = Map.of(
-            "field-parameter", "OPEN GAP, not only coverage (monthly-statement, tutorial 20): the old path resolves a well named param.<id> from the model's field parameters (FieldParams.resolve); "
-                    + "the migrator keeps the literal name, Rachana 1.6 wants a control of kind field-parameter and the well { param: <control id> }, and the lowered query asks for a field "
-                    + "called param.breakdown. Covers it: the migrator writes the control and the well, plus a loadable model with a field parameter (the fp-model of FieldParamsApiTest "
-                    + "or the fp-desk model of the tutorial on the sample lake) in the corpus, run by the harness with a params slot",
-            "page:layout:statement", "not a query: a statement page is painted by the statement runner (StatementSpec), paper, header and footer; covered by a statement fixture run on "
-                    + "both paths (the monthly-statement report on a loadable model, the statement as rows per reader)",
-            "report:statement", "as page:layout:statement (the statement settings: paper, margins, period)",
-            "report:tests", "not a query: Check's expected values (desk-check); covered by running the report's tests on both paths against a loadable model (trades-daily on the sample lake)",
-            "visual:group-by", "a statement table's group header (format.groupBy), painted by the statement runner; covered with the statement fixture",
-            "visual:page-break", "a statement page break (format.pageBreak), painted by the statement runner; covered with the statement fixture");
+    private static final Map<String, String> UNCOVERED = Map.of();
 
     private static final Path GOLDEN = Path.of("src/test/resources/bi/migrator/fold-equivalence.tsv");
 
@@ -97,6 +106,10 @@ class ReportFoldEquivalenceTest {
             roots.add(base.resolve("drishti"));
             roots.add(base.resolve("drishti-banking"));
             roots.add(Path.of("src/test/resources/bi/boards-2.3-reports").toAbsolutePath().normalize());
+        }
+        Path fixtures = Path.of("src/test/resources/bi/fold-fixtures").toAbsolutePath().normalize();      // the proof's own model with field parameters and its report (G4-5)
+        if (!roots.contains(fixtures)) {
+            roots.add(fixtures);
         }
         return roots.stream().filter(Files::isDirectory).toList();
     }

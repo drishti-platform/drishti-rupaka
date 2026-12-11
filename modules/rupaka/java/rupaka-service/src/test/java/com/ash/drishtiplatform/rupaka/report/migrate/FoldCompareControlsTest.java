@@ -66,4 +66,22 @@ class FoldCompareControlsTest {
         assertThat(codes(replace("        hierarchy: Desk and book\n", "        hierarchy: Desk and book\n        limit: 7\n"))).contains("F-QUERY-LIMIT");
         assertThat(codes(replace("        hierarchy: Desk and book\n", "        hierarchy: Desk and book\n        filters:\n          - field: trade.DESK\n            op: eq\n            values:\n              - DESK-FX\n"))).contains("F-QUERY-FILTERS");
     }
+
+    private static final Path FIXTURES = Path.of("src/test/resources/bi/fold-fixtures");
+    private static final Path FP_REPORT = FIXTURES.resolve("fold-fp-statement.report.yaml");
+
+    private static List<String> fpCodes(UnaryOperator<String> mutate) throws Exception {
+        FoldDatasets catalogue = new FoldDatasets(List.of(FIXTURES.toAbsolutePath()));
+        return FoldCompare.compare(Files.readString(FP_REPORT, StandardCharsets.UTF_8), FP_REPORT.toAbsolutePath(), catalogue, mutate, true).diffs().stream().map(FoldCompare.Diff::code).distinct().toList();
+    }
+
+    /** G4-5: a field parameter that names another parameter, a test that was changed and a statement block that was changed are each seen (the run is on the sample lake). */
+    @Test
+    void aFieldParameterOfAnotherChoiceAChangedTestAndAChangedStatementAreEachSeen() throws Exception {
+        assertThat(fpCodes(UnaryOperator.identity())).as("the unchanged migration of the fold fixture is equal").isEmpty();
+        assertThat(fpCodes(replace("    field-parameter: breakdown\n", "    field-parameter: metric\n"))).anyMatch(c -> c.startsWith("F-EXEC") || c.equals("F-NEW-QUERY"));
+        assertThat(fpCodes(replace("    expect: 8\n", "    expect: 9\n"))).contains("F-TESTS");
+        assertThat(fpCodes(replace("  paper: A4\n", "  paper: Letter\n"))).contains("F-STATEMENT");
+        assertThat(fpCodes(replace("          groupBy: param.breakdown\n", "          groupBy: trade.DESK\n"))).contains("F-FORMAT");
+    }
 }

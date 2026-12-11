@@ -55,6 +55,10 @@ class ReportMigratorGoldenTest {
             roots.add(base.resolve("drishti-banking"));
             roots.add(Path.of("src/test/resources/bi/boards-2.3-reports").toAbsolutePath().normalize());   // the board report fixtures moved here from the framework
         }
+        Path fixtures = Path.of("src/test/resources/bi/fold-fixtures").toAbsolutePath().normalize();      // the fold proof's own report with field parameters, a statement and tests
+        if (!roots.contains(fixtures)) {
+            roots.add(fixtures);
+        }
         return roots.stream().filter(Files::isDirectory).toList();
     }
 
