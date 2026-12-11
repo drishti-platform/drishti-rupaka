@@ -1,0 +1,22 @@
+<!--
+  Project Drishti · Any data. Any domain. One grammar.
+  Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. PROPRIETARY AND CONFIDENTIAL.
+
+  Drishti Rupaka: attach to server (port 5005): debug the rupaka Java inside a running framework server. Add -agentlibjdwp=transport=dt_socket,server=y,suspend=n,address=localhost:5005 to the server's JVM options file (docs/IDE_GUIDE.md), start the server, then run this.
+  PyCharm and IntelliJ: open this repository folder as the project. The framework folder, the Maven repository and the Drishti Risk
+  home come from the environment (DRISHTI_FRAMEWORK, DRISHTI_LOCAL_MAVEN_REPO, DRISHTI_RISK_HOME): set them once in the run configuration
+  templates (Run, Edit Configurations, Edit configuration templates), never in a file of this repository. The Python is the project
+  interpreter you choose (Settings, Project, Python Interpreter); nothing here installs a library or creates an environment.
+  Same names as the VS Code tasks of drishti-rupaka.code-workspace (docs/IDE_GUIDE.md).
+-->
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="Drishti Rupaka: attach to server (port 5005)" type="Remote" factoryName="Remote" folderName="IntelliJ-rupaka">
+    <option name="USE_SOCKET_TRANSPORT" value="true" />
+    <option name="SERVER_MODE" value="false" />
+    <option name="SHMEM_ADDRESS" />
+    <option name="HOST" value="localhost" />
+    <option name="PORT" value="5005" />
+    <option name="AUTO_RESTART" value="false" />
+    <method v="2" />
+  </configuration>
+</component>

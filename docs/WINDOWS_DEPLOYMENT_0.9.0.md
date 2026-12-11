@@ -1,0 +1,129 @@
+<!-- Copyright (c) 2026 Ashutosh Sinha. Proprietary. All rights reserved. -->
+# Drishti Rupaka 0.9.0: Windows deployment walkthrough
+
+One path, numbered, copy-pasteable PowerShell, to build Rūpaka 0.9.0 against a Drishti framework install on Windows, install it, start it and check it. **No `.exe` is placed on the machine**: Java (the Temurin ZIP),
+Python (`py`) and Maven (its ZIP, unpacked) only; every command is `py -3.13 tools\app.py ...` or `py -3.13 tools\drishti.py ...`. The reference is the [deployment guide](DEPLOYMENT_GUIDE.md).
+
+**Two forms, one of them runnable.** Rūpaka runs **as a module in Drishti** (this walkthrough). **The standalone application is not runnable in this release**: the repository holds the module and its console part, nothing that starts without a framework install; the
+standalone host is planned for Rūpaka 1.1 ([ARCHITECTURE_AND_DESIGN.md](ARCHITECTURE_AND_DESIGN.md)). **Banking requires this module**: Banking's walkthrough
+([WINDOWS_DEPLOYMENT_1.1.0.md](https://github.com/drishti-platform/drishti-banking/blob/main/docs/WINDOWS_DEPLOYMENT_1.1.0.md)) builds and packs it as its step 4, so you need this page only to run Rūpaka without Banking.
+
+**It needs the i10a framework**, built and set up by the framework's walkthrough, [WINDOWS_DEPLOYMENT_i10a.md](https://github.com/drishti-platform/drishti/blob/main/docs/WINDOWS_DEPLOYMENT_i10a.md), steps 1 to 7 and its step 4a (the module SDK).
+Do not repeat them here. Folders below: the framework `C:\drishti-platform\drishti`, this repository `C:\drishti-platform\drishti-rupaka`, Rūpaka's own folder `C:\drishti-apps\rupaka`, the settings folder `$env:USERPROFILE\drishti-envs`.
+**After the release is tagged** the source is the application bundle `drishti-rupaka-0.9.0-source.zip` of the release page (the framework, this repository at `v0.9.0`, checksums); before it, this repository's `i10/develop` branch.
+
+## 1. This window
+
+```powershell
+$env:JAVA_HOME = "C:\jdk-21"
+$env:DRISHTI_JAVA_HOME = "C:\jdk-21"
+$env:Path = "$env:JAVA_HOME\bin;$env:Path"
+```
+
+## 2. Maven on the path
+
+`tools\app.py` runs `mvn`. The framework's build already fetched a Maven (the wrapper keeps it under your profile); put its `bin` on the path of this window:
+
+```powershell
+$m = (Get-ChildItem "$env:USERPROFILE\.m2\wrapper\dists" -Recurse -Filter mvn.cmd | Select-Object -First 1).DirectoryName
+$env:Path = "$m;$env:Path"
+mvn -version
+```
+
+*You should see* `Apache Maven 3.9…` running on Java 21. (Without the wrapper's copy: unpack Maven's ZIP anywhere and put its `bin` folder in the same way.)
+
+## 3. The source
+
+```powershell
+dir C:\drishti-platform\drishti-rupaka
+```
+
+*You should see* `modules`, `console-plugin`, `distribution`, `tools`, `docs`, `pom.xml`. If you unpacked the application bundle, move its `drishti-rupaka` folder next to `drishti` in `C:\drishti-platform`.
+
+## 4. Name the folders (this window)
+
+```powershell
+$env:DRISHTI_FRAMEWORK = "C:\drishti-platform\drishti"
+$env:DRISHTI_LOCAL_MAVEN_REPO = "$env:USERPROFILE\.m2\repository"
+$env:DRISHTI_APP_HOME = "C:\drishti-apps\rupaka"
+$env:DRISHTI_ENVS = "$env:USERPROFILE\drishti-envs"
+```
+
+## 5. Check, build, pack
+
+```powershell
+cd C:\drishti-platform\drishti-rupaka
+py -3.13 tools\app.py check
+py -3.13 tools\app.py build
+py -3.13 tools\app.py pack
+```
+
+*You should see* `[app] framework …; revision …` (no `FAIL`), `BUILD SUCCESS`, and last `all 18 conformance checks passed`, `[app] packed: rupaka-0.9.0.dmod`, `[app] verified: the conformance checks passed`.
+`check` naming two revisions means the framework folder is another build than this repository's `.mvn\maven.config`: use the framework of the same release.
+
+## 6. The settings folder
+
+`install` writes `rupaka.ini` beside a `base.ini` that names the framework's folders. The framework's `setup` made `dev.ini` with exactly that content; copy it:
+
+```powershell
+Copy-Item "$env:USERPROFILE\drishti-envs\dev.ini" "$env:USERPROFILE\drishti-envs\base.ini"
+Get-Content "$env:USERPROFILE\drishti-envs\base.ini" | Select-String "^drishti"
+```
+
+*You should see* `drishti.home`, `drishti.data.dir`, `drishti.modules.home`, `drishti.java.home` and `drishti.python`, each an absolute path **with forward slashes** (`C:/drishti-platform/drishti`).
+
+## 7. Install
+
+```powershell
+py -3.13 tools\app.py install
+dir C:\drishti-apps\rupaka
+```
+
+*You should see* `[app] settings written: …\rupaka.ini` and in `C:\drishti-apps\rupaka` the folders `modules` (`rupaka-0.9.0.dmod`, `first-party.yaml`), `distribution` and `console-plugins\rupaka`. The framework folder, `base.ini` and `secrets.ini` are never written.
+
+## 8. Start, and check
+
+```powershell
+cd C:\drishti-platform\drishti
+$env:DRISHTI_CONSOLE__PLUGINS__DIRS = "C:\drishti-apps\rupaka\console-plugins"
+py -3.13 tools\drishti.py --app rupaka start all --demo
+py -3.13 tools\drishti.py --app rupaka status
+py -3.13 tools\drishti.py --app rupaka doctor --acceptance
+```
+
+*You should see* `server: up on http://<host>:18480`, `console: up on http://<host>:17480`, `running … UP` for both, and one `PASS  Drishti acceptance: about product Drishti Rupaka …` line (the framework's stock check; Rūpaka declares none of its own).
+Stop the framework's other stack first if one runs: the two ports are the same. The demo lake is the framework's (its walkthrough, step 8).
+
+## 9. The QA checklist
+
+Open `http://<host>:17480` (the machine's real address), sign in as `drishti-dev-admin` / `drishti-dev-admin123`.
+
+| ☐ | Check | You should see |
+|---|---|---|
+| ☐ | **Admin → Modules** | `rupaka` on beside `market_data`, `reference_data`, `external_data`, `news_and_events` |
+| ☐ | **BI → Catalogue** (`/bi/catalogue`) | the catalogue opens (empty without an application that publishes boards) |
+| ☐ | **Report designer**: the canvas, a model from the data panel, one measure and one dimension | a table with the server's numbers; the **Sutra** door shows the same board as text |
+| ☐ | save to **My workspace**, open `/bi/workspaces` | the board is listed |
+| ☐ | **Promotion (test to live)** | a proposal waits for a steward |
+| ☐ | module-off: `config\modules\rupaka.yaml` with `enabled: false`, `stop all`, `start all --demo` again, open `/bi/catalogue` | `404 DRS-1025` in words; pivots and tables still work. Set `enabled: true` and restart |
+
+The same checks as a table for testers: [QA_GUIDE.md](QA_GUIDE.md).
+
+## 10. Stop, upgrade, remove
+
+```powershell
+py -3.13 tools\drishti.py --app rupaka stop all
+```
+
+**Upgrade:** stop; replace `C:\drishti-platform\drishti-rupaka` with the new release; steps 5 and 7 again; start. **Remove:** stop; delete `C:\drishti-apps\rupaka` and `$env:USERPROFILE\drishti-envs\rupaka.ini`; start without `--app rupaka`.
+
+## 11. When something stops
+
+| You see | Why, and the fix |
+|---|---|
+| `no mvn on the PATH` | step 2 in this window |
+| `name the Maven local repository` | step 4 |
+| `--app-home … is not an absolute path` / `is the framework folder or inside it` | name `C:\drishti-apps\rupaka`, a folder of its own |
+| the server refuses the `.dmod` (stamped for another build) | the framework was rebuilt: steps 5 and 7 again |
+| `install` cannot replace a file | the framework still runs: `stop all` |
+| `/bi/catalogue` is a 404 with the module on | the console part is not in the console's plugin folder: step 8's `DRISHTI_CONSOLE__PLUGINS__DIRS` line, then restart |

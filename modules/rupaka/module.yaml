@@ -17,7 +17,7 @@
 # stay on the platform (G1 section 6). Per-user control is rupaka:* (permissions/rupaka.yaml): the platform's BI powers map onto it.
 format: 1
 id: rupaka
-version: 1.0.0
+version: 0.9.0
 title: Rupaka
 about: Business intelligence and GenBI on Sutra - reports, boards, the designer, governance, BI AI, themes and Python visuals
 domain: platform
@@ -50,3 +50,9 @@ console:
 # The kernel internals rupaka still reaches (KERNEL_AND_MODULES.md section 3.3): the packer writes the list here from the file, and
 # stamps kernel-build (the one kernel build this package loads on). Only a verified first-party module may declare it.
 kernel-internals: java/kernel-internals.txt
+docs:
+  readme: docs/README.md
+  help: docs/help.yaml
+  guides: [docs/guide.md]
+  tutorials: [docs/tutorial.md]
+  domains: [platform]

@@ -9,17 +9,17 @@ Drishti, granted per user or role, and as a **standalone application** with its 
 
 ## Status
 
-**The module `rupaka` is built in Drishti i10 (W6).** BI-as-a-product left the framework kernel unchanged in behaviour: reports, boards,
-governance, BI AI, themes, Python visuals, the designer and their screens live here. The framework does not depend on this repository;
-Rupaka is a module on one exact framework revision (see `.mvn/maven.config`). The standalone application and the Studio fold are later work
-(Rupaka 1.1). Design: [docs/ARCHITECTURE_AND_DESIGN.md](docs/ARCHITECTURE_AND_DESIGN.md).
+**Rūpaka 0.9.0 (pre-1.0), with Drishti i10a.** The module `rupaka` is built and released: reports, boards, governance, BI AI, themes, Python visuals, the designer and their screens live here; the framework does not depend on this
+repository. Rupaka is a module on one exact framework revision (the line `-Drevision=` of `.mvn/maven.config`). **Drishti Banking requires it.** **The standalone application is not runnable in this release**: nothing in this
+repository starts without a Drishti framework install; the standalone host and the Studio fold are planned for Rupaka 1.1. Design: [docs/ARCHITECTURE_AND_DESIGN.md](docs/ARCHITECTURE_AND_DESIGN.md).
 
 ## Layout
 
 - `modules/rupaka/` the module: `module.yaml` and `java/rupaka-service` (package `com.ash.drishtiplatform.rupaka`)
 - `console-plugin/rupaka/` the console part (routes, templates, JavaScript, CSS)
 - `distribution/drishti.rupaka.yaml` the distribution file
-- `tools/app.py` build, pack (the `.dmod`, verified with its conformance checks), install and test against the one framework revision of `.mvn/maven.config`
+- `tools/app.py` build, pack (the `.dmod`, verified with its conformance checks), install, `it` (the module's server tests) and test against the one framework revision of `.mvn/maven.config`
+- `run-configs/`, `drishti-rupaka.code-workspace` the IDE launchers; `docs/` the guides
 
 ## What it covers
 
@@ -30,9 +30,17 @@ Rupaka is a module on one exact framework revision (see `.mvn/maven.config`). Th
 - Per-user private uploads (CSV, JSON, Parquet) and sharing of boards, GenUI boards and data, managed from the UI
 - Rachana and Elements as the bedrock; `drishti-ai` as its own platform product; AI optional
 
-## Read
+## Install, test and read
 
-[docs/ARCHITECTURE_AND_DESIGN.md](docs/ARCHITECTURE_AND_DESIGN.md)
+| Document | What it is |
+|---|---|
+| [docs/DEPLOYMENT_GUIDE.md](docs/DEPLOYMENT_GUIDE.md) ([PDF](docs/DEPLOYMENT_GUIDE.pdf)) | build, pack, install into its own folder, start with the framework, verify, upgrade, remove; Linux and Windows. The install and deploy page |
+| [docs/WINDOWS_DEPLOYMENT_0.9.0.md](docs/WINDOWS_DEPLOYMENT_0.9.0.md) ([PDF](docs/WINDOWS_DEPLOYMENT_0.9.0.pdf)) | the numbered Windows walkthrough, PowerShell only, no `.exe` |
+| [docs/QA_GUIDE.md](docs/QA_GUIDE.md) ([PDF](docs/QA_GUIDE.pdf)) | the suites, the manual checks, what green looks like, how to report a failure |
+| [docs/IDE_GUIDE.md](docs/IDE_GUIDE.md) ([PDF](docs/IDE_GUIDE.pdf)) | IntelliJ IDEA, PyCharm and VS Code: the checked-in launchers (`run-configs/`, `drishti-rupaka.code-workspace`) |
+| [docs/ARCHITECTURE_AND_DESIGN.md](docs/ARCHITECTURE_AND_DESIGN.md) | the design |
+
+The module's own README, Help, guide and tutorial (the conformance check C7) are in `modules/rupaka/docs/`.
 
 ## Licence
 

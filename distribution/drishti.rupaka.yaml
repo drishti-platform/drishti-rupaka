@@ -15,7 +15,7 @@
 format: 1
 base: drishti.all                     # the install merges this file's modules and lenses into the base set (tools/distmerge.py of the framework), never replaces it
 distribution: drishti.rupaka
-version: 1.0.0
+version: 0.9.0
 kernel: ">=2.9.11 <2.10"
 
 brand:

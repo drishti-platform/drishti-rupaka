@@ -1,0 +1,41 @@
+<!--
+  Project Drishti · Any data. Any domain. One grammar.
+  Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. PROPRIETARY AND CONFIDENTIAL.
+
+  Drishti Rupaka: build module: the Java of both modules (IntelliJ Maven; set the Maven user settings file to <framework>/sdk/settings.xml and the local repository once, docs/IDE_GUIDE.md).
+  PyCharm and IntelliJ: open this repository folder as the project. The framework folder and the Maven repository come from the environment (DRISHTI_FRAMEWORK, DRISHTI_LOCAL_MAVEN_REPO): set them once in the run configuration
+  templates (Run, Edit Configurations, Edit configuration templates), never in a file of this repository. The Python is the project
+  interpreter you choose (Settings, Project, Python Interpreter); nothing here installs a library or creates an environment.
+  Same names as the VS Code tasks of drishti-rupaka.code-workspace (docs/IDE_GUIDE.md).
+-->
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="Drishti Rupaka: build module" type="MavenRunConfiguration" factoryName="Maven" folderName="IntelliJ-rupaka">
+    <MavenSettings>
+      <option name="myGeneralSettings" />
+      <option name="myRunnerSettings" />
+      <option name="myRunnerParameters">
+        <MavenRunnerParameters>
+          <option name="profiles">
+            <set />
+          </option>
+          <option name="goals">
+            <list>
+              <option value="clean" />
+              <option value="package" />
+              <option value="-DskipTests" />
+              <option value="-pl" />
+              <option value="modules/rupaka" />
+            </list>
+          </option>
+          <option name="pomFileName" />
+          <option name="profilesMap">
+            <map />
+          </option>
+          <option name="resolveToWorkspace" value="false" />
+          <option name="workingDirPath" value="$PROJECT_DIR$" />
+        </MavenRunnerParameters>
+      </option>
+    </MavenSettings>
+    <method v="2" />
+  </configuration>
+</component>

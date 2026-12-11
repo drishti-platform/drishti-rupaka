@@ -22,7 +22,7 @@ import org.springframework.context.annotation.FilterType;
 
 /**
  * The rupaka module's configuration: the manifest's {@code java.spring}, made by the module host in the module's own child context when the server loads
- * {@code rupaka-1.0.0.dmod}. Not loaded (removed, or off by the site's switch), nothing below exists: no report, board, designer, governance, BI AI, theme or
+ * {@code rupaka-<version>.dmod}. Not loaded (removed, or off by the site's switch), nothing below exists: no report, board, designer, governance, BI AI, theme or
  * Python visual, and no {@code /api/v1/bi} shell. The API is under {@code /api/v1/bi}.
  */
 @AutoConfiguration

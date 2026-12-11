@@ -1,0 +1,187 @@
+// Project Drishti. Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. Proprietary: see LICENSE.
+//
+// Drishti Rupaka in VS Code: File, Open Workspace from File. The tasks and launch entries carry the SAME names as the JetBrains run
+// configurations in run-configs/ (the platform's launcher standard: <Product>: <verb> [<what>]). The framework folder, the Maven repository and the
+// Drishti Risk home come from the environment (DRISHTI_FRAMEWORK, DRISHTI_LOCAL_MAVEN_REPO); no machine path is written here.
+// Python is py -3.13 on Windows and python3 elsewhere; Java is the JDK 21 of JAVA_HOME. Guide: docs/IDE_GUIDE.md.
+{
+  "folders": [
+    {
+      "name": "drishti-rupaka",
+      "path": "."
+    }
+  ],
+  "extensions": {
+    "recommendations": [
+      "ms-python.python",
+      "ms-python.debugpy",
+      "vscjava.vscode-java-pack",
+      "redhat.vscode-yaml"
+    ]
+  },
+  "settings": {
+    "files.exclude": {
+      "**/__pycache__": true,
+      "**/target": true
+    }
+  },
+  "tasks": {
+    "version": "2.0.0",
+    "tasks": [
+      {
+        "label": "Drishti Rupaka: check",
+        "type": "shell",
+        "command": "python3 tools/app.py check",
+        "windows": {
+          "command": "py -3.13 tools\\app.py check"
+        },
+        "options": {
+          "cwd": "${workspaceFolder}"
+        },
+        "problemMatcher": []
+      },
+      {
+        "label": "Drishti Rupaka: build",
+        "type": "shell",
+        "command": "python3 tools/app.py build --tests",
+        "windows": {
+          "command": "py -3.13 tools\\app.py build --tests"
+        },
+        "options": {
+          "cwd": "${workspaceFolder}"
+        },
+        "problemMatcher": [],
+        "group": "build"
+      },
+      {
+        "label": "Drishti Rupaka: pack",
+        "type": "shell",
+        "command": "python3 tools/app.py pack",
+        "windows": {
+          "command": "py -3.13 tools\\app.py pack"
+        },
+        "options": {
+          "cwd": "${workspaceFolder}"
+        },
+        "problemMatcher": []
+      },
+      {
+        "label": "Drishti Rupaka: install",
+        "type": "shell",
+        "command": "python3 tools/app.py install",
+        "windows": {
+          "command": "py -3.13 tools\\app.py install"
+        },
+        "options": {
+          "cwd": "${workspaceFolder}"
+        },
+        "problemMatcher": []
+      },
+      {
+        "label": "Drishti Rupaka: test",
+        "type": "shell",
+        "command": "python3 tools/app.py test",
+        "windows": {
+          "command": "py -3.13 tools\\app.py test"
+        },
+        "options": {
+          "cwd": "${workspaceFolder}"
+        },
+        "problemMatcher": [],
+        "group": "test"
+      },
+      {
+        "label": "Drishti Rupaka: build module",
+        "type": "shell",
+        "command": "mvn -s ${env:DRISHTI_FRAMEWORK}/sdk/settings.xml -Dmaven.repo.local=${env:DRISHTI_LOCAL_MAVEN_REPO} clean package -DskipTests -pl modules/rupaka",
+        "windows": {
+          "command": "mvn -s ${env:DRISHTI_FRAMEWORK}\\sdk\\settings.xml -Dmaven.repo.local=${env:DRISHTI_LOCAL_MAVEN_REPO} clean package -DskipTests -pl modules/rupaka"
+        },
+        "options": {
+          "cwd": "${workspaceFolder}"
+        },
+        "problemMatcher": []
+      },
+      {
+        "label": "Drishti Rupaka: it",
+        "type": "shell",
+        "command": "python3 tools/app.py it",
+        "windows": {
+          "command": "py -3.13 tools\\app.py it"
+        },
+        "options": {
+          "cwd": "${workspaceFolder}"
+        },
+        "problemMatcher": []
+      }
+    ]
+  },
+  "launch": {
+    "version": "0.2.0",
+    "configurations": [
+      {
+        "name": "Drishti Rupaka: check",
+        "type": "debugpy",
+        "request": "launch",
+        "cwd": "${workspaceFolder}",
+        "console": "integratedTerminal",
+        "program": "${workspaceFolder}/tools/app.py",
+        "args": [
+          "check"
+        ]
+      },
+      {
+        "name": "Drishti Rupaka: build",
+        "type": "debugpy",
+        "request": "launch",
+        "cwd": "${workspaceFolder}",
+        "console": "integratedTerminal",
+        "program": "${workspaceFolder}/tools/app.py",
+        "args": [
+          "build",
+          "--tests"
+        ]
+      },
+      {
+        "name": "Drishti Rupaka: pack",
+        "type": "debugpy",
+        "request": "launch",
+        "cwd": "${workspaceFolder}",
+        "console": "integratedTerminal",
+        "program": "${workspaceFolder}/tools/app.py",
+        "args": [
+          "pack"
+        ]
+      },
+      {
+        "name": "Drishti Rupaka: install",
+        "type": "debugpy",
+        "request": "launch",
+        "cwd": "${workspaceFolder}",
+        "console": "integratedTerminal",
+        "program": "${workspaceFolder}/tools/app.py",
+        "args": [
+          "install"
+        ]
+      },
+      {
+        "name": "Drishti Rupaka: test",
+        "type": "debugpy",
+        "request": "launch",
+        "cwd": "${workspaceFolder}",
+        "console": "integratedTerminal",
+        "program": "${workspaceFolder}/tools/app.py",
+        "args": [
+          "test"
+        ]
+      },
+      {
+        "name": "Drishti Rupaka: attach to server (port 5005)",
+        "type": "java",
+        "request": "attach",
+        "hostName": "localhost",
+        "port": 5005
+      }
+    ]
+  }
+}

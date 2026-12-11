@@ -3,6 +3,9 @@
 
 ## Unreleased (Drishti i10, wave W7)
 
+
+- **Version 0.9.0 (i10a)**, pre-1.0: the `version:` of `modules/rupaka/module.yaml` (and the distribution file). The module carries its README, Help, guide and tutorial (conformance C7: `modules/rupaka/docs/`).
+- Documents: `docs/DEPLOYMENT_GUIDE.md` (the module form; the standalone application is not runnable yet), `docs/QA_GUIDE.md`, `docs/IDE_GUIDE.md`, `docs/WINDOWS_DEPLOYMENT_0.9.0.md`; IDE launchers in `run-configs/` and `drishti-rupaka.code-workspace`.
 - Packing: `python3 tools/app.py build | pack | install` makes `rupaka-<version>.dmod` against the exact framework revision (as Banking does), with the kernel-internals
   allowance `modules/rupaka/java/kernel-internals.txt` kept true by `RupakaReachTest`.
 - The module declares its pages as format-2 routes (`modules/rupaka/console/plugin.yaml`): catalogue, workspace, runs, workspaces, designer, environments.
