@@ -13,7 +13,7 @@
 - Re-homed here: the access-profile test of a report visual (`BiReportApiTest`), and the two console tests that read only this folder's scripts
   (`console-plugin/rupaka/tests`).
 
-## Unreleased (Drishti i10, wave W6)
+### Wave W6: the move out of the framework
 
 - The BI product leaves the Drishti framework kernel unchanged in behaviour and becomes the module `rupaka` of this repository: reports, boards, statements,
   the designer, BI governance (endorsement, approvals, bundles, renames, expected values), BI AI, report themes, Python visuals, alerts on visuals and tiles,
