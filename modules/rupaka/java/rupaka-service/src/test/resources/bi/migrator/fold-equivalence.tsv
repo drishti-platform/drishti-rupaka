@@ -31,7 +31,7 @@ drishti-banking/modules/banking/bi/reports/desk-wall.report.yaml	equal			13	0	13
 drishti-banking/modules/banking/bi/reports/live-exposure.report.yaml	documented	D-PALETTE-DEFAULT:1		6	6	0	0	72	
 drishti-banking/modules/banking/bi/reports/live-trading-desk.report.yaml	documented	D-HOSTED:2,D-PALETTE-DEFAULT:1,D-PHONE-SPAN:1		13	11	2	0	132	
 drishti-banking/modules/banking/bi/reports/market-risk-var.report.yaml	documented	D-PALETTE-DEFAULT:1		16	15	0	1	180	
-drishti-banking/modules/banking/bi/reports/pnl-vs-exposure.report.yaml	findings	D-PALETTE-DEFAULT:1	F-EXEC-ROWS:4,F-EXEC-SLICER-ROWS:4	6	6	0	1	144	
+drishti-banking/modules/banking/bi/reports/pnl-vs-exposure.report.yaml	documented	D-PALETTE-DEFAULT:1		6	6	0	1	144	
 drishti-banking/modules/banking/bi/reports/python-desk-risk.report.yaml	documented	D-PALETTE-DEFAULT:1		4	0	4	0	0	
 drishti-banking/modules/banking/bi/reports/python-wall.report.yaml	equal			3	0	3	0	0	no model
 drishti-banking/modules/banking/bi/reports/trades-overview.report.yaml	documented	D-PALETTE-DEFAULT:1		10	10	0	4	240	

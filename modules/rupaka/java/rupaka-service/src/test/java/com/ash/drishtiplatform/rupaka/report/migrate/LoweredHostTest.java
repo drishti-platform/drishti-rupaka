@@ -1,0 +1,144 @@
+/*
+ * Project Drishti · Any data. Any domain. One grammar.
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY AND CONFIDENTIAL.
+ *
+ * This file is the confidential and proprietary property of Ashutosh Sinha.
+ * Unauthorised copying, use, modification, distribution or disclosure of this
+ * file, via any medium, is strictly prohibited except with the express prior
+ * written permission of the copyright holder.
+ *
+ * See the LICENSE file in the root of this repository for the full terms.
+ */
+package com.ash.drishtiplatform.rupaka.report.migrate;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.ash.drishtiplatform.framework.server.bi.Tables;
+import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
+import com.ash.drishtiplatform.rachana.analytic.Lowering;
+import com.ash.drishtiplatform.rachana.model.Panel;
+import com.ash.drishtiplatform.rachana.model.Sutra;
+import com.ash.drishtiplatform.rupaka.report.BiReportProperties;
+import com.ash.drishtiplatform.rupaka.report.LoweredHost;
+import com.ash.drishtiplatform.rupaka.report.LoweredHost.Selection;
+import com.ash.drishtiplatform.rupaka.report.LoweredHost.Slots;
+import java.io.IOException;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+
+/** The production host function for a lowered Sutra query: order by word, page-scoped controls, selection slots, top with a measure filter, default limit by kind. */
+@Tag("kernel")
+class LoweredHostTest {
+
+    private static final BiReportProperties PROPS = BiReportProperties.defaults();
+
+    private static String sutra(String level, String controls, String panels) {
+        return "rachana: " + level + "\nsutra: host\nversion: 1\nmodel: trades\ninteract: filter\n" + controls + "pages:\n" + panels;
+    }
+
+    private static final String TWO_PAGES = "  - id: one\n    panels:\n"
+            + "      - { id: bar, kind: chart, type: bar, wells: { axis: [trade.DESK], values: [MTM] } }\n"
+            + "      - { id: tab, kind: table, wells: { columns: [trade.DESK, Trades, MTM] } }\n"
+            + "      - { id: line, kind: chart, type: line, wells: { axis: [trade.TRADE_DATE], values: [MTM] } }\n"
+            + "      - { id: box, kind: chart, type: box, wells: { axis: [trade.DESK], values: [MTM] } }\n"
+            + "  - id: two\n    panels:\n"
+            + "      - { id: other, kind: chart, type: bar, wells: { axis: [trade.CURRENCY], values: [Notional] } }\n";
+
+    private static Dataset ds() throws IOException {
+        return Tables.sample("trades-basic").dataset();
+    }
+
+    private static Map<String, Object> lowered(Sutra s, String panel) {
+        return Lowering.queries(s).stream().filter(q -> panel.equals(q.get("panel"))).findFirst().orElseThrow();
+    }
+
+    private static Panel panel(Sutra s, String id) {
+        return Lowering.flatten(s.panels()).stream().filter(p -> p.id().equals(id)).findFirst().orElseThrow();
+    }
+
+    private static Map<String, Object> ask(Sutra s, String id, Slots slots) throws IOException {
+        return LoweredHost.query(lowered(s, id), ds(), panel(s, id), slots, PROPS);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<String> sort(Map<String, Object> mq) {
+        return ((List<Map<String, Object>>) mq.get("sort")).stream().map(m -> m.get("by") + (Boolean.TRUE.equals(m.get("desc")) ? " desc" : " asc")).toList();
+    }
+
+    @Test
+    void orderRankAsksTheFirstMeasureDescendingAndOrderNoneAsksNone() throws IOException {
+        Sutra s = SutraProbe.parse(sutra("1.7", "", TWO_PAGES));
+        assertThat(lowered(s, "bar")).containsEntry("order", "rank");
+        assertThat(sort(ask(s, "bar", Slots.NONE))).containsExactly("MTM desc");
+        assertThat(lowered(s, "tab")).containsEntry("order", "none");
+        assertThat(sort(ask(s, "tab", Slots.NONE))).isEmpty();
+        assertThat(sort(ask(s, "box", Slots.NONE))).isEmpty();
+        assertThat(sort(ask(s, "line", Slots.NONE))).as("a date axis is in date order whatever the word").containsExactly("trade.TRADE_DATE asc");
+    }
+
+    @Test
+    void aSutraBelow17KeepsTheFirstMeasureDescendingRule() throws IOException {
+        Sutra s = SutraProbe.parse(sutra("1.6", "", TWO_PAGES).replace("interact: filter\n", ""));
+        assertThat(lowered(s, "tab")).doesNotContainKey("order");
+        assertThat(sort(ask(s, "tab", Slots.NONE))).containsExactly("Trades desc");
+    }
+
+    @Test
+    void aTablesColumnsAreSplitByTheModelsKindAndTheDefaultLimitIsTheKinds() throws IOException {
+        Sutra s = SutraProbe.parse(sutra("1.7", "", TWO_PAGES));
+        Map<String, Object> mq = ask(s, "tab", Slots.NONE);
+        assertThat(((Map<?, ?>) mq.get("select")).get("fields")).isEqualTo(List.of("trade.DESK"));
+        assertThat(((Map<?, ?>) mq.get("select")).get("measures")).isEqualTo(List.of("Trades", "MTM"));
+        assertThat(mq.get("limit")).isEqualTo(PROPS.tableRows());
+        assertThat(ask(s, "bar", Slots.NONE).get("limit")).isEqualTo(PROPS.chartRows());
+        assertThat(ask(s, "box", Slots.NONE).get("limit")).isEqualTo(PROPS.distributionRows());
+    }
+
+    @Test
+    void aControlOfOnePageIsASlotOfThatPageOnlyAndAValueForAnotherPagesControlIsNotApplied() throws IOException {
+        String controls = "controls:\n  - { id: desk, kind: dropdown, label: Desk, field: trade.DESK, page: one }\n  - { id: ccy, kind: dropdown, label: Ccy, field: trade.CURRENCY, page: two }\n";
+        Sutra s = SutraProbe.parse(sutra("1.7", controls, TWO_PAGES));
+        Slots chosen = new Slots(Map.of("desk", List.of("RATES"), "ccy", List.of("USD")), Map.of(), List.of(), Map.of(), Map.of());
+        assertThat(ask(s, "bar", chosen).get("where")).isEqualTo(List.of(Map.of("field", "trade.DESK", "op", "in", "values", List.of("RATES"))));
+        assertThat(ask(s, "other", chosen).get("where")).isEqualTo(List.of(Map.of("field", "trade.CURRENCY", "op", "in", "values", List.of("USD"))));
+        assertThat(ask(s, "bar", Slots.NONE).get("where")).isEqualTo(List.of());
+    }
+
+    @Test
+    void aSelectionSlotInFilterModeIsAFilterAndAnUnfilledOneIsNone() throws IOException {
+        Sutra s = SutraProbe.parse(sutra("1.7", "", TWO_PAGES));
+        Slots mark = new Slots(Map.of(), Map.of("bar", new Selection("trade.DESK", List.of("FX", "RATES"))), List.of(), Map.of(), Map.of());
+        assertThat(ask(s, "tab", mark).get("where")).isEqualTo(List.of(Map.of("field", "trade.DESK", "op", "in", "values", List.of("FX", "RATES"))));
+        assertThat(ask(s, "tab", Slots.NONE).get("where")).isEqualTo(List.of());
+        assertThat(ask(s, "other", mark).get("where")).as("a mark of another page's panel is no slot of this one").isEqualTo(List.of());
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void aFilterOnAMeasureIsTheHavingAndATopFilterStaysInTheWhere() throws IOException {
+        String page = "  - id: one\n    filters: [{ field: MTM, op: gt, values: [0] }, { field: trade.DESK, op: top, n: 3, by: MTM, dir: desc }]\n    panels:\n"
+                + "      - { id: bar, kind: chart, type: bar, wells: { axis: [trade.DESK], values: [MTM] } }\n";
+        Sutra s = SutraProbe.parse(sutra("1.7", "", page));
+        Map<String, Object> mq = ask(s, "bar", Slots.NONE);
+        assertThat((List<Map<String, Object>>) mq.get("having")).singleElement().satisfies(h -> assertThat(h).containsEntry("measure", "MTM").containsEntry("op", "gt"));
+        assertThat((List<Map<String, Object>>) mq.get("where")).singleElement().satisfies(w -> assertThat(w).containsEntry("op", "top").containsEntry("field", "trade.DESK"));
+        assertThat(lowered(s, "bar").get("steps")).isInstanceOf(List.class);
+    }
+
+    @Test
+    void anUnfilledFieldParameterIsRefusedInWords() throws IOException {
+        Map<String, Object> q = Map.of("mq", Map.of("select", Map.of("fields", List.of("@param.p"), "measures", List.of("MTM")), "where", List.of(), "having", List.of(), "sort", List.of()),
+                "slots", List.of(Map.of("slot", "@param.p", "kind", "field-parameter", "control", "p")), "steps", List.of(), "classify", List.of());
+        Sutra s = SutraProbe.parse(sutra("1.7", "", TWO_PAGES));
+        assertThatThrownBy(() -> LoweredHost.query(q, ds(), panel(s, "bar"), Slots.NONE, PROPS)).hasMessageContaining("field parameter p is not filled");
+        Map<String, Object> mq = LoweredHost.query(q, ds(), panel(s, "bar"), new Slots(Map.of(), Map.of(), List.of(), Map.of(), Map.of("p", "trade.DESK")), PROPS);
+        assertThat(((Map<?, ?>) mq.get("select")).get("fields")).isEqualTo(List.of("trade.DESK"));
+    }
+}

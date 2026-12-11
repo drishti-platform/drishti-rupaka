@@ -27,15 +27,15 @@ import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
 import com.ash.drishtiplatform.framework.server.bi.mq.LoadedDataset;
 import com.ash.drishtiplatform.framework.server.bi.mq.ModelView;
 import com.ash.drishtiplatform.framework.server.bi.mq.MqHarness;
-import com.ash.drishtiplatform.framework.server.bi.mq.MqParser;
 import com.ash.drishtiplatform.framework.server.bi.mq.QueryCaller;
 import com.ash.drishtiplatform.framework.server.bi.mq.QueryResult;
 import com.ash.drishtiplatform.framework.server.bi.mq.SampleLake;
+import com.ash.drishtiplatform.rachana.model.Panel;
 import com.ash.drishtiplatform.rupaka.report.BiReportProperties;
+import com.ash.drishtiplatform.rupaka.report.LoweredHost;
 import com.ash.drishtiplatform.rupaka.report.Report;
 import com.ash.drishtiplatform.rupaka.report.ReportState;
 import com.ash.drishtiplatform.rupaka.report.VisualQueries;
-import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import java.math.BigDecimal;
@@ -55,7 +55,7 @@ import java.util.function.BiConsumer;
 /**
  * The second half of the side-by-side proof: both queries of each data panel are run on the engine, as each of seven readers, over the in-memory sample
  * lake the module's parity test uses ({@link SampleLake}, DuckDB, row rules and masks per reader), and the resulting tables are compared. The old query
- * is what {@link VisualQueries} builds; the new one is the lowered query ({@code Lowering.queries}) as the host would ask it ({@link FoldCompare#hostQuery}),
+ * is what {@link VisualQueries} builds; the new one is the lowered query ({@code Lowering.queries}) as the production host asks it ({@link LoweredHost#query}),
  * answered by {@link MqService} exactly as a model query is. A slicer choice on a page is run too: the old path with the choice in its state, the new one
  * with the control's slot filled ({@code in} on the control's field). The values are compared as the parity test compares them; the rows as a set, and as a
  * list when both sides wrote an order.
@@ -91,8 +91,8 @@ final class FoldExecute {
      * @param queries the lowered queries of the migrated Sutra by panel id
      * @param panelOf the new panel id of an old visual
      */
-    static Done run(Report report, Dataset ds, FoldDatasets.Texts texts, Map<String, Map<String, Object>> queries, java.util.function.BiFunction<String, String, String> panelOf, BiConsumer<String, String[]> diff,
-            Path scratch) throws Exception {
+    static Done run(Report report, Dataset ds, FoldDatasets.Texts texts, Map<String, Map<String, Object>> queries, java.util.function.BiFunction<String, String, String> panelOf, java.util.function.Function<String, Panel> panelById,
+            java.util.function.BiFunction<String, String, String> controlOf, BiConsumer<String, String[]> diff, Path scratch) throws Exception {
         ModelView view;
         try {
             view = MqHarness.model(texts.model(), k -> Optional.empty(), texts.tables().toArray(String[]::new));
@@ -122,11 +122,12 @@ final class FoldExecute {
                     }
                     for (Map.Entry<String, MqHarness.Reader> person : PERSONS) {
                         FoldExecute x = new FoldExecute(diff, report, p);
-                        x.panel(service, loaded, h, mq, view, flat, key, v, q, person, null, null, "");
+                        x.panel(service, loaded, h, mq, view, flat, key, v, q, panelById.apply(id), person, null, null, "", null);
                         asked += x.runs;
                         if (choice != null) {
                             FoldExecute y = new FoldExecute(diff, report, p);
-                            y.panel(service, loaded, h, mq, view, flat, key, v, q, person, choice.substring(0, choice.indexOf('\u0001')), choice.substring(choice.indexOf('\u0001') + 1), " | slicer");
+                            String sid = choice.substring(0, choice.indexOf('\u0001'));
+                            y.panel(service, loaded, h, mq, view, flat, key, v, q, panelById.apply(id), person, sid, choice.substring(choice.indexOf('\u0001') + 1), " | slicer", controlOf.apply(p.id(), sid));
                             asked += y.runs;
                         }
                     }
@@ -169,7 +170,7 @@ final class FoldExecute {
 
     @SuppressWarnings("unchecked")
     private void panel(QueryService service, LoadedDataset loaded, MqHarness h, MqService mq, ModelView view, Dataset ds, String key, Report.Visual v, Map<String, Object> q,
-            Map.Entry<String, MqHarness.Reader> person, String slicerId, String slicerValue, String how) {
+            Panel panelModel, Map.Entry<String, MqHarness.Reader> person, String slicerId, String slicerValue, String how, String control) {
         String at = "pages[" + page.id() + "].visuals[" + v.id() + "] as " + person.getKey() + how + (slicerValue == null ? "" : " = " + slicerValue);
         QueryCaller who = h.caller(ds, person.getValue());
         BiReportProperties props = BiReportProperties.defaults();
@@ -185,23 +186,9 @@ final class FoldExecute {
             }).query();
             return MqService.rows(service.query(loaded, built, who, false));
         });
-        Map<String, Object> mqMap = FoldCompare.hostQuery(q, ds);
-        if (slicerId != null) {
-            Report.Visual sv = page.visual(slicerId);
-            String field = sv.well("field").get(0);
-            List<Object> where = new ArrayList<>((List<Object>) mqMap.get("where"));
-            Map<String, Object> w = new LinkedHashMap<>();
-            w.put("field", field);
-            w.put("op", "in");
-            w.put("values", List.of(slicerValue));
-            where.add(w);
-            mqMap.put("where", where);
-        }
-        Result n = ask(() -> {
-            JsonNode node = JSON.valueToTree(mqMap);
-            Map<String, Object> body = mq.ask(h.bind(view, person.getValue(), key), MqParser.parse(node), false).body();
-            return (List<List<Object>>) body.get("rows");
-        });
+        LoweredHost.Slots slots = control == null ? LoweredHost.Slots.NONE : new LoweredHost.Slots(Map.of(control, List.of(slicerValue)), Map.of(), List.of(), Map.of(), Map.of());
+        Map<String, Object> mqMap = LoweredHost.query(q, ds, panelModel, slots, props);        // for the order word below; the run asks the host function itself
+        Result n = ask(() -> LoweredHost.ask(mq, h.bind(view, person.getValue(), key), ds, q, panelModel, slots, props).rows());
         runs += 2;
         compare(at, o, n, !((List<?>) mqMap.get("sort")).isEmpty() && explicitOrder(v, mqMap));
     }
