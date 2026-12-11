@@ -213,6 +213,12 @@ class ReportMigratorTest {
         List<Map<String, Object>> py = (List<Map<String, Object>>) ((List<Map<String, Object>>) s.get("pages")).get(1).get("panels");
         assertThat(py).extracting(p -> p.get("kind")).containsExactly("rupaka.python", "rupaka.entity-view", "rupaka.perspective-grid", "rupaka.live-chart", "rupaka.vega-lite");
         assertThat(((Map<String, Object>) py.get(4).get("format")).get("spec")).isEqualTo(Map.of("mark", "bar"));
+        // G4-3 (Rachana 1.7): a host kind that selected in the old path gives by its field wells; an entity view (and a static kind) only takes: no mapping
+        assertThat(py.get(0)).containsEntry("interact", Map.of("by", List.of("sales.region")));
+        assertThat(py.get(1)).doesNotContainKey("interact");
+        assertThat(py.get(2)).containsEntry("interact", Map.of("by", List.of("sales.region", "sales.amount")));
+        assertThat(py.get(3)).doesNotContainKey("interact");                                                    // a live chart has measures only: no field to give by
+        assertThat(py.get(4)).containsEntry("interact", Map.of("by", List.of("sales.region")));
     }
 
     @Test
@@ -337,6 +343,8 @@ class ReportMigratorTest {
         Migration m = clean(report("bookmarks:\n  - { name: B, page: sales-page, slicers: { region: [EMEA] } }\n", pages));
         List<Map<String, Object>> controls = (List<Map<String, Object>>) read(m.yaml()).get("controls");
         assertThat(controls).extracting(c -> c.get("id")).containsExactly("sales_page_region", "year");
+        assertThat(controls.get(0)).containsEntry("scope", "page").containsEntry("page", "sales-page");       // G4-2 (Rachana 1.7): a page-scoped control says its page
+        assertThat(controls.get(1)).containsEntry("scope", "report").doesNotContainKey("page");
         assertThat(((List<Map<String, Object>>) read(m.yaml()).get("bookmarks")).get(0).get("controls")).isEqualTo(Map.of("sales_page_region", List.of("EMEA")));
     }
 

@@ -640,12 +640,13 @@ final class FoldCompare {
             fields = f;
             measures = m;
         }
-        newSide(mq, built, v, at, fields, measures);
+        newSide(mq, built, v, at, fields, measures, (String) q.get("order"), hostLimit(p, mq));
         slots(op, v, p, q, at);
     }
 
     @SuppressWarnings("unchecked")
-    private void newSide(Map<String, Object> mq, VisualQueries.Built built, Report.Visual v, String at, List<String> fields, List<String> measures) {
+    private void newSide(Map<String, Object> mq, VisualQueries.Built built, Report.Visual v, String at, List<String> fields, List<String> measures, String order,
+            int defaultLimit) {
         // dates: literal in the new plan's time window, else the host's time rules
         Map<String, Object> time = mq.get("time") instanceof Map<?, ?> t ? (Map<String, Object>) t : Map.of();
         if (built == null) {
@@ -694,7 +695,7 @@ final class FoldCompare {
         }
         if (newSort.isEmpty() && v.sort() == null) {
             if (!fields.isEmpty()) {                                              // a query with no field answers one row: no order to give
-                newSort.addAll(hostOrder(fields, measures));
+                newSort.addAll(hostOrder(ds, fields, measures, order));
             }
             if (!oldSort.equals(newSort)) {
                 diff("F-QUERY-ORDER", at, "no sort is written: the host's rule of SPEC 2.14.7 gives " + newSort + ", the old path gave " + oldSort + " (" + v.type() + ")");
@@ -702,10 +703,12 @@ final class FoldCompare {
         } else {
             same("F-QUERY-ORDER", at, "the query's explicit order", oldSort, newSort);
         }
-        // limit: explicit on both sides; a default is the host's (SPEC 2.14.7) and is not compared
+        // limit: explicit on both sides, else the host's default by kind (G4-1: 500 / 1,000 / 20,000 and the rest, from the same properties by the same groups as the old path)
         Object nl = mq.get("limit");
         if (v.limit() != null || nl != null) {
             same("F-QUERY-LIMIT", at, "the query's limit", v.limit() == null ? "" : norm(v.limit()), nl == null ? "" : norm(nl));
+        } else {
+            same("F-QUERY-LIMIT-DEFAULT", at, "the query's default limit", old.limit(), defaultLimit);
         }
         String oldFrom = old.from() == null ? "" : old.from().toString();
         String oldTo = old.to() == null ? "" : old.to().toString();
@@ -729,16 +732,54 @@ final class FoldCompare {
         return on.containsAll(extra);
     }
 
-    /** SPEC 2.14.7: a date axis in date order, else the first measure descending. */
-    private List<String> hostOrder(List<String> fields, List<String> measures) {
-        return hostOrder(ds, fields, measures);
-    }
-
-    static List<String> hostOrder(Dataset ds, List<String> fields, List<String> measures) {
+    /**
+     * SPEC 2.14.7 at level 1.7: a date axis in date order, else, when the query's {@code order} word is {@code rank}, the first measure descending, else none. A query with no
+     * {@code order} word (a Sutra below 1.7) keeps the 1.6 rule: the first measure descending. The host never reads the panel's kind for this, only the word.
+     */
+    static List<String> hostOrder(Dataset ds, List<String> fields, List<String> measures, String order) {
         if (!fields.isEmpty() && isDate(ds, fields.get(0))) {
             return List.of(fields.get(0) + " asc");
         }
+        if ("none".equals(order)) {
+            return List.of();
+        }
         return measures.isEmpty() ? List.of() : List.of(measures.get(0) + " desc");
+    }
+
+    /**
+     * The rows a query asks for when it writes no {@code limit}, by the kind of its panel (the same properties, by the same groups, as {@code VisualQueries.limit}): a table, grid or
+     * pivot the table rows; a histogram or box the distribution rows; a host kind the rows of its catalogue group; every other panel the chart rows.
+     */
+    private static int hostLimit(Panel p, Map<String, Object> mq) {
+        if (mq.get("limit") instanceof Number n) {
+            return n.intValue();
+        }
+        BiReportProperties props = BiReportProperties.defaults();
+        String kind = p.kind().id();
+        String type = String.valueOf(p.options().get("type"));
+        if ("host".equals(kind)) {
+            VisualCatalogue.Type spec = VisualCatalogue.type(hostType(p));
+            String group = spec == null ? "chart" : spec.group();
+            return switch (group) {
+                case "table" -> props.tableRows();
+                case "perspective" -> props.perspectiveRows();
+                case "python" -> props.pythonRows();
+                default -> props.chartRows();
+            };
+        }
+        if (Set.of("table", "grid", "pivot").contains(kind)) {
+            return props.tableRows();
+        }
+        if (VisualCatalogue.DISTRIBUTIONS.contains(kind) || "chart".equals(kind) && VisualCatalogue.DISTRIBUTIONS.contains(type)) {
+            return props.distributionRows();
+        }
+        return props.chartRows();
+    }
+
+    private static String hostType(Panel p) {
+        Object hk = p.options().get(com.ash.drishtiplatform.rachana.model.Effects.HOST_KIND);
+        String id = hk instanceof com.ash.drishtiplatform.rachana.model.HostKind k ? k.kind() : "";
+        return id.startsWith("rupaka.") ? id.substring("rupaka.".length()) : id;
     }
 
     /**
@@ -779,7 +820,7 @@ final class FoldCompare {
         mq.put("having", having);
         if (((List<?>) mq.get("sort")).isEmpty() && !fields.isEmpty()) {
             List<Object> sort = new ArrayList<>();
-            for (String o : hostOrder(ds, fields, measures)) {
+            for (String o : hostOrder(ds, fields, measures, (String) q.get("order"))) {
                 Map<String, Object> one = new LinkedHashMap<>();
                 one.put("by", o.substring(0, o.lastIndexOf(' ')));
                 one.put("desc", o.endsWith(" desc"));
@@ -788,6 +829,15 @@ final class FoldCompare {
             mq.put("sort", sort);
         }
         return mq;
+    }
+
+    /**
+     * Whether a mark of a host kind's visual can carry a field's value (a selection is by a field): one of its wells that takes fields holds an entry. A host kind of measures only (a rolling
+     * line) has none, so it gave nothing in the old path and writes no {@code by} in the new (G4-3); a profile kind is linked as a whole, as before.
+     */
+    private static boolean carriesField(Report.Visual s, VisualCatalogue.Type t) {
+        return s.wells().entrySet().stream().anyMatch(e -> !e.getValue().isEmpty() && t.wells().get(e.getKey()) != null
+                && t.wells().get(e.getKey()).kind() != VisualCatalogue.Kind.MEASURE);
     }
 
     private static boolean isDate(Dataset ds, String field) {
@@ -860,7 +910,8 @@ final class FoldCompare {
         if (v.interacts()) {
             for (Report.Visual s : op.visuals()) {
                 VisualCatalogue.Type t = VisualCatalogue.type(s.type());
-                if (s == v || "slicer".equals(s.type()) || !s.interacts() || t == null || Set.of("static", "entity", "board").contains(t.group()) || s.wells().isEmpty()) {
+                if (s == v || "slicer".equals(s.type()) || !s.interacts() || t == null || Set.of("static", "entity", "board").contains(t.group()) || s.wells().isEmpty()
+                        || ReportMigrator.HOST_TYPES.contains(s.type()) && !carriesField(s, t)) {
                     continue;
                 }
                 String how = op.interaction(s.id(), v.id());

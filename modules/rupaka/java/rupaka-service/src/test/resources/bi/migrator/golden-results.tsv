@@ -10,12 +10,12 @@ drishti/docs/tutorials/data/trades-report.report.yaml	clean
 drishti/kernel/drishti-server/src/test/resources/bi/samples/reports/cashflow-ladder.report.yaml	notes	MIG-002,MIG-003,MIG-005	
 drishti/kernel/drishti-server/src/test/resources/bi/samples/reports/counterparty-risk.report.yaml	notes	MIG-003,MIG-005	
 drishti/kernel/drishti-server/src/test/resources/bi/samples/reports/live-exposure.report.yaml	notes	MIG-003	
-drishti/kernel/drishti-server/src/test/resources/bi/samples/reports/live-trading-desk.report.yaml	notes	MIG-003	
+drishti/kernel/drishti-server/src/test/resources/bi/samples/reports/live-trading-desk.report.yaml	notes	MIG-003,MIG-007	
 drishti/kernel/drishti-server/src/test/resources/bi/samples/reports/python-desk-risk.report.yaml	notes	MIG-003	
 drishti/kernel/drishti-server/src/test/resources/bi/samples/reports/region-economics.report.yaml	notes	MIG-003,MIG-005	
 drishti/kernel/drishti-server/src/test/resources/bi/samples/reports/trades-overview.report.yaml	notes	MIG-002,MIG-003,MIG-005	
 drishti/kernel/drishti-server/src/test/resources/bi/samples/reports/world-economics.report.yaml	notes	MIG-003,MIG-005	
-drishti/tools/lanefixture/live-bond-desk.report.yaml	notes	MIG-003	
+drishti/tools/lanefixture/live-bond-desk.report.yaml	notes	MIG-003,MIG-007	
 drishti/tools/lanefixture/live-fx-pairs.report.yaml	notes	MIG-003	
 drishti/tools/lanefixture/market-wall.report.yaml	clean		
 drishti/tools/lanefixture/test-trades-overview.report.yaml	notes	MIG-002,MIG-003,MIG-005	
@@ -28,12 +28,12 @@ drishti-banking/modules/banking/bi/reports/cashflow-ladder.report.yaml	notes	MIG
 drishti-banking/modules/banking/bi/reports/counterparty-risk.report.yaml	notes	MIG-003,MIG-005	
 drishti-banking/modules/banking/bi/reports/desk-wall.report.yaml	clean		
 drishti-banking/modules/banking/bi/reports/live-exposure.report.yaml	notes	MIG-003	
-drishti-banking/modules/banking/bi/reports/live-trading-desk.report.yaml	notes	MIG-003	
+drishti-banking/modules/banking/bi/reports/live-trading-desk.report.yaml	notes	MIG-003,MIG-007	
 drishti-banking/modules/banking/bi/reports/market-risk-var.report.yaml	notes	MIG-002,MIG-003,MIG-005	
 drishti-banking/modules/banking/bi/reports/pnl-vs-exposure.report.yaml	notes	MIG-003,MIG-005	
 drishti-banking/modules/banking/bi/reports/python-desk-risk.report.yaml	notes	MIG-003	
 drishti-banking/modules/banking/bi/reports/python-wall.report.yaml	clean		
 drishti-banking/modules/banking/bi/reports/trades-overview.report.yaml	notes	MIG-002,MIG-003,MIG-005	
-drishti-banking/modules/banking/java/banking-service/src/test/resources/bi/samples/reports/live-trading-desk.report.yaml	notes	MIG-003	
+drishti-banking/modules/banking/java/banking-service/src/test/resources/bi/samples/reports/live-trading-desk.report.yaml	notes	MIG-003,MIG-007	
 boards-2.3-reports/desk-wall.report.yaml	clean		
 boards-2.3-reports/python-wall.report.yaml	clean		

@@ -58,7 +58,10 @@ class FoldCompareControlsTest {
         assertThat(codes(replace("            - trade.DESK\n          values:\n            - MTM", "            - trade.BOOK\n          values:\n            - MTM"))).contains("F-QUERY-FIELDS");
         assertThat(codes(replace("\"n\": 12", "\"n\": 11"))).contains("F-QUERY-TOP");
         assertThat(codes(replace("id: overview-rows", "id: overview-rowz"))).contains("F-PANELS");
-        assertThat(codes(replace("    label: Currency\n    field: trade.CURRENCY\n    style: list\n    scope: page", "    label: Currency\n    field: trade.CURRENCY\n    style: list\n    scope: report"))).contains("F-CONTROL");
+        assertThat(codes(y -> {                                                     // a control of the report: no page (the page key is for a page-scoped control)
+            assertThat(y).as("the migrated text holds the control's scope and page").containsPattern("scope: page\\n\\s+page: [a-z0-9-]+\\n");
+            return y.replaceAll("scope: page\\n\\s+page: [a-z0-9-]+\\n", "scope: report\n");
+        })).contains("F-CONTROL");
         assertThat(codes(replace("        horizontal: true\n", ""))).contains("F-KIND");
         assertThat(codes(replace("        hierarchy: Desk and book\n", "        hierarchy: Desk and book\n        limit: 7\n"))).contains("F-QUERY-LIMIT");
         assertThat(codes(replace("        hierarchy: Desk and book\n", "        hierarchy: Desk and book\n        filters:\n          - field: trade.DESK\n            op: eq\n            values:\n              - DESK-FX\n"))).contains("F-QUERY-FILTERS");
