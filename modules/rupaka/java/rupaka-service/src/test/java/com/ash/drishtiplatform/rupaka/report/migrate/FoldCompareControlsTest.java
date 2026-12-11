@@ -1,0 +1,66 @@
+/*
+ * Project Drishti · Any data. Any domain. One grammar.
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY AND CONFIDENTIAL.
+ *
+ * This file is the confidential and proprietary property of Ashutosh Sinha.
+ * Unauthorised copying, use, modification, distribution or disclosure of this
+ * file, via any medium, is strictly prohibited except with the express prior
+ * written permission of the copyright holder.
+ *
+ * See the LICENSE file in the root of this repository for the full terms.
+ */
+package com.ash.drishtiplatform.rupaka.report.migrate;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.function.UnaryOperator;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+
+/**
+ * The proof's own controls: the side-by-side comparison must see a migrated Sutra that was changed by hand. Each case changes one thing in the migrated
+ * text of the module's Trades overview sample and expects the finding of that kind, so a comparison that says "equal" means something.
+ */
+@Tag("kernel")
+class FoldCompareControlsTest {
+
+    private static final Path SAMPLES = Path.of("src/test/resources/bi/samples");
+    private static final Path REPORT = SAMPLES.resolve("reports/trades-overview.report.yaml");
+
+    private static List<String> codes(UnaryOperator<String> mutate) throws Exception {
+        FoldDatasets catalogue = new FoldDatasets(List.of(SAMPLES.toAbsolutePath()));
+        return FoldCompare.compare(Files.readString(REPORT, StandardCharsets.UTF_8), REPORT.toAbsolutePath(), catalogue, mutate, false).diffs().stream().map(FoldCompare.Diff::code).distinct().toList();
+    }
+
+    private static UnaryOperator<String> replace(String from, String to) {
+        return y -> {
+            assertThat(y).as("the migrated text holds the part the control changes").contains(from);
+            return y.replace(from, to);
+        };
+    }
+
+    @Test
+    void theUnchangedMigrationHasNoFindingOfTheKindsTheControlsChange() throws Exception {
+        assertThat(codes(UnaryOperator.identity())).doesNotContain("F-QUERY-MEASURES", "F-QUERY-FIELDS", "F-QUERY-TOP", "F-PANELS", "F-CONTROL", "F-KIND", "F-QUERY-LIMIT", "F-QUERY-FILTERS");
+    }
+
+    @Test
+    void aChangedMeasureAFieldATopNAPanelIdAControlScopeAKindAndALimitAreEachSeen() throws Exception {
+        assertThat(codes(replace("          values:\n            - Trades\n", "          values:\n            - Notional\n"))).contains("F-QUERY-MEASURES");
+        assertThat(codes(replace("            - trade.DESK\n          values:\n            - MTM", "            - trade.BOOK\n          values:\n            - MTM"))).contains("F-QUERY-FIELDS");
+        assertThat(codes(replace("\"n\": 12", "\"n\": 11"))).contains("F-QUERY-TOP");
+        assertThat(codes(replace("id: overview-rows", "id: overview-rowz"))).contains("F-PANELS");
+        assertThat(codes(replace("    label: Currency\n    field: trade.CURRENCY\n    style: list\n    scope: page", "    label: Currency\n    field: trade.CURRENCY\n    style: list\n    scope: report"))).contains("F-CONTROL");
+        assertThat(codes(replace("        horizontal: true\n", ""))).contains("F-KIND");
+        assertThat(codes(replace("        hierarchy: Desk and book\n", "        hierarchy: Desk and book\n        limit: 7\n"))).contains("F-QUERY-LIMIT");
+        assertThat(codes(replace("        hierarchy: Desk and book\n", "        hierarchy: Desk and book\n        filters:\n          - field: trade.DESK\n            op: eq\n            values:\n              - DESK-FX\n"))).contains("F-QUERY-FILTERS");
+    }
+}

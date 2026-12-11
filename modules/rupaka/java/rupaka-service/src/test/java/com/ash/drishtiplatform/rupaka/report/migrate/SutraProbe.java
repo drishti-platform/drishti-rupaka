@@ -57,6 +57,11 @@ final class SutraProbe {
         return Rachana.at(ReportMigrator.LEVEL, RachanaOptions.DEFAULTS, Profile.core(), AnalyticProfile.profile(), host.build());
     }
 
+    /** The compiled Sutra of {@code yaml} (throws {@link SutraException} when it does not compile); the side-by-side proof reads panels, controls and the lowered queries from it. */
+    static com.ash.drishtiplatform.rachana.model.Sutra parse(String yaml) {
+        return RACHANA.parser().parse(yaml, "migrated.sutra.yaml", "migrator");
+    }
+
     /** The errors of compiling {@code yaml} (warnings are not counted), as {@code CODE message (line:column)}. */
     static List<String> problems(String yaml) {
         List<SutraProblem> ps = new ArrayList<>();
