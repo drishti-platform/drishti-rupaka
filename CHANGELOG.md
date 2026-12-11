@@ -1,6 +1,10 @@
 <!-- Copyright (c) 2026 Ashutosh Sinha. Proprietary. All rights reserved. -->
 # Changelog
 
+## Unreleased (i10b)
+
+- **The report migrator follows the owner's eleven decisions of 2026-12-11.** Panel order is the report file's order; a phone span is the full width (12 columns, note `MIG-003`); a place off the 12-column grid snaps to the nearest cell (note `MIG-003`); the palette `default` is not written (the host's series tokens), `colour-blind` is the Okabe-Ito colour list, any other name is a named theme; a range slicer's note says what a range control does not carry (`MIG-006`); a host kind's typed option that is missing is refused in words (`MIG-106`). The golden covers 39 report files (12 clean, 27 with notes, none refused): the framework's `pnl-vs-exposure` sample is retired (it reads a v1 dataset; the Banking copy migrates), and the board fixtures now come from this module. Nothing in the framework build uses a migrated Sutra: run `MigrateReportCli --out DIR FILE...` when you want one.
+
 ## 0.9.0 (2026-12-11): the first release, on Drishti framework `v2.9.11.i_10a`
 
 - **The report migrator (W8a, the fold, step 1)**: `com.ash.drishtiplatform.rupaka.report.migrate.ReportMigrator` turns a report file into a Sutra of language level 1.6 that uses the `analytic` profile (C3 rules M1 to M9; pure, byte-stable; notes `MIG-001` to `MIG-008` never refuse; refusals `MIG-101` to `MIG-105` give no Sutra). Command: `MigrateReportCli [--out DIR] [--check] FILE...`. The visual types the profile does not interpret are the host kinds `rupaka.tile`, `rupaka.python`, `rupaka.vega-lite`, `rupaka.entity-view`, `rupaka.decomposition`, `rupaka.perspective-grid`, `rupaka.perspective-pivot`, `rupaka.perspective-chart`, `rupaka.live-chart` and `rupaka.image` (`META-INF/drishti/host-kinds.yaml`). Tests: `ReportMigratorTest` (a case per rule and refusal) and `ReportMigratorGoldenTest` (every report file of the Drishti and Banking repositories compiles with no problem; table `bi/migrator/golden-results.tsv`). The old grammar stays until the painter proof.

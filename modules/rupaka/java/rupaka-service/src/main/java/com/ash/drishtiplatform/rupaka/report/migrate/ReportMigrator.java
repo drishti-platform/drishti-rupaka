@@ -21,7 +21,6 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -42,13 +41,19 @@ import java.util.regex.Pattern;
  *       qualified by its page ({@code <page>-<visual>}) because a Sutra's panel ids are unique across its pages.</li>
  *   <li>M2 keys: every key of the report is renamed or moved as C3 section 2 lists; a key the report grammar does not know is dropped with the
  *       note {@code MIG-001}.</li>
- *   <li>M3 order: panels are written in the picture's reading order (top to bottom, left to right), which makes the keyboard order explicit.</li>
+ *   <li>M3 order (owner decision 5): panels are written in the report file's order, which is the keyboard order the report already had.</li>
  *   <li>M4 formats: {@code format:} is copied as written; its schema check belongs to the compiler.</li>
  *   <li>M5 slicers become controls ({@code <page>_<id>} when page-scoped), a bookmark's {@code slicers} become {@code controls}.</li>
+ *   <li>Owner decisions 3 and 4: a phone span is the full width (12 columns) on the phone, and a place that does not fit the 12-column grid snaps to
+ *       the nearest grid cell, each with the note {@code MIG-003}. Decision 6: a palette name is the nearest series tokens (the host's own for
+ *       {@code default}, the Okabe-Ito colours for {@code colour-blind}), else a named theme. Decision 7: a range slicer is a range control, with a
+ *       note of what differs. Decision 8: the options of the host kinds that are typed ({@code rupaka.tile}, {@code rupaka.image}) are checked,
+ *       {@code MIG-106} in words.</li>
  *   <li>M6 statements, boards, Python, Vega-Lite, entity views, tiles, Perspective and live charts are host kinds ({@code rupaka.<type>}), carried
  *       with no change of meaning.</li>
  *   <li>M7 refusals: {@code MIG-101} a visual type the profile does not carry, {@code MIG-102} a {@code dataset:} that is not a table,
- *       {@code MIG-103} a reserved type; {@code MIG-104} a report that does not read; {@code MIG-105} a well the target kind cannot take. A
+ *       {@code MIG-103} a reserved type; {@code MIG-104} a report that does not read; {@code MIG-105} a well the target kind cannot take, {@code MIG-106} a typed
+ *       option of a host kind that is missing or of the wrong type. A
  *       refused report gives no Sutra; nothing is dropped silently.</li>
  *   <li>M8 idempotence: migrating twice, or migrating a Sutra, gives the same bytes. (The lowered-plan equality is the side-by-side proof's.)</li>
  *   <li>M9 workspace items are migrated by an admin command that calls this class per draft and version; not part of this class.</li>
@@ -70,6 +75,8 @@ public final class ReportMigrator {
     private static final Set<String> PAGE = Set.of("id", "title", "filters", "drillthrough", "visuals", "layout", "tooltip", "interactions");
     private static final Set<String> VISUAL = Set.of("id", "type", "title", "at", "wells", "filters", "sort", "limit", "hierarchy", "drillthrough", "format", "text",
             "src", "alt", "interacts", "action", "dataset", "tooltip", "from", "alert");
+    /** The series colours of the report palette {@code colour-blind} (Okabe-Ito), as the console draws them. */
+    private static final List<String> OKABE_ITO = List.of("#0072b2", "#e69f00", "#009e73", "#cc79a7", "#56b4e9", "#d55e00", "#f0e442", "#666666");
     private static final Set<String> RESERVED = Set.of("shape");
     /** The report visual types that stay host kinds of the module (C3 section 2.4, class H). */
     static final Set<String> HOST_TYPES = Set.of("tile", "python", "vega-lite", "entity-view", "decomposition", "perspective-grid", "perspective-pivot",
@@ -153,7 +160,7 @@ public final class ReportMigrator {
         if (!refusals.isEmpty()) {
             return result(null, null, Map.of());
         }
-        ReportParser.Result parsed = ReportParser.parse(text);
+        ReportParser.Result parsed = ReportParser.parse(snapPlaces(pages) ? writeBack(root) : text);
         for (ReportParser.Problem p : parsed.problems()) {
             if (!p.error()) {
                 continue;
@@ -224,6 +231,54 @@ public final class ReportMigrator {
         }
         String yaml = header(text) + MigrationYaml.write(ordered);
         return new Migration(sutra, yaml, item, List.copyOf(notes), List.of());
+    }
+
+    /** The report as YAML again, when a place was snapped (the report parser checks what the migrator will write). */
+    private static String writeBack(Map<String, Object> root) {
+        try {
+            return YAML.writeValueAsString(root);
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /**
+     * Owner decision 4: a place that does not fit the 12-column grid (x 0 to 11, w 1 to 12, x + w at most 12, y 0 or more, h 1 to 40) snaps to the nearest
+     * grid cell, with the note {@code MIG-003}. A visual with no {@code w} and {@code h} has no place to snap and is the report parser's to refuse.
+     */
+    private boolean snapPlaces(List<Object> pages) {
+        boolean any = false;
+        int pi = 0;
+        for (Object p : pages) {
+            int vi = 0;
+            for (Object v : list(map(p).get("visuals"))) {
+                String at = "pages[" + pi + "].visuals[" + vi++ + "].at";
+                Map<String, Object> g = map(v).get("at") instanceof Map<?, ?> m ? cast(m) : null;
+                if (g == null || !g.containsKey("w") || !g.containsKey("h") || !(g.get("w") instanceof Number) || !(g.get("h") instanceof Number)) {
+                    continue;
+                }
+                double dx = g.get("x") instanceof Number n ? n.doubleValue() : 0, dy = g.get("y") instanceof Number n ? n.doubleValue() : 0;
+                double dw = ((Number) g.get("w")).doubleValue(), dh = ((Number) g.get("h")).doubleValue();
+                int sw = (int) Math.max(1, Math.min(12, Math.round(dw)));
+                int sx = (int) Math.max(0, Math.min(11, Math.round(dx)));
+                if (sx + sw > 12) {
+                    sx = 12 - sw;
+                }
+                int sy = (int) Math.max(0, Math.min(1000, Math.round(dy)));
+                int sh = (int) Math.max(1, Math.min(40, Math.round(dh)));
+                if (sx != dx || sy != dy || sw != dw || sh != dh) {
+                    note("MIG-003", at, "the place {x: " + g.get("x") + ", y: " + g.get("y") + ", w: " + g.get("w") + ", h: " + g.get("h") + "} does not fit the 12-column grid and snaps to the nearest"
+                            + " grid cell {x: " + sx + ", y: " + sy + ", w: " + sw + ", h: " + sh + "}");
+                    g.put("x", sx);
+                    g.put("y", sy);
+                    g.put("w", sw);
+                    g.put("h", sh);
+                    any = true;
+                }
+            }
+            pi++;
+        }
+        return any;
     }
 
     private Migration result(String name, String yaml, Map<String, Object> item) {
@@ -427,14 +482,27 @@ public final class ReportMigrator {
         Map<String, Object> in = v instanceof Map<?, ?> m ? cast(m) : null;
         String use = in == null ? "" : str(in.get("use"));
         String palette = in == null ? str(v) : str(in.get("palette"));
-        if (in == null && !palette.isBlank()) {
-            use = palette;                                           // a bare name: a built-in palette or a theme item, both are named themes now
+        if (in == null && !palette.isBlank() && !com.ash.drishtiplatform.rupaka.report.Report.PALETTES.contains(palette)) {
+            use = palette;                                           // a bare name that is no palette names a theme item
             palette = "";
         }
         Map<String, Object> theme = new LinkedHashMap<>();
-        if (use.isBlank() && !palette.isBlank()) {
-            use = palette;
-            note("MIG-003", "theme.palette", "the palette '" + palette + "' is written as theme use: " + palette + " (a Sutra's palette is a list of colours; the host's built-in themes carry these names)");
+        if (use.isBlank() && !palette.isBlank()) {                         // owner decision 6: the nearest series tokens, else a named theme
+            switch (palette) {
+                case "default" -> {
+                    palette = "";
+                    note("MIG-003", "theme.palette", "the palette 'default' is not written: the Elements series tokens of the host's theme are the default colours");
+                }
+                case "colour-blind" -> {
+                    theme.put("palette", new ArrayList<>(OKABE_ITO));
+                    note("MIG-003", "theme.palette", "the palette 'colour-blind' is the list of the Okabe-Ito series colours " + OKABE_ITO);
+                    palette = "";
+                }
+                default -> {
+                    use = palette;
+                    note("MIG-003", "theme.palette", "the palette '" + palette + "' has no series colours of its own: it is written as theme use: " + palette + " (a named theme of the host)");
+                }
+            }
         } else if (!palette.isBlank()) {
             note("MIG-003", "theme.palette", "the palette '" + palette + "' is dropped: the theme is the named theme '" + use + "' (a theme names its colours or uses a palette, not both)");
         }
@@ -605,8 +673,6 @@ public final class ReportMigrator {
             v.put("$index", i);
             visuals.add(v);
         }
-        visuals.sort(Comparator.<Map<String, Object>>comparingInt(v -> num(map(v.get("at")).get("y"))).thenComparingInt(v -> num(map(v.get("at")).get("x")))
-                .thenComparingInt(v -> (Integer) v.get("$index")));
         List<String> slicerNotes = new ArrayList<>();
         for (Map<String, Object> v : visuals) {
             String vat = at + ".visuals[" + v.get("$index") + "]";
@@ -677,9 +743,15 @@ public final class ReportMigrator {
                     String id = panelId(orig, e.getKey(), at + ".span");
                     if (id != null) {
                         int rows = num(e.getValue());
-                        span.put(id, Math.min(rows, 12));
-                        note("MIG-003", at + ".span." + e.getKey(), "the " + dev + " span of '" + e.getKey() + "' was " + rows + " grid rows and is the column count " + Math.min(rows, 12)
-                                + " now (a Sutra's span is columns, 1 to 12): check the result");
+                        if ("phone".equals(dev)) {                                       // owner decision 3: on a phone the width is always the whole screen
+                            span.put(id, 12);
+                            note("MIG-003", at + ".span." + e.getKey(), "the phone span of '" + e.getKey() + "' was " + rows + " grid rows (a height) and is the full width, 12 columns, now: a phone"
+                                    + " panel always takes the whole screen width");
+                        } else {
+                            span.put(id, Math.min(rows, 12));
+                            note("MIG-003", at + ".span." + e.getKey(), "the " + dev + " span of '" + e.getKey() + "' was " + rows + " grid rows and is the column count " + Math.min(rows, 12)
+                                    + " now (a Sutra's span is columns, 1 to 12): check the result");
+                        }
                     }
                 }
                 if (!span.isEmpty()) {
@@ -731,7 +803,8 @@ public final class ReportMigrator {
             case "range" -> {
                 boolean date = DATEISH.matcher(field.substring(field.lastIndexOf('.') + 1)).matches();
                 c.put("kind", date ? "date-range" : "number-range");
-                note("MIG-006", at, "the range slicer on '" + field + "' is a " + c.get("kind") + " control: the kind is guessed from the field's name, check it");
+                note("MIG-006", at, "the range slicer on '" + field + "' is a " + c.get("kind") + " control: the kind is guessed from the field's name, check it; a range control takes a"
+                        + " lowest and a highest value, and the slicer's own style, default and options are not carried");
                 style = "";
             }
             case "relative-date" -> {

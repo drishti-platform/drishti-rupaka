@@ -31,7 +31,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** The migrator, rule by rule (C3 M1 to M9) and refusal by refusal (MIG-101 to MIG-105); every migrated text compiles with no problem under the analytic profile. */
+/** The migrator, rule by rule (C3 M1 to M9) and refusal by refusal (MIG-101 to MIG-106); every migrated text compiles with no problem under the analytic profile. */
 @Tag("kernel")
 class ReportMigratorTest {
 
@@ -132,11 +132,12 @@ class ReportMigratorTest {
 
     @Test
     @SuppressWarnings("unchecked")
-    void m3PanelsAreWrittenInReadingOrder() throws Exception {
+    void m3Decision5PanelsAreWrittenInTheFilesOrder() throws Exception {
         Migration m = clean(report("", "  - id: p\n    title: P\n    visuals:\n" + bar("late", 6, 4) + bar("right", 6, 0) + bar("left", 0, 0)));
         List<Map<String, Object>> panels = (List<Map<String, Object>>) ((List<Map<String, Object>>) read(m.yaml()).get("pages")).get(0).get("panels");
-        assertThat(panels).extracting(p -> p.get("id")).containsExactly("p-left", "p-right", "p-late");
-        assertThat(panels.get(0).get("at")).isEqualTo(Map.of("x", 0, "y", 0, "w", 6, "h", 4));
+        assertThat(panels).extracting(p -> p.get("id")).containsExactly("p-late", "p-right", "p-left");
+        assertThat(panels.get(0).get("at")).isEqualTo(Map.of("x", 6, "y", 4, "w", 6, "h", 4));
+        assertThat(m.notes()).extracting(Finding::code).doesNotContain("MIG-003");
     }
 
     // ---- M4 formats --------------------------------------------------------------------------------------------------
@@ -270,9 +271,10 @@ class ReportMigratorTest {
         Migration m = clean(report("layouts:\n  phone: { p: { order: [b, a], hide: [s], span: { a: 6, b: 20 } } }\n  tablet: { p: { wide: [a] } }\n", pages));
         Map<String, Object> page = ((List<Map<String, Object>>) read(m.yaml()).get("pages")).get(0);
         assertThat(page.get("interactions")).isEqualTo(Map.of("p-a", Map.of("p-b", "highlight")));
-        assertThat(page.get("phone")).isEqualTo(Map.of("order", List.of("p-b", "p-a"), "span", Map.of("p-a", 6, "p-b", 12)));
+        assertThat(page.get("phone")).isEqualTo(Map.of("order", List.of("p-b", "p-a"), "span", Map.of("p-a", 12, "p-b", 12)));          // decision 3: full width on the phone
         assertThat(page.get("tablet")).isEqualTo(Map.of("wide", List.of("p-a")));
         assertThat(m.notes().stream().filter(f -> f.code().equals("MIG-007")).count()).isGreaterThanOrEqualTo(2);
+        assertThat(m.notes().stream().filter(f -> f.code().equals("MIG-003")).map(Finding::message)).anyMatch(t -> t.contains("phone span of 'b'") && t.contains("full width"));
         assertThat(has(m.notes(), "MIG-003")).isTrue();
     }
 
@@ -280,12 +282,125 @@ class ReportMigratorTest {
     @SuppressWarnings("unchecked")
     void themeAndModelDatasetAndOldNames() throws Exception {
         Migration m = clean(report("theme: { palette: colour-blind, background: \"#ffffff\" }\n", ONE_PAGE));
-        assertThat(read(m.yaml()).get("theme")).isEqualTo(Map.of("use", "colour-blind", "background", "#ffffff"));
+        assertThat((Map<String, Object>) read(m.yaml()).get("theme")).containsEntry("background", "#ffffff").containsKey("palette").doesNotContainKey("use");
         assertThat(has(m.notes(), "MIG-003")).isTrue();
         Migration table = ReportMigrator.migrate("rachana: 1\nreport: t\ndataset: trading.trades\npages:\n  - id: p\n    visuals:\n" + bar("a", 0, 0));
         assertThat(table.ok()).isTrue();
         assertThat(table.yaml()).contains("model: \"table:trading.trades\"");
         assertThat(SutraProbe.problems(table.yaml())).isEmpty();
+    }
+
+    // ---- the owner's decisions of 2026-12-11 (migrator open questions 1 to 11) ---------------------------------------------
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void decision1PanelIdsArePageVisualAndWhatNamesThemIsRewritten() throws Exception {
+        String pages = "  - id: p1\n    title: One\n    interactions: { a: { b: filter } }\n    visuals:\n" + bar("a", 0, 0) + bar("b", 6, 0)
+                + "      - { id: go, type: button, title: Go, at: { x: 0, y: 4, w: 2, h: 1 }, action: { navigate: p2 } }\n"
+                + "  - id: p2\n    title: Two\n    visuals:\n" + bar("a", 0, 0);
+        Migration m = clean(report("", pages));
+        Map<String, Object> s = read(m.yaml());
+        List<Map<String, Object>> ps = (List<Map<String, Object>>) s.get("pages");
+        assertThat(((List<Map<String, Object>>) ps.get(0).get("panels")).stream().map(p -> p.get("id"))).containsExactly("p1-a", "p1-b", "p1-go");
+        assertThat(((List<Map<String, Object>>) ps.get(1).get("panels")).get(0).get("id")).isEqualTo("p2-a");
+        assertThat(ps.get(0).get("interactions")).isEqualTo(Map.of("p1-a", Map.of("p1-b", "filter")));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void decision2APageScopedSlicerIsTheControlPageUnderscoreId() throws Exception {
+        String pages = "  - id: sales-page\n    title: P\n    visuals:\n"
+                + "      - { id: region, type: slicer, at: { x: 0, y: 0, w: 3, h: 2 }, wells: { field: [sales.region] } }\n"
+                + "      - { id: year, type: slicer, at: { x: 3, y: 0, w: 3, h: 2 }, wells: { field: [sales.year] }, format: { scope: report } }\n" + bar("rev", 0, 2);
+        Migration m = clean(report("bookmarks:\n  - { name: B, page: sales-page, slicers: { region: [EMEA] } }\n", pages));
+        List<Map<String, Object>> controls = (List<Map<String, Object>>) read(m.yaml()).get("controls");
+        assertThat(controls).extracting(c -> c.get("id")).containsExactly("sales_page_region", "year");
+        assertThat(((List<Map<String, Object>>) read(m.yaml()).get("bookmarks")).get(0).get("controls")).isEqualTo(Map.of("sales_page_region", List.of("EMEA")));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void decision4APlaceThatDoesNotFitTheGridSnapsToTheNearestCellWithANote() throws Exception {
+        String pages = "  - id: board\n    title: B\n    layout: board\n    visuals:\n"
+                + "      - { id: a, type: bar, at: { x: 9, y: 2.4, w: 6, h: 0 }, wells: { axis: [sales.region], values: [Revenue] } }\n";
+        Migration m = clean(report("", pages));
+        Map<String, Object> panel = ((List<Map<String, Object>>) ((List<Map<String, Object>>) read(m.yaml()).get("pages")).get(0).get("panels")).get(0);
+        assertThat(panel.get("at")).isEqualTo(Map.of("x", 6, "y", 2, "w", 6, "h", 1));
+        assertThat(m.notes().stream().filter(f -> f.code().equals("MIG-003")).map(Finding::path)).contains("pages[0].visuals[0].at");
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void decision6APaletteNameIsTheNearestSeriesTokensElseANamedTheme() throws Exception {
+        Migration dflt = clean(report("theme: { palette: default }\n", ONE_PAGE));
+        assertThat(read(dflt.yaml())).doesNotContainKey("theme");
+        assertThat(has(dflt.notes(), "MIG-003")).isTrue();
+        Migration blind = clean(report("theme: colour-blind\n", ONE_PAGE));
+        assertThat(((List<String>) ((Map<String, Object>) read(blind.yaml()).get("theme")).get("palette"))).hasSize(8).startsWith("#0072b2");
+        Migration mono = clean(report("theme: { palette: mono }\n", ONE_PAGE));
+        assertThat(read(mono.yaml()).get("theme")).isEqualTo(Map.of("use", "mono"));
+        Migration named = clean(report("theme: house-style\n", ONE_PAGE));
+        assertThat(read(named.yaml()).get("theme")).isEqualTo(Map.of("use", "house-style"));
+    }
+
+    @Test
+    void decision7ARangeSlicerIsARangeControlWithANoteOfTheDifferences() {
+        String pages = "  - id: p\n    title: P\n    visuals:\n      - { id: amt, type: slicer, title: Amount, at: { x: 0, y: 0, w: 3, h: 2 }, wells: { field: [sales.amount] }, format: { mode: range } }\n" + bar("rev", 0, 2);
+        Migration m = clean(report("", pages));
+        assertThat(m.yaml()).contains("kind: number-range");
+        assertThat(m.notes().stream().filter(f -> f.code().equals("MIG-006")).map(Finding::message)).anyMatch(t -> t.contains("lowest and a highest") && t.contains("not carried"));
+    }
+
+    @Test
+    void decision8TheTypedOptionsOfAHostKindAreCheckedAndRefusedInWords() {
+        String tile = "  - id: b\n    title: B\n    layout: board\n    visuals:\n      - { id: t, type: tile, at: { x: 0, y: 0, w: 4, h: 3 } }\n";
+        Migration m = ReportMigrator.migrate(report("", tile));
+        assertThat(m.ok()).as(m.refusals().toString()).isFalse();
+        String image = "  - id: b\n    title: B\n    visuals:\n      - { id: i, type: image, at: { x: 0, y: 0, w: 4, h: 3 } }\n";
+        Migration noSrc = ReportMigrator.migrate(report("", image));
+        assertThat(noSrc.refusals()).extracting(Finding::code).contains("MIG-106");
+        String half = "  - id: b\n    title: B\n    layout: board\n    visuals:\n      - { id: t, type: tile, at: { x: 0, y: 0, w: 4, h: 3 }, from: { page: main } }\n";
+        assertThat(ReportMigrator.migrate(report("", half)).ok()).isFalse();                  // the report parser refuses a half-written from: in words
+        String alert = "  - id: b\n    title: B\n    layout: board\n    visuals:\n      - { id: t, type: tile, at: { x: 0, y: 0, w: 4, h: 3 }, from: { report: d, visual: v }, alert: red }\n";
+        assertThat(ReportMigrator.migrate(report("", alert)).ok()).isFalse();
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void decision9PerspectiveAndLiveChartsStayHostedPanels() throws Exception {
+        String pages = "  - id: p\n    title: P\n    visuals:\n"
+                + "      - { id: pc, type: perspective-chart, at: { x: 0, y: 0, w: 6, h: 4 }, wells: { values: [Revenue] } }\n"
+                + "      - { id: lc, type: live-chart, at: { x: 6, y: 0, w: 6, h: 4 }, wells: { values: [Revenue] } }\n";
+        Migration m = clean(report("", pages));
+        List<Map<String, Object>> panels = (List<Map<String, Object>>) ((List<Map<String, Object>>) read(m.yaml()).get("pages")).get(0).get("panels");
+        assertThat(panels).extracting(p -> p.get("kind")).containsExactly("rupaka.perspective-chart", "rupaka.live-chart");
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void decision10AnImageIsTheImagePanelAndItsPathIsChecked() throws Exception {
+        String ok = "  - id: p\n    title: P\n    visuals:\n      - { id: logo, type: image, src: /static/logo.png, alt: Logo, at: { x: 0, y: 0, w: 3, h: 2 } }\n" + bar("rev", 0, 2);
+        Migration m = clean(report("", ok));
+        Map<String, Object> panel = ((List<Map<String, Object>>) ((List<Map<String, Object>>) read(m.yaml()).get("pages")).get(0).get("panels")).get(0);
+        assertThat(panel).containsEntry("kind", "rupaka.image").containsEntry("src", "/static/logo.png");
+        for (String bad : List.of("https://example.com/a.png", "/static/../etc/passwd", "logo.png")) {
+            String pages = "  - id: p\n    title: P\n    visuals:\n      - { id: logo, type: image, src: \"" + bad + "\", at: { x: 0, y: 0, w: 3, h: 2 } }\n";
+            Migration r = ReportMigrator.migrate(report("", pages));
+            assertThat(r.ok()).as(bad).isFalse();
+            assertThat(r.refusals().get(0).message()).contains("/static/");
+        }
+    }
+
+    @Test
+    void decision11TheCommandWritesOnlyWhereAskedAndNothingWithCheck(@TempDir Path dir) throws Exception {
+        Path in = dir.resolve("r.report.yaml");
+        Files.writeString(in, report("", ONE_PAGE));
+        Path out = dir.resolve("out");
+        assertThat(MigrateReportCli.run(new String[] {"--check", in.toString()}, new PrintStream(new ByteArrayOutputStream()), new PrintStream(new ByteArrayOutputStream()))).isZero();
+        assertThat(out).doesNotExist();
+        assertThat(dir.resolve("sales-report.sutra.yaml")).doesNotExist();
+        assertThat(MigrateReportCli.run(new String[] {"--out", out.toString(), in.toString()}, new PrintStream(new ByteArrayOutputStream()), new PrintStream(new ByteArrayOutputStream()))).isZero();
+        assertThat(out.resolve("sales-report.sutra.yaml")).exists();
     }
 
     // ---- M7 refusals ---------------------------------------------------------------------------------------------------

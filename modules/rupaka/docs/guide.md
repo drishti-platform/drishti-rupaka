@@ -29,6 +29,16 @@ With the module off (not installed, not licensed, or switched off in **Admin -> 
 answer `404 DRS-1025`, and a Sutra that uses the analytic profile answers `RCH-2060`. Pivots, functions, models, model queries, runs, live tables and virtual
 tables stay on the platform. Switch it on or off in **Admin -> Modules**, or with `config/modules/rupaka.yaml` (`enabled: true|false`); a change takes effect at the next start.
 
+## Migrating report files to Sutras
+
+A report file (`*.report.yaml`) becomes a Sutra of the analytic profile with one command, run only when you ask for it; the framework build never migrates or picks up migrated files by itself:
+
+```
+java -cp <rupaka-service classpath> com.ash.drishtiplatform.rupaka.report.migrate.MigrateReportCli --out DIR FILE...
+```
+
+It writes `<name>.sutra.yaml` and `<name>.item.yaml` into DIR (`--check` writes nothing; without `--out` it prints one Sutra). Every change it made is a note in the Sutra's `notes:` and on standard error; a report it cannot migrate is refused in words (`MIG-101` to `MIG-106`) and gives no Sutra.
+
 ## AI
 
 Passage-to-board needs a model provider (**Admin -> AI**, the framework's `drishti-ai`). With none configured every AI feature is off and everything else works.

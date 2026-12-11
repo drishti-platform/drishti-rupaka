@@ -99,10 +99,13 @@ final class Panels {
         switch (type) {
             case "text" -> put(p, "text", str(v.get("text")));
             case "button" -> button(m, v, p, page, at);
-            case "tile" -> tile(v, p);
+            case "tile" -> tile(m, v, p, at);
             default -> { }
         }
         if ("image".equals(type)) {
+            if (str(v.get("src")).isBlank()) {
+                m.addRefusal("MIG-106", at + ".src", "the host kind rupaka.image needs the option 'src' (text): a path under /static/ or a data:image/ address");
+            }
             put(p, "src", str(v.get("src")));
             m.addNote("MIG-004", at + ".type", "the visual '" + str(v.get("id")) + "' (image) is the host kind rupaka.image: a Sutra's image panel takes a handle the host resolves, never an address");
         }
@@ -194,9 +197,27 @@ final class Panels {
         action.keySet().stream().filter(k -> !Set.of("navigate", "bookmark").contains(k)).forEach(k -> m.addNote("MIG-001", at + ".action." + k, "the action key '" + k + "' is dropped"));
     }
 
+    /** A typed option of a host kind: text, and required when {@code required}; a miss is {@code MIG-106}. */
+    private static void typed(ReportMigrator m, String at, Map<String, Object> from, String key, boolean required) {
+        Object o = from.get(key);
+        if (o == null) {
+            if (required) {
+                m.addRefusal("MIG-106", at + "." + key, "the host kind rupaka.tile needs the option '" + key + "' (text): write from: { report: <report>, visual: <visual id> }");
+            }
+        } else if (!(o instanceof String) || ((String) o).isBlank()) {
+            m.addRefusal("MIG-106", at + "." + key, "the option '" + key + "' of the host kind rupaka.tile is text, not " + o);
+        }
+    }
+
     /** A tile: {@code from:} as the options {@code report}, {@code page}, {@code visual}; its {@code alert:} as canonical JSON text. */
-    private static void tile(Map<String, Object> v, Map<String, Object> p) {
+    private static void tile(ReportMigrator m, Map<String, Object> v, Map<String, Object> p, String at) {
         Map<String, Object> from = map(v.get("from"));
+        typed(m, at + ".from", from, "report", true);                       // owner decision 8: the options of a host kind that is typed are checked, in words
+        typed(m, at + ".from", from, "visual", true);
+        typed(m, at + ".from", from, "page", false);
+        if (v.get("alert") != null && !(v.get("alert") instanceof Map<?, ?>)) {
+            m.addRefusal("MIG-106", at + ".alert", "the option 'alert' of a tile is a mapping (on, warn, crit, hysteresis), not " + str(v.get("alert")));
+        }
         put(p, "report", str(from.get("report")));
         put(p, "page", str(from.get("page")));
         put(p, "visual", str(from.get("visual")));

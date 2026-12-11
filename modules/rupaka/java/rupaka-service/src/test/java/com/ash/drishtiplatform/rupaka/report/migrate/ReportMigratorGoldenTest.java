@@ -34,7 +34,7 @@ import org.junit.jupiter.api.Test;
  * Migrates every report file of the repositories (read only) and holds three things: each result is deterministic, each migrated text
  * compiles with no problem under the {@code analytic} profile (Rachana's own compiler), and the table of results (report, result, codes) equals
  * the recorded golden file {@code bi/migrator/golden-results.tsv}. The repositories are the folders of {@code -Drupaka.migrator.corpus}
- * (separated by the path separator; default: the {@code drishti} and {@code drishti-banking} clones beside the other Drishti clones); the test is
+ * (separated by the path separator; default: the {@code drishti} and {@code drishti-banking} clones beside the other Drishti clones, and this module's board report fixtures); the test is
  * skipped where none is found. {@code -Drupaka.migrator.record=true} rewrites the golden file.
  */
 @Tag("kernel")
@@ -53,6 +53,7 @@ class ReportMigratorGoldenTest {
             Path base = Path.of(System.getProperty("user.home"), "IdeaProjects", "drishti-platform");
             roots.add(base.resolve("drishti"));
             roots.add(base.resolve("drishti-banking"));
+            roots.add(Path.of("src/test/resources/bi/boards-2.3-reports").toAbsolutePath().normalize());   // the board report fixtures moved here from the framework
         }
         return roots.stream().filter(Files::isDirectory).toList();
     }
