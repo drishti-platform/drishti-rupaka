@@ -20,15 +20,19 @@ import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Resolver;
 import com.ash.drishtiplatform.framework.server.bi.mq.MqBound;
 import com.ash.drishtiplatform.framework.server.bi.mq.MqParser;
+import com.ash.drishtiplatform.rachana.el.BusinessCalendar;
 import com.ash.drishtiplatform.rachana.model.Effects;
 import com.ash.drishtiplatform.rachana.model.HostKind;
 import com.ash.drishtiplatform.rachana.model.Panel;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
+import java.util.function.Supplier;
 
 /**
  * The one production host function for a lowered Sutra query (Rachana SPEC 2.14.7). The data plan's {@code queries} hold, for each panel with wells, a query
@@ -42,7 +46,10 @@ import java.util.Set;
  * <li>a query that writes no {@code sort} is ordered: a date axis ascending; else, when {@code order} is {@code rank} (or the query has no {@code order}, a Sutra
  *     below level 1.7), the first measure descending; else none. The host reads the {@code order} word, never the panel's kind;</li>
  * <li>a query that writes no {@code limit} gets the default of the panel's kind (the same properties by the same groups as {@link VisualQueries});</li>
- * <li>the {@code top} filters are the model query's own (the model layer answers them first, inside every other filter, {@code having} included).</li>
+ * <li>the {@code top} filters are the model query's own (the model layer answers them first, inside every other filter, {@code having} included);</li>
+ * <li>the time: the as-of rule (a date or a relative name, {@code time-rules}) and the dates are worked out by {@link AsOfRule#day}, the one resolver the report path
+ *     uses ({@link AsOfRule#apply}), at the dates the reader asked ({@link Time#from}, else the Sutra's own) or the current business date; the query then asks the
+ *     window of that one day.</li>
  * </ol>
  * It runs nothing itself: {@link #query} is the pure step, {@link #ask} hands the result to {@link MqService} as the bound reader and returns the answer with its
  * {@link Marks}.
@@ -64,6 +71,21 @@ public final class LoweredHost {
         public static final Slots NONE = new Slots(Map.of(), Map.of(), List.of(), Map.of(), Map.of());
     }
 
+    /**
+     * What the host knows of time: the current business date, the business calendar, the newest date every table of the query holds on or before a date (null
+     * when the sources cannot say), and the dates the reader asked (null: the Sutra's own, else the current business date).
+     */
+    public record Time(Supplier<LocalDate> current, BusinessCalendar calendar, Function<LocalDate, LocalDate> aligned, String from, String to) {
+
+        /** No clock: a plan that holds no time rule and no date is asked as it is; one that holds a rule is refused in words. */
+        public static final Time NONE = new Time(null, null, null, null, null);
+
+        /** The same clock, the dates the reader asked. */
+        public Time asking(String from, String to) {
+            return new Time(current, calendar, aligned, from, to);
+        }
+    }
+
     /** What a reader of the answer must know beside the rows. */
     public record Marks(List<String> masked, List<String> warnings, List<String> noAccess, String dataAsOf, boolean cached, boolean cut, List<String> notes) {}
 
@@ -79,8 +101,14 @@ public final class LoweredHost {
      */
     @SuppressWarnings("unchecked")
     public static Answered ask(MqService service, MqBound bound, Dataset ds, Map<String, Object> lowered, Panel panel, Slots slots, BiReportProperties props) {
+        return ask(service, bound, ds, lowered, panel, slots, props, Time.NONE);
+    }
+
+    /** As above, with the host's time ({@link Time}). */
+    @SuppressWarnings("unchecked")
+    public static Answered ask(MqService service, MqBound bound, Dataset ds, Map<String, Object> lowered, Panel panel, Slots slots, BiReportProperties props, Time time) {
         List<String> notes = new ArrayList<>();
-        Map<String, Object> mq = query(lowered, ds, panel, slots, props, notes);
+        Map<String, Object> mq = query(lowered, ds, panel, slots, props, time, notes);
         MqService.Answer a = service.ask(bound, MqParser.parse(JSON.valueToTree(mq)), false);
         List<List<Object>> rows = (List<List<Object>>) a.body().get("rows");
         List<List<Object>> highlighted = List.of();
@@ -109,13 +137,18 @@ public final class LoweredHost {
         return out;
     }
 
-    /** The model query (as the map {@link MqParser} reads) the host asks for a lowered query. The lowered query is not changed. */
+    /** The model query (as the map {@link MqParser} reads) the host asks for a lowered query, with no clock ({@link Time#NONE}). The lowered query is not changed. */
     public static Map<String, Object> query(Map<String, Object> lowered, Dataset ds, Panel panel, Slots slots, BiReportProperties props) {
-        return query(lowered, ds, panel, slots, props, new ArrayList<>());
+        return query(lowered, ds, panel, slots, props, Time.NONE, new ArrayList<>());
+    }
+
+    /** The model query the host asks for a lowered query at the host's time. The lowered query is not changed. */
+    public static Map<String, Object> query(Map<String, Object> lowered, Dataset ds, Panel panel, Slots slots, BiReportProperties props, Time time) {
+        return query(lowered, ds, panel, slots, props, time, new ArrayList<>());
     }
 
     @SuppressWarnings("unchecked")
-    private static Map<String, Object> query(Map<String, Object> lowered, Dataset ds, Panel panel, Slots slots, BiReportProperties props, List<String> notes) {
+    private static Map<String, Object> query(Map<String, Object> lowered, Dataset ds, Panel panel, Slots slots, BiReportProperties props, Time time, List<String> notes) {
         Map<String, Object> mq = JSON.convertValue(lowered.get("mq"), Map.class);
         Map<String, Object> select = (Map<String, Object>) mq.get("select");
         List<String> fields = new ArrayList<>((List<String>) select.get("fields"));
@@ -174,11 +207,56 @@ public final class LoweredHost {
         if (mq.get("limit") == null) {
             mq.put("limit", defaultLimit(panel, props));
         }
-        if (lowered.get("time-rules") instanceof Map<?, ?> rules && !rules.isEmpty()) {
-            notes.add("time-rules " + new java.util.TreeSet<>(rules.keySet().stream().map(String::valueOf).toList()) + " are not resolved here: the query asks the model's own time");
-        }
+        time(lowered, mq, time);
         return mq;
     }
+
+    /**
+     * The time of the query. The rule is the Sutra's {@code as-of} (a relative name in {@code time-rules}, a date as the query's own {@code time.as-of}), the dates the
+     * reader asked, else the Sutra's {@code dates} (the query's {@code time.window}, or {@code time-rules.dates} when a literal as-of holds the query's time). The rule
+     * is worked out by {@link AsOfRule#day}; a day it gives is the query's window of that day, as on the report path. With no rule the dates are asked as they stand.
+     */
+    @SuppressWarnings("unchecked")
+    private static void time(Map<String, Object> lowered, Map<String, Object> mq, Time time) {
+        Map<String, Object> rules = lowered.get("time-rules") instanceof Map<?, ?> r ? (Map<String, Object>) r : Map.of();
+        Map<String, Object> written = mq.get("time") instanceof Map<?, ?> t ? (Map<String, Object>) t : Map.of();
+        Map<String, Object> window = rules.get("dates") instanceof Map<?, ?> d ? (Map<String, Object>) d : written.get("window") instanceof Map<?, ?> w ? (Map<String, Object>) w : Map.of();
+        String rule = rules.get("as-of") != null ? String.valueOf(rules.get("as-of")) : written.get("as-of") != null ? String.valueOf(written.get("as-of")) : null;
+        String from = time.from() != null ? time.from() : window.get("from") == null ? null : String.valueOf(window.get("from"));
+        String to = time.to() != null ? time.to() : window.get("to") == null ? null : String.valueOf(window.get("to"));
+        if (PER_TABLE_RULE.equals(rule)) {
+            rule = null;                                                                             // the default: each table's latest date, no rule to work out
+        }
+        if (rule != null && !AsOfRule.valid(rule)) {
+            throw new IllegalArgumentException("the as-of rule '" + rule + "' is per-table, aligned, a date yyyy-mm-dd or a relative name (last-business-day, previous-month, last-5-business-days, this-quarter, ...)");
+        }
+        if (rule == null && from == null && to == null) {
+            return;                                                                                  // nothing was said about time: the query reads the latest date
+        }
+        if (rule != null && time.current() == null) {
+            throw new IllegalArgumentException("the query's as-of rule '" + rule + "' needs the host's business date and calendar (LoweredHost.Time)");
+        }
+        for (String d : new String[] {from, to}) {
+            if (d != null && !ISO_DATE.matcher(d).matches()) {
+                throw new IllegalArgumentException("'" + d + "' is not a date yyyy-mm-dd: a dates window is of dates, a relative name belongs to as-of");
+            }
+        }
+        LocalDate day = AsOfRule.day(rule, from, to, time.current(), time.calendar(), time.aligned());
+        Map<String, Object> out = new LinkedHashMap<>();
+        if (day != null) {
+            out.put("window", Map.of("from", day.toString(), "to", day.toString()));
+        } else if (from != null && to != null) {
+            out.put("window", Map.of("from", from, "to", to));
+        } else if (from != null || to != null) {
+            throw new IllegalArgumentException("a dates window needs both ends (from and to), got " + (from != null ? "from " + from : "to " + to));
+        } else {
+            return;                                                                                  // a rule that means the latest date of each table
+        }
+        mq.put("time", out);
+    }
+
+    private static final String PER_TABLE_RULE = AsOfRule.PER_TABLE;
+    private static final java.util.regex.Pattern ISO_DATE = java.util.regex.Pattern.compile("\\d{4}-\\d{2}-\\d{2}");
 
     @SuppressWarnings("unchecked")
     private static void fill(Map<String, Object> slot, Slots slots, List<Object> where, Map<String, Object> mq) {

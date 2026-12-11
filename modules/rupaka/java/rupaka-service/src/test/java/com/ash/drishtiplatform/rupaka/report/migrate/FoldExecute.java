@@ -175,7 +175,7 @@ final class FoldExecute {
         QueryCaller who = h.caller(ds, person.getValue());
         BiReportProperties props = BiReportProperties.defaults();
         Result o = ask(() -> {
-            ModelQuery built = VisualQueries.build(report, page, v, stateOf(slicerId, slicerValue), ds, props, (field, n, by, desc, context, from, to) -> {
+            ModelQuery built = VisualQueries.build(report, page, v, FoldTime.old(report, stateOf(slicerId, slicerValue)), ds, props, (field, n, by, desc, context, from, to) -> {
                 ModelQuery tq = new ModelQuery(List.of(field), List.of(by), context, from, to, List.of(new ModelQuery.Sort(by, desc)), Math.min(n, props.topCandidates()), "auto");
                 QueryResult r = service.query(loaded, tq, who, false);
                 List<Object> values = new ArrayList<>();
@@ -187,8 +187,8 @@ final class FoldExecute {
             return MqService.rows(service.query(loaded, built, who, false));
         });
         LoweredHost.Slots slots = control == null ? LoweredHost.Slots.NONE : new LoweredHost.Slots(Map.of(control, List.of(slicerValue)), Map.of(), List.of(), Map.of(), Map.of());
-        Map<String, Object> mqMap = LoweredHost.query(q, ds, panelModel, slots, props);        // for the order word below; the run asks the host function itself
-        Result n = ask(() -> LoweredHost.ask(mq, h.bind(view, person.getValue(), key), ds, q, panelModel, slots, props).rows());
+        Map<String, Object> mqMap = LoweredHost.query(q, ds, panelModel, slots, props, FoldTime.HOST);        // for the order word below; the run asks the host function itself
+        Result n = ask(() -> LoweredHost.ask(mq, h.bind(view, person.getValue(), key), ds, q, panelModel, slots, props, FoldTime.HOST).rows());
         runs += 2;
         compare(at, o, n, !((List<?>) mqMap.get("sort")).isEmpty() && explicitOrder(v, mqMap));
     }

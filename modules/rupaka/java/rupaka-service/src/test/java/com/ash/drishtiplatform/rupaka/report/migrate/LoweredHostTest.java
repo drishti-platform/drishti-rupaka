@@ -141,4 +141,98 @@ class LoweredHostTest {
         Map<String, Object> mq = LoweredHost.query(q, ds(), panel(s, "bar"), new Slots(Map.of(), Map.of(), List.of(), Map.of(), Map.of("p", "trade.DESK")), PROPS);
         assertThat(((Map<?, ?>) mq.get("select")).get("fields")).isEqualTo(List.of("trade.DESK"));
     }
+
+    // ---- the time rules: worked out by AsOfRule.day, the resolver of the report path -------------------------------------------------------
+
+    private static final String ONE_PAGE = "  - id: one\n    panels:\n      - { id: bar, kind: chart, type: bar, wells: { axis: [trade.DESK], values: [MTM] } }\n";
+
+    /** The window the host asks for a Sutra that writes {@code time} (top-level lines) at the clock of {@link FoldTime}, the reader asking {@code from}..{@code to}. */
+    @SuppressWarnings("unchecked")
+    private static String window(String time, LoweredHost.Time clock) throws IOException {
+        Sutra s = SutraProbe.parse(sutra("1.7", time, ONE_PAGE));
+        Map<String, Object> t = (Map<String, Object>) LoweredHost.query(lowered(s, "bar"), ds(), panel(s, "bar"), Slots.NONE, PROPS, clock).get("time");
+        if (t == null) {
+            return "latest";
+        }
+        Map<String, Object> w = (Map<String, Object>) t.get("window");
+        return w.get("from") + ".." + w.get("to");
+    }
+
+    private static String window(String time) throws IOException {
+        return window(time, FoldTime.HOST);
+    }
+
+    @Test
+    void noRuleAndNoDatesIsTheLatestDateOfEachTable() throws IOException {
+        assertThat(window("")).isEqualTo("latest");
+        assertThat(window("as-of: per-table\n")).isEqualTo("latest");
+        assertThat(window("as-of: per-table\n", LoweredHost.Time.NONE)).as("no rule to work out: no clock needed").isEqualTo("latest");
+    }
+
+    @Test
+    void aWindowOfDatesIsAskedAsItIsWithOrWithoutARule() throws IOException {
+        String dates = "dates: { from: 2026-10-01, to: 2026-10-07 }\n";
+        assertThat(window(dates)).isEqualTo("2026-10-01..2026-10-07");
+        assertThat(window(dates, LoweredHost.Time.NONE)).isEqualTo("2026-10-01..2026-10-07");
+        assertThat(window("as-of: aligned\n" + dates)).as("a window is read as it is, whatever the rule").isEqualTo("2026-10-01..2026-10-07");
+        assertThat(window("as-of: previous-month\n" + dates)).isEqualTo("2026-10-01..2026-10-07");
+        assertThat(window("as-of: 2026-09-30\n" + dates)).as("a literal as-of holds the query's time; the window still wins").isEqualTo("2026-10-01..2026-10-07");
+    }
+
+    @Test
+    void aDateAsOfIsAlwaysThatDateAndAnAsOfRuleWorksOutFromTheAskedDate() throws IOException {
+        assertThat(window("as-of: 2026-09-30\n")).isEqualTo("2026-09-30..2026-09-30");
+        assertThat(window("as-of: 2026-09-30\ndates: { from: 2026-10-07, to: 2026-10-07 }\n")).as("one day asked: the date still").isEqualTo("2026-09-30..2026-09-30");
+        assertThat(window("as-of: previous-month\n")).as("the clock's business date: Friday 2026-10-09").isEqualTo("2026-09-30..2026-09-30");
+        assertThat(window("as-of: previous-month\ndates: { from: 2026-11-15, to: 2026-11-15 }\n")).as("the Sutra's own date").isEqualTo("2026-10-31..2026-10-31");
+        assertThat(window("as-of: previous-month\n", FoldTime.HOST.asking("2026-12-02", "2026-12-02"))).as("the reader's date wins").isEqualTo("2026-11-30..2026-11-30");
+    }
+
+    @Test
+    void everyRelativeNameThePathKnowsIsWorkedOutAtTheAskedDate() throws IOException {
+        // asked Sunday 2026-10-11 (the weekend calendar): the end of each window, as AsOfRuleTest and RelativeDatesTest know them
+        LoweredHost.Time sunday = FoldTime.HOST.asking("2026-10-11", "2026-10-11");
+        String[][] expected = {{"last-business-day", "2026-10-09"}, {"last-5-business-days", "2026-10-09"}, {"last-30-days", "2026-10-11"}, {"last-2-weeks", "2026-10-11"},
+                {"last-3-months", "2026-10-11"}, {"this-week", "2026-10-11"}, {"this-month", "2026-10-11"}, {"this-quarter", "2026-10-11"}, {"this-year", "2026-10-11"},
+                {"previous-week", "2026-10-04"}, {"previous-month", "2026-09-30"}, {"previous-quarter", "2026-09-30"}, {"previous-year", "2025-12-31"}};
+        for (String[] e : expected) {
+            assertThat(window("as-of: " + e[0] + "\n", sunday)).as(e[0]).isEqualTo(e[1] + ".." + e[1]);
+        }
+    }
+
+    @Test
+    void alignedAsksTheClocksAlignedDateAndNothingWhenTheSourcesCannotSay() throws IOException {
+        assertThat(window("as-of: aligned\n")).isEqualTo("2026-10-08..2026-10-08");
+        LoweredHost.Time cannot = new LoweredHost.Time(() -> FoldTime.CURRENT, FoldTime.CALENDAR, null, null, null);
+        assertThat(window("as-of: aligned\n", cannot)).isEqualTo("latest");
+    }
+
+    @Test
+    void theHostAndTheReportPathAskTheSameDayForEveryRule() throws IOException {
+        for (String rule : new String[] {"per-table", "aligned", "2026-09-30", "last-business-day", "previous-month", "last-5-business-days", "this-quarter", "previous-year"}) {
+            for (String asked : new String[] {null, "2026-10-11", "2026-10-21"}) {
+                String dates = asked == null ? "" : "dates: { from: " + asked + ", to: " + asked + " }\n";
+                String report = "report: r\nmodel: trading-risk\nas-of: " + rule + "\n" + (asked == null ? "" : "dates: { from: " + asked + ", to: " + asked + " }\n")
+                        + "pages:\n  - id: p\n    visuals:\n      - { id: c, type: card, at: { x: 0, y: 0, w: 3, h: 2 }, wells: { values: [MTM] } }\n";
+                com.ash.drishtiplatform.rupaka.report.ReportState old = FoldTime.old(com.ash.drishtiplatform.rupaka.report.ReportParser.parse(report).report(),
+                        com.ash.drishtiplatform.rupaka.report.ReportState.NONE);
+                String oldWindow = old.from() == null ? "latest" : old.from() + ".." + old.to();
+                String newWindow = window("as-of: " + rule + "\n" + dates);
+                if ("latest".equals(oldWindow) && asked != null) {
+                    oldWindow = asked + ".." + asked;                                       // the asked day stays the window of the query when the rule leaves it
+                }
+                assertThat(newWindow).as(rule + " asked " + asked).isEqualTo(oldWindow);
+            }
+        }
+    }
+
+    @Test
+    void aRuleThatCannotBeWorkedOutIsRefusedInWords() throws IOException {
+        assertThatThrownBy(() -> window("as-of: previous-month\n", LoweredHost.Time.NONE)).hasMessageContaining("needs the host's business date and calendar");
+        for (String bad : new String[] {"previous-decade", "all", "latest", "2026-13-40"}) {
+            assertThatThrownBy(() -> window("as-of: " + bad + "\n")).as(bad).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("'" + bad + "'");
+        }
+        assertThatThrownBy(() -> window("dates: { from: 2026-10-01, to: month-end }\n")).hasMessageContaining("not a date yyyy-mm-dd");
+        assertThatThrownBy(() -> window("dates: { from: 2026-10-01 }\n")).hasMessageContaining("needs both ends");
+    }
 }

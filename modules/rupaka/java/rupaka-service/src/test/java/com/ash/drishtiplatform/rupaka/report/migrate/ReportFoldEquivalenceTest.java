@@ -18,14 +18,20 @@ package com.ash.drishtiplatform.rupaka.report.migrate;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
+import com.ash.drishtiplatform.rachana.analytic.Lowering;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.SerializationFeature;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Tag;
@@ -60,6 +66,22 @@ import org.junit.jupiter.api.Test;
  */
 @Tag("kernel")
 class ReportFoldEquivalenceTest {
+
+    /**
+     * The features of the plans of the reports whose tables were not run (the old model form does not load in the sample lake) that no report whose tables were run
+     * has, by feature, with what would cover it. The coverage check asks that this list is exactly what is uncovered: a new gap fails it, and so does a covered one.
+     */
+    private static final Map<String, String> UNCOVERED = Map.of(
+            "field-parameter", "OPEN GAP, not only coverage (monthly-statement, tutorial 20): the old path resolves a well named param.<id> from the model's field parameters (FieldParams.resolve); "
+                    + "the migrator keeps the literal name, Rachana 1.6 wants a control of kind field-parameter and the well { param: <control id> }, and the lowered query asks for a field "
+                    + "called param.breakdown. Covers it: the migrator writes the control and the well, plus a loadable model with a field parameter (the fp-model of FieldParamsApiTest "
+                    + "or the fp-desk model of the tutorial on the sample lake) in the corpus, run by the harness with a params slot",
+            "page:layout:statement", "not a query: a statement page is painted by the statement runner (StatementSpec), paper, header and footer; covered by a statement fixture run on "
+                    + "both paths (the monthly-statement report on a loadable model, the statement as rows per reader)",
+            "report:statement", "as page:layout:statement (the statement settings: paper, margins, period)",
+            "report:tests", "not a query: Check's expected values (desk-check); covered by running the report's tests on both paths against a loadable model (trades-daily on the sample lake)",
+            "visual:group-by", "a statement table's group header (format.groupBy), painted by the statement runner; covered with the statement fixture",
+            "visual:page-break", "a statement page break (format.pageBreak), painted by the statement runner; covered with the statement fixture");
 
     private static final Path GOLDEN = Path.of("src/test/resources/bi/migrator/fold-equivalence.tsv");
 
@@ -106,11 +128,18 @@ class ReportFoldEquivalenceTest {
         assumeTrue(!roots.isEmpty(), "no repository of reports found (set -Drupaka.migrator.corpus)");
         FoldDatasets catalogue = new FoldDatasets(roots);
         List<String> rows = new ArrayList<>();
+        Set<String> executed = new TreeSet<>();
+        Map<String, Set<String>> unrun = new LinkedHashMap<>();
         StringBuilder all = new StringBuilder();
         for (Path root : roots) {
             for (Path file : reports(root)) {
                 String rel = root.getFileName() + "/" + root.relativize(file).toString().replace('\\', '/');
                 FoldCompare.Outcome o = FoldCompare.compare(Files.readString(file, StandardCharsets.UTF_8), file, catalogue);
+                if (o.runs() > 0) {
+                    executed.addAll(o.features());
+                } else if (o.plans() > 0) {
+                    unrun.put(rel, o.features());
+                }
                 boolean findings = o.diffs().stream().anyMatch(d -> !d.documented());
                 String result = findings ? "findings" : o.diffs().isEmpty() ? "equal" : "documented";
                 rows.add(String.join("\t", rel, result, counts(o.diffs(), true), counts(o.diffs(), false), String.valueOf(o.panels()), String.valueOf(o.plans()), String.valueOf(o.hosted()),
@@ -126,6 +155,61 @@ class ReportFoldEquivalenceTest {
         if (Boolean.getBoolean("rupaka.migrator.record")) {
             Files.writeString(GOLDEN, table, StandardCharsets.UTF_8);
         }
+        Map<String, String> uncovered = new TreeMap<>();
+        unrun.forEach((report, features) -> features.stream().filter(x -> !executed.contains(x)).forEach(x -> uncovered.merge(x, report, (a, b) -> a + ", " + b)));
+        Files.writeString(Path.of("target/fold-uncovered-features.txt"), uncovered.toString(), StandardCharsets.UTF_8);
+        Files.writeString(Path.of("target/fold-features.txt"), "executed: " + executed + "\n" + unrun.entrySet().stream().map(e -> "not run " + e.getKey() + ": " + e.getValue()).collect(Collectors.joining("\n")) + "\n", StandardCharsets.UTF_8);
+        assertThat(new TreeSet<>(uncovered.keySet())).as("the features of the reports not run that no report run exercised (each with a reason in UNCOVERED, else a report or fixture to cover it): " + uncovered)
+                .isEqualTo(new TreeSet<>(UNCOVERED.keySet()));
         assertThat(table).as("the golden table of the side-by-side proof (record again with -Drupaka.migrator.record=true)").isEqualTo(Files.readString(GOLDEN, StandardCharsets.UTF_8));
+    }
+
+    /** The report named {@code counterparty-risk} found under a root's path ending in {@code tail}. */
+    private static Path find(List<Path> roots, String tail) throws IOException {
+        for (Path root : roots) {
+            for (Path file : reports(root)) {
+                if (file.toString().replace('\\', '/').endsWith(tail)) {
+                    return file;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static Map<String, String> lowered(Path file) throws IOException {
+        var m = ReportMigrator.migrate(Files.readString(file, StandardCharsets.UTF_8));
+        assertThat(m.ok()).as(file + " migrates: " + m.refusals()).isTrue();
+        Map<String, String> out = new TreeMap<>();
+        for (Map<String, Object> q : Lowering.queries(SutraProbe.parse(m.yaml()))) {
+            try {
+                out.put(String.valueOf(q.get("panel")), new ObjectMapper().configure(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS, true).writeValueAsString(q));
+            } catch (Exception e) {
+                throw new IllegalStateException(e);
+            }
+        }
+        return out;
+    }
+
+    /**
+     * The twin: the framework's test copy of the counterparty-risk report (its model does not load in the sample lake, so its tables are not run) lowers to the same
+     * queries as the Banking copy (whose tables are run, 288 runs). Equal queries mean the Banking runs prove both; a difference makes the kernel copy a stale
+     * fixture, to be retired as the framework's pnl-vs-exposure sample was.
+     */
+    @Test
+    void theKernelCopyOfTheCounterpartyReportLowersToTheSameQueriesAsTheBankingCopy() throws Exception {
+        List<Path> roots = roots();
+        Path kernel = find(roots, "kernel/drishti-server/src/test/resources/bi/samples/reports/counterparty-risk.report.yaml");
+        Path banking = find(roots, "modules/banking/bi/reports/counterparty-risk.report.yaml");
+        assumeTrue(kernel != null && banking != null, "both copies of the counterparty-risk report are needed (set -Drupaka.migrator.corpus)");
+        Map<String, String> a = lowered(kernel);
+        Map<String, String> b = lowered(banking);
+        List<String> differences = new ArrayList<>();
+        for (String panel : new TreeSet<>(java.util.stream.Stream.concat(a.keySet().stream(), b.keySet().stream()).toList())) {
+            if (!java.util.Objects.equals(a.get(panel), b.get(panel))) {
+                differences.add(panel + ": kernel " + a.get(panel) + " | banking " + b.get(panel));
+            }
+        }
+        assertThat(differences).as("the kernel copy lowers to the queries of the Banking copy; else it is a stale fixture (retire it)").isEmpty();
+        assertThat(a).as("the copies have queries").isNotEmpty();
     }
 }

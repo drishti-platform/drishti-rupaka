@@ -65,7 +65,7 @@ final class FoldCompare {
     }
 
     /** What one report gave. */
-    record Outcome(List<Diff> diffs, int panels, int plans, int hosted, int controls, int runs, String note) {}
+    record Outcome(List<Diff> diffs, int panels, int plans, int hosted, int controls, int runs, String note, Set<String> features) {}
 
     private static final ObjectMapper JSON = new ObjectMapper().configure(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS, true);
     private static final Set<String> HOSTED_DOCUMENTED = Set.of("perspective-grid", "perspective-pivot", "perspective-chart", "live-chart");
@@ -101,18 +101,18 @@ final class FoldCompare {
     static Outcome compare(String text, Path file, FoldDatasets catalogue, java.util.function.UnaryOperator<String> mutate, boolean execute) {
         ReportParser.Result parsed = ReportParser.parse(text);
         if (parsed.report() == null) {
-            return new Outcome(List.of(new Diff("F-OLD-UNREADABLE", "", "the old path does not read the report: " + parsed.problems())), 0, 0, 0, 0, 0, "");
+            return new Outcome(List.of(new Diff("F-OLD-UNREADABLE", "", "the old path does not read the report: " + parsed.problems())), 0, 0, 0, 0, 0, "", Set.of());
         }
         Report old = parsed.report();
         Migration m = ReportMigrator.migrate(text);
         if (!m.ok()) {
-            return new Outcome(List.of(new Diff("F-REFUSED", "", "the migrator refuses the report: " + m.refusals())), 0, 0, 0, 0, 0, "");
+            return new Outcome(List.of(new Diff("F-REFUSED", "", "the migrator refuses the report: " + m.refusals())), 0, 0, 0, 0, 0, "", Set.of());
         }
         Sutra sutra;
         try {
             sutra = SutraProbe.parse(mutate.apply(m.yaml()));
         } catch (RuntimeException e) {
-            return new Outcome(List.of(new Diff("F-NEW-UNREADABLE", "", "the migrated Sutra does not compile: " + e.getMessage())), 0, 0, 0, 0, 0, "");
+            return new Outcome(List.of(new Diff("F-NEW-UNREADABLE", "", "the migrated Sutra does not compile: " + e.getMessage())), 0, 0, 0, 0, 0, "", Set.of());
         }
         Dataset ds = null;
         String note = "";
@@ -133,7 +133,7 @@ final class FoldCompare {
         if (execute && ds != null) {
             c.execute(catalogue.texts(old.model(), file), file);
         }
-        return new Outcome(c.diffs, c.panels, c.plans, c.hosted, c.controls, c.runs, note.isEmpty() ? c.execNote : note);
+        return new Outcome(c.diffs, c.panels, c.plans, c.hosted, c.controls, c.runs, note.isEmpty() ? c.execNote : note, FoldFeatures.of(old, ds, c.queries.values()));
     }
 
     // ---- the run -----------------------------------------------------------------------------------------------------
@@ -202,7 +202,7 @@ final class FoldCompare {
         String newDates = dates instanceof Map<?, ?> d ? blank((String) d.get("from")) + ".." + blank((String) d.get("to")) : "";
         same("F-DATES", "dates", "the report's dates", oldDates, newDates);
         String asOf = "per-table".equals(old.asOf()) ? "" : blank(old.asOf());
-        same("F-AS-OF", "as-of", "the as-of rule", asOf, blank((String) sutra.extension("as-of")));
+        same("F-AS-OF", "as-of", "the as-of rule", asOf, "per-table".equals(sutra.extension("as-of")) ? "" : blank((String) sutra.extension("as-of")));   // per-table written is the default
         same("F-SELECTION", "selection", "the selection mode", blank(old.selection()).isBlank() ? "single" : blank(old.selection()), blank((String) sutra.extension("selection")));   // GL1: no word is the old default, written as single
         same("F-PERSPECTIVE", "perspective", "the perspective", blank(old.perspective()), blank((String) sutra.extension("perspective")));
         List<Object> oldLinks = new ArrayList<>();
@@ -627,7 +627,7 @@ final class FoldCompare {
         VisualQueries.Built built = null;
         if (ds != null) {
             try {
-                built = VisualQueries.build(old, op, v, ReportState.of(JSON.createObjectNode()), ds, BiReportProperties.defaults(), (field, n, by, desc, ctx, from, to) -> List.of(TOP_MARK + field + "|" + n + "|" + by
+                built = VisualQueries.build(old, op, v, FoldTime.old(old, ReportState.of(JSON.createObjectNode())), ds, BiReportProperties.defaults(), (field, n, by, desc, ctx, from, to) -> List.of(TOP_MARK + field + "|" + n + "|" + by
                         + "|" + (desc ? "desc" : "asc")));
             } catch (RuntimeException e) {
                 diff("F-OLD-QUERY", at, "the old path cannot build the query: " + e.getMessage());
@@ -636,7 +636,14 @@ final class FoldCompare {
         }
         plans++;
         if (built != null) {                                                                // the new side is what the production host asks for the lowered query (G4-6)
-            newSide(LoweredHost.query(q, ds, p, LoweredHost.Slots.NONE, BiReportProperties.defaults()), (Map<String, Object>) q.get("mq"), built, v, at);
+            Map<String, Object> host;
+            try {
+                host = LoweredHost.query(q, ds, p, LoweredHost.Slots.NONE, BiReportProperties.defaults(), FoldTime.HOST);
+            } catch (RuntimeException e) {
+                diff("F-NEW-QUERY", at, "the host function refuses the lowered query: " + e.getMessage());
+                return;
+            }
+            newSide(host, (Map<String, Object>) q.get("mq"), built, v, at);
         }
         slots(op, v, p, q, at);
     }
@@ -646,8 +653,8 @@ final class FoldCompare {
         Map<String, Object> hostSelect = (Map<String, Object>) host.get("select");
         List<String> fields = (List<String>) hostSelect.get("fields");
         List<String> measures = (List<String>) hostSelect.get("measures");
-        // dates: literal in the new plan's time window, else the host's time rules
-        Map<String, Object> time = mq.get("time") instanceof Map<?, ?> t ? (Map<String, Object>) t : Map.of();
+        // dates: what the host asks after it has worked out the time rules, against what the old path asks after the report's as-of rule (both end in AsOfRule.day)
+        Map<String, Object> time = host.get("time") instanceof Map<?, ?> t ? (Map<String, Object>) t : Map.of();
         ModelQuery old = built.query();
         List<String> shortFields = fields;
         same("F-QUERY-FIELDS", at, "the query's fields", old.fields(), shortFields);
