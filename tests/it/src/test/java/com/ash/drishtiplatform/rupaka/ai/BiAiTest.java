@@ -213,4 +213,29 @@ class BiAiTest extends BiAiSupport {
         assertThat(why.path("lineage").path("sources").get(0).path("dataset").asText() + "@" + why.path("lineage").path("sources").get(0).path("version").asText())
                 .isEqualTo("bi.lake_trade@1.0.0");
     }
+
+    /** BASE served as the visual's Sutra: what explain answered while the base query came from the old builder (recorded before the reason was retired) is what it answers now. */
+    @Test
+    void explainAnswersWhatTheOldBuilderBaseQueryGave() throws Exception {
+        StringBuilder all = new StringBuilder();
+        for (String[] c : new String[][] {{"rita", "bi-risk", "total"}, {"rita", "bi-risk", "by-desk"}, {"hana", "desk-head", "by-desk"}, {"ann", "bi-analyst", "by-desk"}}) {
+            Map<String, Object> body = Map.of("report", REPORT, "page", "main", "visual", c[2], "state", Map.of("dates", Map.of("from", "2026-10-08", "to", "2026-10-08")));
+            JsonNode r = ok(send("/api/v1/bi/ai/explain", as(c[0], c[1]), body));
+            all.append(c[0]).append(' ').append(c[2]).append(" => ").append(r.path("value")).append(' ').append(r.path("breakdown")).append('\n');
+        }
+        String[] got = all.toString().split("\n");
+        String[] was = RECORDED_EXPLAIN_OLD.split("\n");
+        assertThat(got).hasSameSizeAs(was);
+        for (int i = 0; i < got.length; i++) {
+            int g = got[i].indexOf('[');
+            int w = was[i].indexOf('[');
+            assertThat(got[i].substring(0, g)).isEqualTo(was[i].substring(0, w));
+            assertThat(new com.fasterxml.jackson.databind.ObjectMapper().readTree(got[i].substring(g))).as(got[i].substring(0, g)).isEqualTo(new com.fasterxml.jackson.databind.ObjectMapper().readTree(was[i].substring(w)));
+        }
+    }
+
+    static final String RECORDED_EXPLAIN_OLD = "rita total => 300000.0 [{\"dimension\":\"trades.desk\",\"members\":[{\"member\":\"DESK-C\",\"value\":108000.0,\"share\":36.0},{\"member\":\"DESK-B\",\"value\":100000.0,\"share\":33.3},{\"member\":\"DESK-A\",\"value\":92000.0,\"share\":30.7}]},{\"dimension\":\"trades.book\",\"members\":[{\"member\":\"BOOK-3\",\"value\":108000.0,\"share\":36.0},{\"member\":\"BOOK-2\",\"value\":100000.0,\"share\":33.3},{\"member\":\"BOOK-1\",\"value\":92000.0,\"share\":30.7}]},{\"dimension\":\"trades.currency\",\"members\":[{\"member\":\"EUR\",\"value\":156000.0,\"share\":52.0},{\"member\":\"USD\",\"value\":144000.0,\"share\":48.0}]}]\n" +
+            "rita by-desk => 300000.0 [{\"dimension\":\"trades.desk\",\"members\":[{\"member\":\"DESK-C\",\"value\":108000.0,\"share\":36.0},{\"member\":\"DESK-B\",\"value\":100000.0,\"share\":33.3},{\"member\":\"DESK-A\",\"value\":92000.0,\"share\":30.7}]},{\"dimension\":\"trades.book\",\"members\":[{\"member\":\"BOOK-3\",\"value\":108000.0,\"share\":36.0},{\"member\":\"BOOK-2\",\"value\":100000.0,\"share\":33.3},{\"member\":\"BOOK-1\",\"value\":92000.0,\"share\":30.7}]},{\"dimension\":\"trades.currency\",\"members\":[{\"member\":\"EUR\",\"value\":156000.0,\"share\":52.0},{\"member\":\"USD\",\"value\":144000.0,\"share\":48.0}]}]\n" +
+            "hana by-desk => 92000.0 [{\"dimension\":\"trades.desk\",\"members\":[{\"member\":\"DESK-A\",\"value\":92000.0,\"share\":100.0}]},{\"dimension\":\"trades.book\",\"members\":[{\"member\":\"BOOK-1\",\"value\":92000.0,\"share\":100.0}]},{\"dimension\":\"trades.currency\",\"members\":[{\"member\":\"EUR\",\"value\":52000.0,\"share\":56.5},{\"member\":\"USD\",\"value\":40000.0,\"share\":43.5}]}]\n" +
+            "ann by-desk => 300000.0 [{\"dimension\":\"trades.desk\",\"members\":[{\"member\":\"DESK-C\",\"value\":108000.0,\"share\":36.0},{\"member\":\"DESK-B\",\"value\":100000.0,\"share\":33.3},{\"member\":\"DESK-A\",\"value\":92000.0,\"share\":30.7}]},{\"dimension\":\"trades.book\",\"members\":[{\"member\":\"BOOK-3\",\"value\":108000.0,\"share\":36.0},{\"member\":\"BOOK-2\",\"value\":100000.0,\"share\":33.3},{\"member\":\"BOOK-1\",\"value\":92000.0,\"share\":30.7}]},{\"dimension\":\"trades.currency\",\"members\":[{\"member\":\"EUR\",\"value\":156000.0,\"share\":52.0},{\"member\":\"USD\",\"value\":144000.0,\"share\":48.0}]}]\n";
 }

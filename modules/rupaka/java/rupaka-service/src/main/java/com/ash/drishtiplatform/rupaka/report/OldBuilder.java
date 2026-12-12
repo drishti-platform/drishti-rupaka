@@ -25,14 +25,8 @@ import java.util.Set;
  */
 public enum OldBuilder {
 
-    /** {@link BiReportService#footprint}: what a visual would read, sized from metadata. */
-    FOOTPRINT,
-    /** {@link BiReportService#accessProfile}: the profile an answer may be shared under. */
-    ACCESS_PROFILE,
     /** A report the migrator refuses in words (for example a sort by a field parameter, {@code MIG-107}): it has no Sutra yet. */
-    MIGRATION_REFUSED,
-    /** {@link BiReportService#base}: the visual's query for the designer and the AI. */
-    BASE;
+    MIGRATION_REFUSED;
 
     /** The word the answer carries. */
     public String served() {
