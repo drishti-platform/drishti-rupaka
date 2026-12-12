@@ -38,7 +38,7 @@ class OldPainterBoundaryTest {
     /** Today's types: shrink-only. */
     private static final Set<String> TODAY = Set.of("MATRIX", "SLICER", "PERSPECTIVE_GRID", "PERSPECTIVE_PIVOT", "PERSPECTIVE_CHART", "PYTHON",
             "VEGA_LITE", "LIVE_CHART", "ENTITY_VIEW", "TILE", "TEXT", "IMAGE", "BUTTON", "DECOMPOSITION", "BOX",
-            "SUNBURST", "ICICLE");
+            "SUNBURST", "ICICLE", "BAR", "COLUMN", "LINE", "AREA", "COMBO", "PIE", "DONUT", "FUNNEL", "CALENDAR", "HEATMAP", "MAP");
 
     @Test
     void theListOfTypesOnlyShrinks() {
@@ -47,11 +47,9 @@ class OldPainterBoundaryTest {
     }
 
     @Test
-    void theSutraPainterDrawsThePanelKindsAndTheBridgeKindsAndNothingElse() {
-        Set<String> both = new HashSet<>(SutraViews.PANEL_KINDS);
-        both.addAll(SutraViews.BRIDGE_KINDS);
-        assertThat(SutraViews.REPORT_KINDS).isEqualTo(both);
-        assertThat(SutraViews.BRIDGE_KINDS).as("the bridge only shrinks").isSubsetOf("bar", "column", "line", "area", "combo", "pie", "donut", "funnel", "calendar", "heatmap", "map");
+    void theSutraPainterDrawsThePanelKindsAndNothingElse() {
+        assertThat(SutraViews.REPORT_KINDS).as("there is no bridge: a type is a panel kind or old-painted").isEqualTo(SutraViews.PANEL_KINDS);
+        assertThat(OldPainter.types()).as("the map has no panel word yet and is old-painted whole").contains("map");
     }
 
     @Test

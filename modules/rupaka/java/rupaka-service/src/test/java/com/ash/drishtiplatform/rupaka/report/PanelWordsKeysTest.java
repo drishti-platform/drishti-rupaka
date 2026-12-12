@@ -49,7 +49,7 @@ class PanelWordsKeysTest {
 
     private static Set<String> keysOf(String type) throws IOException {
         Set<String> keys = new HashSet<>();
-        for (String file : List.of("card", "table", "other-chart")) {
+        for (String file : List.of("card", "table", "chart", "other-chart")) {
             JsonNode doc = spec(file);
             List<String> types = new ArrayList<>();
             doc.get("x-types").forEach(t -> types.add(t.asText()));

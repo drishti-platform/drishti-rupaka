@@ -42,9 +42,17 @@ final class PanelWords {
      * quietly. {@code well:<name>} is a well the old draw reads. What is left: the sunburst and icicle {@code colour} well (a status tone per node needs a tree key, {@code toneBy},
      * that the language does not have yet). The matrix is not here: it is not a panel kind of this class ({@link OldPainter#MATRIX}).
      */
-    static final Map<String, Set<String>> UNCARRIED = Map.of(
-            "sunburst", Set.of("well:colour"),
-            "icicle", Set.of("well:colour"));
+    static final Map<String, Set<String>> UNCARRIED = Map.ofEntries(
+            Map.entry("sunburst", Set.of("well:colour")), Map.entry("icicle", Set.of("well:colour")),
+            // the chart visuals' format keys with no word of the chart panel yet (spec/1/analytic-format/chart.yaml and other-chart.yaml; the keys each type has): a look, an axis, a colour, the period
+            Map.entry("bar", Set.of("labels", "labelDensity", "labelPosition", "valueAxis", "categoryAxis", "legend", "colour", "seriesColours", "multiples", "period", "conditional", "rules")),
+            Map.entry("column", Set.of("labels", "labelDensity", "labelPosition", "valueAxis", "categoryAxis", "legend", "colour", "seriesColours", "multiples", "period", "conditional", "rules")),
+            Map.entry("line", Set.of("labels", "labelDensity", "labelPosition", "smooth", "valueAxis", "categoryAxis", "legend", "colour", "seriesColours", "multiples", "period")),
+            Map.entry("area", Set.of("labels", "labelDensity", "labelPosition", "smooth", "valueAxis", "categoryAxis", "legend", "colour", "seriesColours", "multiples", "period")),
+            Map.entry("combo", Set.of("labels", "labelDensity", "labelPosition", "smooth", "valueAxis", "categoryAxis", "legend", "colour", "seriesColours", "multiples", "period")),
+            Map.entry("pie", Set.of("labels", "labelStyle", "legend", "colour", "seriesColours")), Map.entry("donut", Set.of("labels", "labelStyle", "legend", "colour", "seriesColours")),
+            Map.entry("funnel", Set.of("labels", "labelStyle", "colour", "seriesColours")), Map.entry("heatmap", Set.of("labels", "legend", "colour")),
+            Map.entry("calendar", Set.of("labels", "colour")));
 
     /** The analytic-format keys each panel type reads (a key of {@code spec/1/analytic-format} is carried here, listed in {@link #UNCARRIED}, or in {@link #LOOK_ONLY}). */
     static final Map<String, Set<String>> CARRIED = Map.ofEntries(
@@ -52,7 +60,11 @@ final class PanelWords {
             Map.entry("card", Set.of("numberFormat", "conditional", "rules")), Map.entry("kpi", Set.of("numberFormat", "conditional", "rules", "goodWhen")),
             Map.entry("gauge", Set.of("numberFormat", "conditional", "rules", "min", "max")), Map.entry("histogram", Set.of("numberFormat")),
             Map.entry("waterfall", Set.of("numberFormat")), Map.entry("treemap", Set.of("numberFormat")), Map.entry("scatter", Set.of("numberFormat")),
-            Map.entry("bubble", Set.of("numberFormat")), Map.entry("sunburst", Set.of("numberFormat")), Map.entry("icicle", Set.of("numberFormat")));
+            Map.entry("bubble", Set.of("numberFormat")), Map.entry("sunburst", Set.of("numberFormat")), Map.entry("icicle", Set.of("numberFormat")),
+            Map.entry("bar", Set.of("numberFormat", "stacked", "percent", "axisTitles")), Map.entry("column", Set.of("numberFormat", "stacked", "percent", "axisTitles")),
+            Map.entry("line", Set.of("numberFormat", "axisTitles")), Map.entry("area", Set.of("numberFormat", "stacked", "percent", "axisTitles")),
+            Map.entry("combo", Set.of("numberFormat", "axisTitles")), Map.entry("pie", Set.of("numberFormat")), Map.entry("donut", Set.of("numberFormat")),
+            Map.entry("funnel", Set.of("numberFormat")), Map.entry("calendar", Set.of("numberFormat")), Map.entry("heatmap", Set.of("numberFormat")));
 
     /** Looks the Elements painter owns (theme, frame, legend, labels); named so that a new analytic-format key cannot slip past the guard unseen. */
     static final Set<String> LOOK_ONLY = Set.of("rowBanding", "wrap", "fontSize", "calloutSize", "showLabel", "labels", "labelStyle", "legend", "colour", "seriesColours",
@@ -110,6 +122,8 @@ final class PanelWords {
         for (String key : listed.stream().sorted().toList()) {
             if (key.startsWith("well:") && !v.wells().getOrDefault(key.substring(5), List.of()).isEmpty()) {
                 used.add(key);
+            } else if (!key.startsWith("well:") && v.format().get(key) != null) {
+                used.add(key);                                     // a format key the panel has no word for: the old painter draws the visual
             }
         }
         return used;
@@ -134,6 +148,11 @@ final class PanelWords {
      * @param totals the engine's grand total ({@code table.totalFrom}), by column name
      */
     static Mapped of(Source v, List<?> cols, List<?> rows, List<?> levels, Map<String, String> formats, Set<String> measures, Totals totals) {
+        return of(v, cols, rows, levels, formats, measures, totals, ChartWords.Extras.NONE);
+    }
+
+    /** As above; {@code extras} is what a chart's rows carry besides the answer's own: the highlighted part and this visual's selection. */
+    static Mapped of(Source v, List<?> cols, List<?> rows, List<?> levels, Map<String, String> formats, Set<String> measures, Totals totals, ChartWords.Extras extras) {
         Map<String, String> field = new LinkedHashMap<>();       // column name -> field name
         List<String> names = new ArrayList<>();
         for (Object c : cols) {
@@ -162,6 +181,10 @@ final class PanelWords {
         Map<String, List<String>> w = v.wells();
         if ("sunburst".equals(v.type()) || "icicle".equals(v.type())) {
             return partition(v, names, field, rows, levels, formats, w);
+        }
+        if (ChartWords.TYPES.contains(v.type())) {
+            Map<String, Object> chart = ChartWords.panel(v, field, names, objects, rows, formats, extras);
+            return chart == null ? null : new Mapped(chart, objects, field, Map.of());
         }
         Words words = new Words(field, formats, v, w, rows.size());
         Map<String, Object> trow = new LinkedHashMap<>();                                    // the engine's grand total by column name
