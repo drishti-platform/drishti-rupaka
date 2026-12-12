@@ -32,7 +32,7 @@ import org.springframework.web.bind.annotation.RestController;
  * never stored, answered as the published path answers: {@link SutraAsk#preview}) {@code /suggest} (the best visual for dropped fields) and {@code /open} (an item's body for the canvas: a Sutra as it is, an old report converted,
  * {@link StudioOpen}). Saving is the item API's ({@code PUT /items/{id}} with the item's etag as {@code baseEtag}; a new item for a converted report): bytes in are bytes out.
  */
-@RestController
+@RestController("rupakaStudioController")     // not the default name: the framework has a StudioController of its own, and a context that holds both (Banking's tests serve Rupaka beside the server) refuses two of one name
 @RequestMapping("/api/v1/bi/studio")
 public class StudioController {
 
