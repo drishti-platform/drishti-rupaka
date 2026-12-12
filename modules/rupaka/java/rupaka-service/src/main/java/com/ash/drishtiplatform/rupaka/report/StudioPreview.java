@@ -130,12 +130,17 @@ final class StudioPreview {
     }
 
     /** One painted panel of an answered panel: the ViewModel panel {@link SutraViews#panel} builds, or a panel with an {@code error} in words when the type is not drawn here. */
-    static Map<String, Object> drawn(Panel panel, Map<String, Object> answer, Dataset dataset) {
+    static Map<String, Object> drawn(Panel panel, Map<String, Object> answer, Dataset dataset, Map<String, Object> frame) {
         Report.Visual visual = visualOf(panel);
         SutraViews.Painted painted = visual == null ? null : SutraViews.panel(visual, answer, List.of(), dataset);
         if (painted == null || !(painted.view().get("panels") instanceof List<?> l) || l.isEmpty() || !(l.get(0) instanceof Map<?, ?> m)) {
             return undrawn(panel, "the canvas does not draw " + (visual == null ? panel.kind().id() : visual.type()) + " panels here yet");
         }
+        painted.view().forEach((k, v) -> {
+            if (!"panels".equals(k)) {
+                frame.putIfAbsent(k, v);                      // the page's own words (ref, title, strip, provenance ...) are those the painter built
+            }
+        });
         Map<String, Object> out = new LinkedHashMap<>();
         m.forEach((k, v) -> out.put(String.valueOf(k), v));
         return out;

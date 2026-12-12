@@ -40,7 +40,7 @@ assets:
   - js/drishti_bi-phone.js
   - js/drishti_bi-report*.js
   - js/drishti_bi-runs*.js
-  - js/drishti_rupaka-studio-host.js
+  - js/drishti_rupaka-studio-*.js
   - studio/*
   - js/drishti_bi-statement.js
   - js/drishti_bi-studio.js

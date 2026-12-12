@@ -24,19 +24,15 @@
 <title>Canvas · {{ item }} · {{ PRODUCT }}</title>
 <link rel="stylesheet" href="{{ BASE }}/static/studio/drishti-elements/{{ STUDIO_ELEMENTS }}/drishti-elements.css?v={{ ASSET_V }}">
 <link rel="stylesheet" href="{{ BASE }}/static/studio/rachana_studio.css?v={{ ASSET_V }}">
-<script>if (typeof window.drishti_url !== 'function') { window.drishti_url = function (p) { return "{{ BASE }}" + p; }; }</script>
 <script src="{{ BASE }}/static/studio/drishti-elements/{{ STUDIO_ELEMENTS }}/drishti-elements.js?v={{ ASSET_V }}"></script>
 <script src="{{ BASE }}/static/studio/js-yaml.min.js?v={{ ASSET_V }}"></script>
 <script src="{{ BASE }}/static/studio/drishti_rachana-studio.js?v={{ ASSET_V }}"></script>
 <script src="{{ BASE }}/static/js/drishti_adddata.js?v={{ ASSET_V }}"></script>
 <script src="{{ BASE }}/static/js/drishti_rupaka-studio-host.js?v={{ ASSET_V }}"></script>
+<script src="{{ BASE }}/static/js/drishti_rupaka-studio-start.js?v={{ ASSET_V }}" defer></script>
 </head>
 <body>
-<div id="studio" class="rs" data-ready="no" data-item="{{ item }}"></div>
-<p class="rs-note" style="margin:.5rem 1rem"><a href="{{ BASE }}/bi/design/{{ item | urlencode }}" data-open-old>Open in the old designer</a> · <a href="{{ BASE }}/bi/designer">Designer start</a></p>
-<script>
-  window.Drishti.rachanaStudio.startStudio(document.getElementById("studio"), window.Drishti.rupakaStudioHost.make({ item: {{ item | tojson }} }))
-    .catch(function (e) { document.getElementById("studio").textContent = "The canvas could not start: " + (e && e.message || e); });
-</script>
+<div id="studio" class="rs" data-ready="no" data-item="{{ item }}" data-base="{{ BASE }}"></div>
+<p class="rs-note"><a href="{{ BASE }}/bi/design/{{ item | urlencode }}" data-open-old>Open in the old designer</a> · <a href="{{ BASE }}/bi/designer">Designer start</a></p>
 </body>
 </html>

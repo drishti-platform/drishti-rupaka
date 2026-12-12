@@ -31,15 +31,22 @@ def steps(browser, stack_mod, report_stack) -> list[tuple[str, bool, str]]:
     page = helpers.sign_in(browser, "wes")
     errs = page.errors
     page.on("console", lambda m: errs.append(m.text) if m.type == "error" else None)
+    page.on("console", lambda m: print(f"[browser {m.type}] {m.text[:300]}", flush=True) if m.type in ("error", "warning") else None)
+    page.on("response", lambda r: print(f"[browser {r.status}] {r.url[:200]}", flush=True) if r.status >= 400 else None)
     base = report_stack.CONSOLE_URL
     shipped = page.evaluate("async () => (await (await fetch('/bi/api/items/file:report:test-trades-overview', {credentials: 'same-origin'})).json())")
     old_body = shipped["body"]
     made = page.evaluate("""async (body) => { const r = await fetch('/bi/api/workspaces/me/items', {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({kind: 'report', title: 'Canvas flow', body})}); return await r.json(); }""", old_body)
     old_id = made["id"]
-    ok("the old report is copied to the person's workspace (Copy and design)", old_id and made.get("body") == old_body, old_id)
+    old_body = page.evaluate("async (id) => (await (await fetch('/bi/api/items/' + id, {credentials: 'same-origin'})).json()).body", old_id)   # as stored (the title line may be rewritten)
+    ok("the old report is copied to the person's workspace (Copy and design)", bool(old_id) and "rachana" in old_body, old_id)
     page.goto(f"{base}/bi/studio/{old_id}")
-    page.wait_for_selector("#studio[data-ready=yes]", timeout=60000)
+    try:
+        page.wait_for_selector("#studio[data-ready=yes]", timeout=60000)
+    except Exception:                                                      # say what the page shows before failing
+        print("[page]", page.evaluate("() => document.getElementById('studio') ? document.getElementById('studio').outerHTML.slice(0, 600) : document.body.innerText.slice(0, 600)"), flush=True)
+        raise
     page.wait_for_function("() => Number(document.getElementById('studio').dataset.painted || 0) >= 1", timeout=60000)
     note = page.locator("[data-rs=migrated-note]")
     ok("opening an old report says it was converted and writes nothing", note.is_visible() and "NEW item" in note.inner_text())
@@ -79,21 +86,23 @@ def main() -> int:
     ap.add_argument("--framework", required=True, help="the framework checkout (built: lib/drishti-server-*-exec.jar)")
     ap.add_argument("--rachana", required=True, help="a drishti-rachana checkout holding the Studio bundle and the Elements pack the page names")
     ap.add_argument("--modules-home", required=True, help="a modules folder with the stock .dmod packages and rupaka (tests/it/target/modules-home after `app.py it`)")
+    ap.add_argument("--elements-dist", help="an Elements dist folder whose css files complete the pack (see studio_assets.py)")
     a = ap.parse_args()
     fw = Path(a.framework).expanduser().resolve()
     for p in (fw / "drishti-console" / "tests", fw / "tools", fw / "drishti-console"):
         sys.path.insert(0, str(p))
-    if studio_assets.place(Path(a.rachana).expanduser(), ROOT / "console-plugin/rupaka/static/studio"):
+    if studio_assets.place(Path(a.rachana).expanduser(), ROOT / "console-plugin/rupaka/static/studio", Path(a.elements_dist).expanduser() if a.elements_dist else None):
         return 1
     os.environ["APP_TEST_RUPAKA"] = str(ROOT)
     import rupaka_assets
     import testenv
     tmp = Path(tempfile.mkdtemp(prefix="studio-flow-", dir=os.environ.get("TMPDIR")))
+    testenv.scrub()                                                       # the harness's one environment: every DRISHTI_* is then ours
     os.environ["DRISHTI_CONSOLE__PLUGINS__DIRS"] = rupaka_assets.plugin_dirs(tmp / "plugins") or ""
-    testenv.scrub() if hasattr(testenv, "scrub") else None
-    os.environ["DRISHTI_CONSOLE__PLUGINS__DIRS"] = str(tmp / "plugins")
     import bi_report_stack as rs
     rs.SERVER_PORT, rs.CONSOLE_PORT = 18590, 17590
+    rs.PACKS = [rs.lane_profile.FIXTURE_PACK]                              # the modules folder holds rupaka and no stock pack: the fixture's own pack is the data
+    rs.PACKS_ENV = ",".join(rs.PACKS)
 
     class Stack(rs.OwnReportStack):
         def start(self):

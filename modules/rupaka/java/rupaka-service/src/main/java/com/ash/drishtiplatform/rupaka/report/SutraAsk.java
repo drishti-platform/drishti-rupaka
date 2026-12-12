@@ -216,6 +216,7 @@ public final class SutraAsk {
         }
         List<Object> panels = new ArrayList<>();
         List<Object> marks = new ArrayList<>();
+        Map<String, Object> frame = new LinkedHashMap<>();
         for (Panel panel : Lowering.flatten(s.panels())) {
             Map<String, Object> q = queries.get(panel.id());
             Map<String, Object> shown = new LinkedHashMap<>();
@@ -224,7 +225,7 @@ public final class SutraAsk {
                     shown = StudioPreview.undrawn(panel, "a panel of kind " + panel.kind().id() + " has no wells: the canvas draws panels with wells for now");
                 } else {
                     Asked a = asked(who, s, q, panel, controls, date);
-                    shown = StudioPreview.drawn(panel, a.answer(), a.dataset());
+                    shown = StudioPreview.drawn(panel, a.answer(), a.dataset(), frame);
                     marks.add(StudioPreview.marks(panel.id(), a.answer()));
                 }
             } catch (RuntimeException e) {
@@ -233,7 +234,7 @@ public final class SutraAsk {
             shown.put(StudioPreview.SOURCE_LINE, lines.of(panel.location() == null || !"sutra.yaml".equals(panel.location().file()) ? 0 : panel.location().line()));
             panels.add(shown);
         }
-        Map<String, Object> view = new LinkedHashMap<>();
+        Map<String, Object> view = new LinkedHashMap<>(frame);
         view.put("panels", panels);
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("viewModel", view);

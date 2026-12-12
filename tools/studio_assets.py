@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parent.parent
 PIN = re.search(r'STUDIO_ELEMENTS = "([^"]+)"', (ROOT / "console-plugin/rupaka/routes/pages_routes.py").read_text(encoding="utf-8")).group(1)
 
 
-def place(rachana: Path, into: Path) -> int:
+def place(rachana: Path, into: Path, dist: Path | None = None) -> int:
     studio = rachana / "js/packages/rachana-studio"
     pack = rachana / "js/vendor/drishti-elements" / PIN
     yaml = rachana / "js/vendor/js-yaml/4.1.0"
@@ -36,6 +36,10 @@ def place(rachana: Path, into: Path) -> int:
     shutil.copytree(pack, into / "drishti-elements" / PIN)
     for src, dst in files.items():
         shutil.copyfile(src, dst)
+    if dist is not None:  # the console's CSP loads stylesheets as files: the pack has none, the dist build has them
+        target = into / "drishti-elements" / PIN
+        shutil.copytree(dist / "css", target / "css", dirs_exist_ok=True)
+        shutil.copyfile(dist / "elements/drishti-views/drishti_views.css", target / "elements/drishti-views/drishti_views.css")
     print(f"studio_assets: placed the bundle, css, js-yaml and Elements {PIN} in {into}")
     return 0
 
@@ -44,8 +48,9 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--rachana", required=True, help="a drishti-rachana checkout (the one the pin names)")
     ap.add_argument("--into", default=str(ROOT / "console-plugin/rupaka/static/studio"))
+    ap.add_argument("--elements-dist", help="an Elements `cli.py dist` folder (drishti-elements-X.Y.Z): its css files are added to the pack")
     a = ap.parse_args()
-    return place(Path(a.rachana).expanduser(), Path(a.into).expanduser())
+    return place(Path(a.rachana).expanduser(), Path(a.into).expanduser(), Path(a.elements_dist).expanduser() if a.elements_dist else None)
 
 
 if __name__ == "__main__":

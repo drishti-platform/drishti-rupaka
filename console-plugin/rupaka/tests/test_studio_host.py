@@ -86,10 +86,12 @@ def test_the_host_opens_converts_saves_as_a_new_item_and_keeps_the_bytes_of_a_su
 
 def test_the_page_the_route_and_the_plugin_files_agree():
     plugin = (PLUGIN / "plugin.yaml").read_text(encoding="utf-8")
-    assert "bi/studio_canvas.html" in plugin and "/bi/studio/" in plugin and "js/drishti_rupaka-studio-host.js" in plugin and "studio/*" in plugin
+    assert "bi/studio_canvas.html" in plugin and "/bi/studio/" in plugin and "js/drishti_rupaka-studio-*.js" in plugin and "studio/*" in plugin
     page = (PLUGIN / "templates/bi/studio_canvas.html").read_text(encoding="utf-8")
-    for needle in ("drishti_rachana-studio.js", "drishti_rupaka-studio-host.js", "js-yaml.min.js", "drishti_adddata.js", "startStudio", "/bi/design/"):
+    for needle in ("drishti_rachana-studio.js", "drishti_rupaka-studio-host.js", "drishti_rupaka-studio-start.js", "js-yaml.min.js", "drishti_adddata.js", "/bi/design/", 'data-base="{{ BASE }}"'):
         assert needle in page, needle
+    assert "<script>" not in page and " style=" not in page, "the console's policy allows no inline script or style"
+    assert "startStudio" in (PLUGIN / "static/js/drishti_rupaka-studio-start.js").read_text(encoding="utf-8")
     routes = (PLUGIN / "routes/pages_routes.py").read_text(encoding="utf-8")
     assert '"/bi/studio/{item:path}"' in routes and 'STUDIO_ELEMENTS = "' in routes
     pin = routes.split('STUDIO_ELEMENTS = "')[1].split('"')[0]

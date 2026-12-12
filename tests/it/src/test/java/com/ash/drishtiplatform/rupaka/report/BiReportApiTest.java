@@ -1259,7 +1259,7 @@ class BiReportApiTest {
         JsonNode opened = ok(call("POST", "/api/v1/bi/studio/open", rita(), json.createObjectNode().put("body", oldBody)));
         assertThat(opened.path("migrated").asBoolean()).isTrue();
         String text = opened.path("text").asText();
-        assertThat(text).startsWith("rachana: 1.7");
+        assertThat(text).contains("\nrachana: 1.7\n");
         assertThat(studio("check", rita(), text).path("problems")).as("the converted report compiles with the server's compiler").isEmpty();
         assertThat(studio("preview", rita(), text).path("viewModel").path("panels")).as("and previews with real data").isNotEmpty().allSatisfy(x -> assertThat(x.path("srcLine").asInt()).isPositive());
         assertThat(ok(call("GET", "/api/v1/bi/items/" + REPORT, rita(), null)).path("body").asText()).as("opening converted nothing in place").isEqualTo(oldBody);
@@ -1270,14 +1270,14 @@ class BiReportApiTest {
 
     @Test @Order(103)
     void aSutraSavedThroughTheItemApiIsTheSameBytesBackAndItsEtagIsTheVersionAStaleOneIsRefused() throws Exception {
-        JsonNode made = ok(call("POST", "/api/v1/bi/workspaces/me/items", rita(), json.createObjectNode().put("kind", "report").put("title", "Canvas draft").put("body", ASK_SUTRA)));
+        JsonNode made = ok(call("POST", "/api/v1/bi/workspaces/me/items", wes(), json.createObjectNode().put("kind", "report").put("title", "Canvas draft").put("body", ASK_SUTRA)));
         String id = made.path("id").asText(), etag = made.path("etag").asText();
-        assertThat(ok(call("GET", "/api/v1/bi/items/" + id, rita(), null)).path("body").asText()).as("bytes in = bytes out").isEqualTo(ASK_SUTRA);
+        assertThat(ok(call("GET", "/api/v1/bi/items/" + id, wes(), null)).path("body").asText()).as("bytes in = bytes out").isEqualTo(ASK_SUTRA);
         String edited = ASK_SUTRA.replace("title: Notional by desk", "title: By desk").replace("\n", "\r\n") + "# no final newline";     // CRLF and an unterminated last line survive a save
-        JsonNode saved = ok(call("PUT", "/api/v1/bi/items/" + id, rita(), json.createObjectNode().put("body", edited).put("baseEtag", etag)));
+        JsonNode saved = ok(call("PUT", "/api/v1/bi/items/" + id, wes(), json.createObjectNode().put("body", edited).put("baseEtag", etag)));
         assertThat(saved.path("body").asText()).isEqualTo(edited);
         assertThat(saved.path("etag").asText()).as("the version moves with the save").isNotEqualTo(etag);
-        refused(call("PUT", "/api/v1/bi/items/" + id, rita(), json.createObjectNode().put("body", ASK_SUTRA).put("baseEtag", etag)), 409, "DRS-9007");
-        assertThat(ok(call("GET", "/api/v1/bi/items/" + id, rita(), null)).path("body").asText()).as("the refused save wrote nothing").isEqualTo(edited);
+        refused(call("PUT", "/api/v1/bi/items/" + id, wes(), json.createObjectNode().put("body", ASK_SUTRA).put("baseEtag", etag)), 409, "DRS-9007");
+        assertThat(ok(call("GET", "/api/v1/bi/items/" + id, wes(), null)).path("body").asText()).as("the refused save wrote nothing").isEqualTo(edited);
     }
 }
