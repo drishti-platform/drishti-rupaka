@@ -2,6 +2,7 @@
 # Changelog
 
 ## Unreleased (i10b)
+- **Docs: the guide and tutorial for the whole canvas and the report page.** The start page, Properties (visual, wells, format, drill, measures, Move to the model), the passage flow, Propose with a note and Save a copy, the phone tiers, the keyboard, and the report page (cross-filter, first N of M, live, tooltip cards, the matrix).
 - **The canvas host saves a copy (parity row 25).** `save(path, text, {copy: true})` writes a NEW report item: in the person's private workspace for a shipped sample or an item they may not edit, else beside the item; the sample is never written.
 - **The canvas host's offer lists the model's hierarchies (parity row 4).** `offer` answers `hierarchies: [{name, levels}]` from the fields answer, for the canvas's Drill choice.
 - **The canvas host's offer carries `modelHref` (parity row 18).** The page of the model the text names (`/build/tables?kind=model&item=<id>`, the old designer's Move to the model); an implicit dataset model has none.

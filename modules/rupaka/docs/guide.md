@@ -78,17 +78,23 @@ A report the migrator refuses is an error in words. It is never drawn by an old 
 
 Open a report in the canvas from its page in the designer (**Open in the canvas**, address `/bi/studio/<item>`). The canvas is Rachana Studio, hosted by Rupaka. What you see is always the server's: the page is the posted draft asked as you (your row rules and masks) and painted by the same words as a published report, the Check is the server's compiler, and what you edit is the one Sutra text.
 
+### The start page
+
+`/bi/studio` is where the canvas starts. It lists **your drafts**: the reports of every workspace where you may add items, in one list; a click opens the report in the canvas (`/bi/studio/<item>`). **New report** asks for a title, the model or dataset it reads and the workspace, files a first Sutra with no panels on that model (`rachana: 1.7`, `version: 1`, `model:`, an empty page) and opens it. The report designer (`/bi/designer`) stays beside it.
+
+<!-- shot: studio-start-page -->
+
 ### The panes and the three layouts
 
 | Pane | What it is |
 |---|---|
 | **Fields** | the tables and models you may read, as a tree (masked columns are marked; a personal table says so), then the library fragments; **Add data** opens the same drawer as My data |
-| **Passage** | the place for describing a board in words, one line per panel (`- bar: Notional by Desk`). The page reads it against **the names you may see** (a masked or hidden field is not on offer, so it cannot be named) and answers a plan and questions; a name that matches nothing or two things is a question with up to three candidates, never a guess. Needs `rupaka:passage`; no model is involved |
+| **Passage** | the place for describing a board in words, one line per panel (`- bar: Notional by Desk`); [the flow](#describing-a-board-in-words) below. Needs `rupaka:passage`; no model is involved |
 | **Page** | the board as it will be published, on the 12-column grid |
-| **Properties** | what is written about the selected panel, and the form of a fragment |
+| **Properties** | edits the selected panel, its page and the report ([below](#properties)) |
 | **Advanced** | the Sutra text itself with the Check's problems; shown under the columns when you switch **Advanced** on |
 
-The same panes come in three arrangements, chosen from the header: **A** (passage and page as tabs), **B** (the passage beside the page; the default) and **C** (the page with a command line; the passage opens as a dock). On a tablet Fields and Properties become drawers (one open at a time; Escape closes it); on a phone every pane is stacked. **F6** and **Shift+F6** go round the panes.
+The same panes come in three arrangements, chosen from the header: **A** (passage and page as tabs), **B** (the passage beside the page; the default) and **C** (the page with a command line; the passage opens as a dock). On a tablet Fields and Properties become drawers (one open at a time; Escape closes it); on a phone one of Passage and Page shows (a two-button switch in the tools bar) and Fields and Properties are bottom sheets opened from the tools bar. **F6** and **Shift+F6** go round the panes.
 
 ### Selecting
 
@@ -100,15 +106,15 @@ Every edit is one step that patches only the lines it touches (comments, key ord
 
 | To | Button | Key (the page has the focus) |
 |---|---|---|
-| move the panel earlier or later | **Earlier**, **Later** | **Alt+Up**, **Alt+Down** |
-| one column narrower or wider | **Narrower**, **Wider** | **Alt+Left**, **Alt+Right** |
-| one row shorter or taller | **Shorter**, **Taller** | **Alt+Shift+Up**, **Alt+Shift+Down** |
+| move the panel earlier or later | **Earlier**, **Later** | **Alt+Up**, **Alt+Down**, or **Left**, **Right** |
+| one column narrower or wider | **Narrower**, **Wider** | **Alt+Left**, **Alt+Right**, or **Shift+Left**, **Shift+Right** |
+| one row shorter or taller | **Shorter**, **Taller** | **Alt+Shift+Up**, **Alt+Shift+Down**, or **Shift+Up**, **Shift+Down** |
 | copy the panel | **Duplicate** | **Ctrl+D** |
 | delete the panel | **Delete** | **Delete** |
 | add a panel | **Add a panel** (metric, table, bar, line or pie chart, text) | |
 | add or delete a page | **Add page** | |
 
-A move or a resize snaps to whole grid cells inside the 12 columns, and panels it now covers are pushed down. Dragging a panel onto another panel of the same list takes its place (the pointer way of Earlier and Later). A text that is written in flow style (`{ }`, `[ ]`) or with anchors cannot be patched safely: the edit is refused in words and you change it in **Advanced**.
+A move or a resize snaps to whole grid cells inside the 12 columns, and panels it now covers are pushed down. Dragging a panel onto another panel of the same list takes its place (the pointer way of Earlier and Later); the selected panel also has a frame with three handles (right, bottom, corner) that resize it by whole columns and rows, the same step as the buttons. A text that is written in flow style (`{ }`, `[ ]`) or with anchors cannot be patched safely: the edit is refused in words and you change it in **Advanced**.
 
 ### Dropping a field
 
@@ -118,7 +124,39 @@ Drag a field from **Fields** onto the page, or select it and press **Enter** (or
 
 A report written as the old report YAML is converted when you open it: nothing is written by opening, and a banner says so, with the migration's notes (`MIG-...`, above). **Save** writes the Sutra as a **new** item in the same workspace and the canvas carries on with that item; the old report stays as it was, never converted in place. A report that is already a Sutra is saved in place, byte for byte, and if someone saved it since you opened it the save is refused and says so. The old report page (`/bi/r/`) and the old designer, asked for an item whose body is a Sutra, answer in words and name the canvas.
 
-A panel the canvas cannot draw yet (a panel without wells, a kind the painter does not carry) says why under the page; in the Advanced text it is unchanged. The panel's own visual choices (the picker, wells, format) are edited in **Advanced** for now; the Properties pane shows what is written.
+A panel the canvas cannot draw yet (a panel without wells, a kind the painter does not carry) says why under the page; in the Advanced text it is unchanged.
+
+### Properties
+
+Properties edits whatever is selected, and every change is one step like the edits above (patching only its own key). **Name** renames the panel and follows the id wherever the report uses it (a page's phone and tablet lists, a brush's targets, a tooltip, a drill-through); a place it cannot follow stops the rename in words. **Visual** is the picker of visuals the server offers (`GET /api/v1/bi/studio/visuals`); changing it asks before it drops wells or format keys the new visual does not take. **Wells** are chips you add, remove and reorder; **Top N and sort**, **Format** (generated from the visual's format family, `GET /api/v1/bi/studio/format-schemas`), **Filters** at report, page and panel, **Controls**, **Interactions** (how the panels link) and **Page** (title, layout, tooltip page and the page's phone and tablet display: order, hide, wide, span) follow. A field parameter in a well is shown and edited in Advanced.
+
+**Drill.** Under Fields the panel's **hierarchy** is chosen from the model's hierarchies, and **drill-to** names a page of the report and the field it carries.
+
+**Measures** lists the report's own measures. **Try it** checks and previews a measure on a copy of the text; nothing is written until you add it. A name the model already has is refused (`DRS-9154`); a report measure worth keeping goes into the model: **Move to the model** opens the model's page (`/build/tables?kind=model&item=<id>`) where the measure is defined once for every report.
+
+<!-- shot: studio-properties -->
+
+### Describing a board in words
+
+In **Passage** write one line per panel in the strict form and press **Compose**. The page reads the lines against **the names you may see** (a masked or hidden field is not on offer, so it cannot be named) and answers a **Plan** (each row bound, inferred with a **Confirm** button, or a question) and **Questions** (a name that matches nothing or two things has up to three candidates, never a guess). Answering and confirming write the panels as one step you can undo. A panel you changed on the canvas after the passage made it asks, when the passage is composed again, whether to **keep mine** or **take the passage**. The words and the codes (`RMK-808`, `RMK-810`, `RMK-813`, `RMK-814`) are in the Rachana guide (*Writing Sutras*, Rachana Studio, *The passage pane*), and the route is `POST /api/v1/bi/studio/passage` (the framework's API reference, *Rupaka Studio routes*).
+
+<!-- shot: studio-passage -->
+
+### Saving, copies and review
+
+**Save** (Ctrl+S) writes the Sutra. A shipped sample and an item you may not edit open read-only: Save is off and **Save a copy** writes a new report in your own workspace (a sample is never written). Where the workspace needs a review, the header has **Propose**: it asks for a note to the reviewer and files the change for approval (`POST /propose`); where it does not, the button is **Publish**. After proposing, the button waits until the reviewer decides.
+
+## The report page
+
+A published report is a page of panels painted by Elements from the server's answer; the page does no arithmetic of its own. What it does for the reader:
+
+- **Cross-filter and brush.** A click on a bar, a slice or a table row, or a brush dragged across a time axis, filters the other panels of the page that the report links (`interact`); a chip names each selection and clearing a chip clears it. The page asks again only the panels the change touches, and one panel is never asked twice for one state.
+- **First N of M.** When a visual's row limit left rows out, the answer says so and the panel shows *only the first N of M rows are shown* with the reason (the row cap); nothing is cut quietly. The server computes it, the page only shows it. A masked, partial or stale panel says so the same way.
+- **Live.** A report on a live table is refreshed as the table changes (a badge shows a panel being asked again); it needs no reload.
+- **Tooltip cards and bookmarks.** A tap or Enter on a mark whose visual names a tooltip page opens one card with that page's visuals asked with the mark carried; **Drill through** opens the target page with the mark's field. The report's bookmarks are one star menu in its header.
+- **The matrix.** A matrix visual (rows, columns, values, subtotals and totals) is drawn by the page's matrix painter from the server's figures. A Sutra written by hand may also use the pivot panel's matrix words (`values`, `across`, `agg: none` with `totalsFrom`, `stepped`, `valuesOn`, `rowSubtotals`, `columnSubtotals`; the Rachana key reference), where the server works every figure out.
+
+<!-- shot: report-page-marks -->
 
 ## AI
 
