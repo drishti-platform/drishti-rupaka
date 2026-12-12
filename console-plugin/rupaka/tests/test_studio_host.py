@@ -1,0 +1,97 @@
+# Project Drishti · Any data. Any domain. One grammar.
+#
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+# All rights reserved.
+#
+# PROPRIETARY AND CONFIDENTIAL.
+#
+# This file is the confidential and proprietary property of Ashutosh Sinha.
+# Unauthorised copying, use, modification, distribution or disclosure of this
+# file, via any medium, is strictly prohibited except with the express prior
+# written permission of the copyright holder.
+#
+# See the LICENSE file in the root of this repository for the full terms.
+"""The canvas's StudioHost (static/js/drishti_rupaka-studio-host.js, port 1), run in Node over a stub of the console's /bi/api: an old report opens converted (a LOAD:
+nothing is written), is written only on save and as a NEW item in the same workspace; a Sutra item saves bytes in = bytes out with the item's etag as the version (a stale
+one is the server's own refusal); preview is the posted text with the abort signal; offer reads the model the text names; the page, route and plugin files agree."""
+import json
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+PLUGIN = Path(__file__).resolve().parent.parent
+node = shutil.which("node")
+needs_node = pytest.mark.skipif(node is None, reason="needs Node to run the host")
+
+SCRIPT = r"""
+global.window = global; global.drishti_url = (p) => p;
+const calls = []; const items = { 'old-1': { id: 'old-1', workspace: 'ws1', title: 'Old', description: 'd', body: 'report: x\n', etag: 'e1', can: { edit: true } },
+  'sutra-1': { id: 'sutra-1', workspace: 'ws1', title: 'New', description: '', body: 'rachana: 1.7\r\nsutra: a\r\nmodel: trades@1', etag: 'e1', can: { edit: true } } };
+global.fetch = async (u, o) => {
+  o = o || {}; const body = o.body ? JSON.parse(o.body) : undefined; calls.push([o.method || 'GET', u, body, !!o.signal]);
+  const ok = (d, s) => ({ ok: (s || 200) < 300, status: s || 200, statusText: 'x', json: async () => d });
+  let m;
+  if ((m = /^\/bi\/api\/items\/([^/]+)$/.exec(u)) && (o.method || 'GET') === 'GET') return ok(items[m[1]]);
+  if (u === '/bi/api/studio/open') return ok(body.body.startsWith('report:') ? { text: 'rachana: 1.7\nsutra: converted\n', migrated: true, notes: [] } : { text: body.body, migrated: false, notes: [] });
+  if (u === '/bi/api/workspaces/ws1/items') { items['new-1'] = { id: 'new-1', workspace: 'ws1', title: body.title, body: body.body, etag: 'n1' }; return ok(items['new-1'], 201); }
+  if ((m = /^\/bi\/api\/items\/([^/]+)$/.exec(u)) && o.method === 'PUT') {
+    const it = items[m[1]]; if (body.baseEtag !== it.etag) return ok({ code: 'DRS-9007', detail: 'was saved since you opened it' }, 409);
+    it.body = body.body; it.etag = 'e' + (Number(it.etag.slice(1)) + 1); return ok(it); }
+  if (u === '/bi/api/studio/preview') return ok({ viewModel: { panels: [{ id: 'p', srcLine: 3 }] }, marks: [] });
+  if (u === '/bi/api/studio/check') return ok({ problems: [] });
+  if (u.startsWith('/bi/model-api/fields?ref=')) return ok({ tables: [{ name: 'trade', title: 'Trade', columns: [{ name: 'desk', type: 'string' }, { name: 'cpty', type: 'string', masked: true }, { name: 'mtm', type: 'decimal', role: 'measure' }] }], measures: [{ name: 'MTM' }] });
+  return ok({ detail: 'no route ' + u }, 404);
+};
+require(%(host)s);
+(async () => {
+  const H = window.Drishti.rupakaStudioHost, out = {};
+  out.modelOf = [H.modelOf('x\nmodel: trading-risk@1\n'), H.modelOf('model: "dataset:p.t"  # c'), H.modelOf('a: 1')];
+  const old = H.make({ item: 'old-1' }); out.port = old.port; out.delay = old.previewDelay;
+  const o = await old.open('old-1'); out.open = [o.path, o.text, o.version, o.migrated];
+  out.writtenOnOpen = calls.filter(([m]) => m !== 'GET' && !/studio\/(open|check|preview)/.test(calls[0][1])).length;
+  out.postsOnOpen = calls.filter(([m, u]) => m !== 'GET' && u !== '/bi/api/studio/open').length;
+  const saved = await old.save('old-1', o.text + '# edited\n', { version: o.version });
+  out.saveAsNew = [saved.saved, saved.path, saved.version]; out.oldUntouched = items['old-1'].body; out.newBytes = items['new-1'].body;
+  const s = H.make({ item: 'sutra-1' }); const so = await s.open('sutra-1'); out.sutra = [so.text === items['sutra-1'].body, so.migrated];
+  const s2 = await s.save('sutra-1', so.text + '\r\n# crlf, no final newline', { version: so.version }); out.sutraSave = [s2.version, items['sutra-1'].body];
+  try { await s.save('sutra-1', 'x', { version: so.version }); out.stale = 'saved'; } catch (e) { out.stale = e.message; }
+  const ac = new AbortController(); await s.preview('rachana: 1.7\nmodel: trades@1\n', { path: 'sutra-1' }, { signal: ac.signal });
+  out.previewSignal = calls.filter(([, u]) => u === '/bi/api/studio/preview').map((c) => c[3]);
+  const f = await s.offer({ path: 'sutra-1' }); out.offer = f.tables.map((t) => [t.name, t.columns.map((c) => [c.name, c.masked, c.role].join('/'))]);
+  console.log(JSON.stringify(out));
+})();
+"""
+
+
+@needs_node
+def test_the_host_opens_converts_saves_as_a_new_item_and_keeps_the_bytes_of_a_sutra():
+    r = subprocess.run([node, "-e", SCRIPT % {"host": json.dumps(str(PLUGIN / "static/js/drishti_rupaka-studio-host.js"))}], capture_output=True, text=True, timeout=60)
+    assert r.returncode == 0, r.stderr
+    o = json.loads(r.stdout.strip().splitlines()[-1])
+    assert o["modelOf"] == ["trading-risk@1", "dataset:p.t", ""]
+    assert (o["port"], o["delay"]) == (1, 600)
+    assert o["open"] == ["old-1", "rachana: 1.7\nsutra: converted\n", "e1", True]
+    assert o["postsOnOpen"] == 0, "opening an old report converts it for the canvas and writes nothing"
+    assert o["saveAsNew"] == ["new-1", "new-1", "n1"]
+    assert o["oldUntouched"] == "report: x\n", "the old item is never converted in place"
+    assert o["newBytes"] == "rachana: 1.7\nsutra: converted\n# edited\n", "bytes in = bytes out"
+    assert o["sutra"] == [True, False]
+    assert o["sutraSave"] == ["e2", "rachana: 1.7\r\nsutra: a\r\nmodel: trades@1\r\n# crlf, no final newline"]
+    assert "DRS-9007" in o["stale"], "the item's etag is the version: a stale one is refused in the server's words"
+    assert o["previewSignal"] == [True]
+    assert o["offer"] == [["trade", ["desk/false/dimension", "cpty/true/dimension", "mtm/false/measure"]], ["Measures", ["MTM/false/measure"]]]
+
+
+def test_the_page_the_route_and_the_plugin_files_agree():
+    plugin = (PLUGIN / "plugin.yaml").read_text(encoding="utf-8")
+    assert "bi/studio_canvas.html" in plugin and "/bi/studio/" in plugin and "js/drishti_rupaka-studio-host.js" in plugin and "studio/*" in plugin
+    page = (PLUGIN / "templates/bi/studio_canvas.html").read_text(encoding="utf-8")
+    for needle in ("drishti_rachana-studio.js", "drishti_rupaka-studio-host.js", "js-yaml.min.js", "drishti_adddata.js", "startStudio", "/bi/design/"):
+        assert needle in page, needle
+    routes = (PLUGIN / "routes/pages_routes.py").read_text(encoding="utf-8")
+    assert '"/bi/studio/{item:path}"' in routes and 'STUDIO_ELEMENTS = "' in routes
+    pin = routes.split('STUDIO_ELEMENTS = "')[1].split('"')[0]
+    assert pin.count("+") == 0 and "-dev." in pin, "a dev pack is labelled X.Y.Z-dev.<sha7>, never with a +"
+    assert 'data-open-canvas' in (PLUGIN / "templates/bi/design.html").read_text(encoding="utf-8"), "the old designer links to the canvas"

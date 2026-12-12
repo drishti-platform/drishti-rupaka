@@ -1,0 +1,102 @@
+/*
+ * Project Drishti · Any data. Any domain. One grammar.
+ *
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+ * All rights reserved.
+ *
+ * PROPRIETARY AND CONFIDENTIAL.
+ *
+ * This file is the confidential and proprietary property of Ashutosh Sinha.
+ * Unauthorised copying, use, modification, distribution or disclosure of this
+ * file, via any medium, is strictly prohibited except with the express prior
+ * written permission of the copyright holder.
+ *
+ * See the LICENSE file in the root of this repository for the full terms.
+ */
+(function (g) { g.Drishti = g.Drishti || {}; })(typeof window !== 'undefined' ? window : globalThis); /* one namespace for everything the console puts on window (tools/dev/asset_prefix.py) */
+/* The StudioHost (port 1) of Rūpaka for Rachana Studio's canvas (Drishti.rachanaStudio.startStudio(root, host)). It holds no logic of the data: the server computes. It speaks
+   - the item API for open and save: GET /bi/api/items/{id} (the body and its etag), PUT /bi/api/items/{id} with `baseEtag` (the version token: a stale one is the server's own
+     refusal in words) and POST /bi/api/workspaces/{ws}/items for a NEW item;
+   - POST /bi/api/studio/open (an item's body for the canvas: a Sutra as the same bytes, an old report converted by the report migrator in block style: a LOAD, never a write),
+     /studio/check (the server's compiler on the posted text) and /studio/preview (the posted draft text, never stored, answered as the published path answers: a ViewModel with its marks);
+   - GET /bi/model-api/fields?ref= for the Fields pane (the model as the person sees it: masked fields marked, personal tables marked);
+   - Drishti.addData (the console's one Add data drawer) for addData().
+   A converted report is written only when the person saves, as a NEW item in the same workspace; the old item is never converted in place. Save is bytes in = bytes out. */
+(function (g) {
+  'use strict';
+  g.Drishti = g.Drishti || {};
+  var PORT = 1;
+  function url(p) { return typeof g.drishti_url === 'function' ? g.drishti_url(p) : p; }
+  /** The model a Sutra text names (`model: trades` or `model: trading-risk@1`), or ''. */
+  function modelOf(text) { var m = /^model:[ \t]*(\S+)[ \t]*(?:#.*)?$/m.exec(text || ''); return m ? m[1].replace(/^["']|["']$/g, '') : ''; }
+  function call(method, path, body, signal) {
+    var opt = { method: method, headers: { Accept: 'application/json' }, credentials: 'same-origin', signal: signal };
+    if (body !== undefined) { opt.headers['Content-Type'] = 'application/json'; opt.body = JSON.stringify(body); }
+    return fetch(url(path), opt).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (d) {
+        if (!r.ok) { var e = new Error((d.code ? d.code + ' ' : '') + (d.detail || d.message || r.statusText)); e.status = r.status; e.code = d.code; throw e; }
+        return d;
+      });
+    });
+  }
+  var api = function (m, p, b, s) { return call(m, '/bi/api' + p, b, s); };
+  var itemPath = function (id) { return '/items/' + String(id).split('/').map(encodeURIComponent).join('/'); };
+
+  /** The tables of the Fields pane from the console's fields answer: tables with their columns (masked marked, role), the model's measures as one table. */
+  function offerOf(f) {
+    var tables = (f.tables || []).map(function (t) {
+      return { name: t.name, label: t.title || t.display || t.name, personal: !!t.personal, declared: true, columns: (t.columns || []).map(function (c) {
+        return { name: c.name, type: c.type || 'string', masked: !!c.masked, role: c.role || (c.measure ? 'measure' : 'dimension') };
+      }) };
+    });
+    if ((f.measures || []).length) { tables.push({ name: 'Measures', label: 'Measures', declared: true, columns: f.measures.map(function (m) { return { name: m.name, type: 'decimal', masked: false, role: 'measure' }; }) }); }
+    return { tables: tables };
+  }
+
+  /** The host for one item: `make({item: <id of the report item>})`. */
+  function make(o) {
+    var st = { id: o.item, workspace: null, title: '', description: '', text: '', latest: '', migrated: false, origin: null };
+    var host = {
+      kind: 'rupaka', port: PORT, previewDelay: 600,
+      libraries: function () { return Promise.resolve({ libraries: [], problems: [] }); },
+      list: function () { return Promise.resolve({ documents: [{ path: st.id, label: st.title || st.id }] }); },
+      open: function (path) {
+        return api('GET', itemPath(path)).then(function (it) {
+          return api('POST', '/studio/open', { body: it.body || '' }).then(function (c) {
+            st.id = it.id; st.workspace = it.workspace; st.title = it.title || ''; st.description = it.description || '';
+            st.text = st.latest = c.text; st.migrated = !!c.migrated; st.origin = it;
+            return { path: it.id, text: c.text, version: it.etag, migrated: !!c.migrated, readOnly: !(it.can && it.can.edit) && !c.migrated, notes: c.notes || [] };
+          });
+        });
+      },
+      offer: function () {
+        var ref = modelOf(st.latest || st.text);
+        if (!ref) { return Promise.resolve({ tables: [] }); }
+        return call('GET', '/bi/model-api/fields?ref=' + encodeURIComponent(ref)).then(offerOf).catch(function () { return { tables: [] }; });
+      },
+      check: function (text) { st.latest = text; return api('POST', '/studio/check', { sutra: text }); },
+      preview: function (text, ctx, opts) { st.latest = text; return api('POST', '/studio/preview', { sutra: text }, opts && opts.signal); },
+      save: function (path, text, opts) {
+        if (st.migrated) {                                                              // an old report is never rewritten: the Sutra is a NEW item beside it
+          return api('POST', '/workspaces/' + encodeURIComponent(st.workspace) + '/items', { kind: 'report', title: st.title, description: st.description, body: text,
+            message: 'Saved from the canvas (converted from ' + st.id + ')' }).then(function (n) {
+            st.id = n.id; st.migrated = false; st.text = text;
+            return { saved: n.id, path: n.id, label: n.title, version: n.etag, bytes: text.length };
+          });
+        }
+        return api('PUT', itemPath(path), { body: text, baseEtag: opts && opts.version, message: 'Saved from the canvas' }).then(function (n) { st.text = text; return { saved: n.id, version: n.etag, bytes: text.length }; });
+      },
+      addData: function () {
+        return new Promise(function (resolve) {
+          var D = g.Drishti, added = [];
+          if (!D.addData) { resolve({ added: [] }); return; }
+          D.addData.open({ onDone: function (e) { if (e && e.name) { added.push(e.name); } }, onUse: function (e) { if (e && e.name && added.indexOf(e.name) < 0) { added.push(e.name); } } });
+          var poll = setInterval(function () { if (!D.addData.element()) { clearInterval(poll); resolve({ added: added }); } }, 300);
+        });
+      },
+      passage: function () { return Promise.resolve({ state: 'none', words: 'Describing a page in words arrives with the GenAI release; until then, write in the Advanced text.' }); }
+    };
+    return host;
+  }
+  g.Drishti.rupakaStudioHost = { make: make, PORT: PORT, modelOf: modelOf, offerOf: offerOf };
+})(typeof window !== 'undefined' ? window : globalThis);

@@ -1206,4 +1206,78 @@ class BiReportApiTest {
         soft.assertThat(ask(LAKE, rita(), "by-desk", "{}").path("marks").has("staleSince")).as("a report over a source that is not behind").isFalse();
         soft.assertAll();
     }
+    // ---- the canvas's host (StudioHost port 1): /api/v1/bi/studio/{check,preview,open} and the item API as its store -------------------------------
+
+    JsonNode studio(String op, String who, String text) throws Exception {
+        return ok(call("POST", "/api/v1/bi/studio/" + op, who, json.createObjectNode().put("sutra", text).put("date", "2026-10-08")));
+    }
+
+    static int lineOf(String text, String needle) {
+        List<String> lines = text.lines().toList();
+        for (int i = 0; i < lines.size(); i++) {
+            if (lines.get(i).contains(needle)) {
+                return i + 1;
+            }
+        }
+        throw new AssertionError(needle);
+    }
+
+    static JsonNode vmPanel(JsonNode answer, String id) {
+        for (JsonNode p : answer.path("viewModel").path("panels")) {
+            if (p.path("id").asText().equals(id)) {
+                return p;
+            }
+        }
+        throw new AssertionError("no panel " + id + " in " + answer);
+    }
+
+    @Test @Order(101)
+    void theCanvasPreviewIsThePostedDraftAnsweredAsThePublishedAnswerWithTheSourceLineOfEachPanel() throws Exception {
+        JsonNode p = studio("preview", rita(), ASK_SUTRA);
+        JsonNode asked = ask(personal("rita", "bi-risk"), null, "2026-10-08");
+        assertThat(p.path("viewModel").path("panels")).as("one painted panel per panel of the Sutra, the note too").hasSize(3);
+        assertThat(vmPanel(p, "by-desk").path("srcLine").asInt()).as("the line of the item that made the panel").isEqualTo(lineOf(ASK_SUTRA, "id: by-desk"));
+        assertThat(vmPanel(p, "total").path("srcLine").asInt()).isEqualTo(lineOf(ASK_SUTRA, "id: total"));
+        assertThat(vmPanel(p, "total").has("error")).as("a metric of wells is painted").isFalse();
+        assertThat(vmPanel(p, "note").path("error").asText()).as("a panel that is not drawn is said in words, not left out").contains("no wells");
+        assertThat(vmPanel(p, "note").path("srcLine").asInt()).isEqualTo(lineOf(ASK_SUTRA, "id: note"));
+        JsonNode shown = vmPanel(p, "by-desk").path("data").path("options").path("answer");
+        assertThat(shown.path("rows")).as("the rows of the draft are the published answer's: the same function asked them").isEqualTo(panel(asked, "by-desk").path("rows"));
+        assertThat(p.path("marks")).as("the marks of the answers, per panel").isNotEmpty();
+        JsonNode mine = studio("preview", hana(), ASK_SUTRA);
+        assertThat(byFirst(vmPanel(mine, "by-desk").path("data").path("options").path("answer"), 1)).as("a desk head sees her desk in a draft too: the preview is as the person").containsOnlyKeys("DESK-A");
+    }
+
+    @Test @Order(102)
+    void theCanvasChecksWithTheServersCompilerAndOpensAnOldReportConvertedInBlockStyleWithoutWritingIt() throws Exception {
+        assertThat(studio("check", rita(), ASK_SUTRA).path("problems")).isEmpty();
+        JsonNode bad = studio("check", rita(), ASK_SUTRA.replace("kind: chart", "kind: nonesuch"));
+        assertThat(bad.path("problems")).isNotEmpty();
+        assertThat(bad.path("problems").get(0).path("range").path("start").path("line").asInt()).isPositive();
+        JsonNode old = ok(call("GET", "/api/v1/bi/items/" + REPORT, rita(), null));
+        String oldBody = old.path("body").asText();
+        JsonNode opened = ok(call("POST", "/api/v1/bi/studio/open", rita(), json.createObjectNode().put("body", oldBody)));
+        assertThat(opened.path("migrated").asBoolean()).isTrue();
+        String text = opened.path("text").asText();
+        assertThat(text).startsWith("rachana: 1.7");
+        assertThat(studio("check", rita(), text).path("problems")).as("the converted report compiles with the server's compiler").isEmpty();
+        assertThat(studio("preview", rita(), text).path("viewModel").path("panels")).as("and previews with real data").isNotEmpty().allSatisfy(x -> assertThat(x.path("srcLine").asInt()).isPositive());
+        assertThat(ok(call("GET", "/api/v1/bi/items/" + REPORT, rita(), null)).path("body").asText()).as("opening converted nothing in place").isEqualTo(oldBody);
+        JsonNode same = ok(call("POST", "/api/v1/bi/studio/open", rita(), json.createObjectNode().put("body", ASK_SUTRA)));
+        assertThat(same.path("migrated").asBoolean()).isFalse();
+        assertThat(same.path("text").asText()).as("a Sutra opens as the same bytes").isEqualTo(ASK_SUTRA);
+    }
+
+    @Test @Order(103)
+    void aSutraSavedThroughTheItemApiIsTheSameBytesBackAndItsEtagIsTheVersionAStaleOneIsRefused() throws Exception {
+        JsonNode made = ok(call("POST", "/api/v1/bi/workspaces/me/items", rita(), json.createObjectNode().put("kind", "report").put("title", "Canvas draft").put("body", ASK_SUTRA)));
+        String id = made.path("id").asText(), etag = made.path("etag").asText();
+        assertThat(ok(call("GET", "/api/v1/bi/items/" + id, rita(), null)).path("body").asText()).as("bytes in = bytes out").isEqualTo(ASK_SUTRA);
+        String edited = ASK_SUTRA.replace("title: Notional by desk", "title: By desk").replace("\n", "\r\n") + "# no final newline";     // CRLF and an unterminated last line survive a save
+        JsonNode saved = ok(call("PUT", "/api/v1/bi/items/" + id, rita(), json.createObjectNode().put("body", edited).put("baseEtag", etag)));
+        assertThat(saved.path("body").asText()).isEqualTo(edited);
+        assertThat(saved.path("etag").asText()).as("the version moves with the save").isNotEqualTo(etag);
+        refused(call("PUT", "/api/v1/bi/items/" + id, rita(), json.createObjectNode().put("body", ASK_SUTRA).put("baseEtag", etag)), 409, "DRS-9007");
+        assertThat(ok(call("GET", "/api/v1/bi/items/" + id, rita(), null)).path("body").asText()).as("the refused save wrote nothing").isEqualTo(edited);
+    }
 }

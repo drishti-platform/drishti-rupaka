@@ -22,7 +22,7 @@ title: Rupaka
 routers: [plugins.rupaka.routes.pages_routes]
 registers: []
 code: [plugins.rupaka.bi_catalogue_tabs]
-paths: [/bi/catalogue, /bi/workspaces, /bi/w/, /bi/i/, /bi/environments, /bi/r/, /bi/designer, /bi/design/, /bi/run/, /admin/bi/runs,
+paths: [/bi/catalogue, /bi/workspaces, /bi/w/, /bi/i/, /bi/environments, /bi/r/, /bi/designer, /bi/design/, /bi/studio/, /bi/run/, /admin/bi/runs,
         /bi/api/runs/, /bi/api/admin/runs, /bi/api/catalogue-tabs]
 assets:
   - js/drishti_bi-design*.js
@@ -40,6 +40,8 @@ assets:
   - js/drishti_bi-phone.js
   - js/drishti_bi-report*.js
   - js/drishti_bi-runs*.js
+  - js/drishti_rupaka-studio-host.js
+  - studio/*
   - js/drishti_bi-statement.js
   - js/drishti_bi-studio.js
   - js/drishti_bi-theme-designer.js
@@ -52,4 +54,4 @@ assets:
   - css/drishti_bi-statement.css
   - css/drishti_bi-studio.css
 templates: [bi/catalogue.html, bi/environments.html, bi/item.html, bi/workspace.html, bi/workspaces.html, bi/runs_admin.html, bi/report.html,
-            bi/design.html, bi/design_theme.html, bi/designer.html]
+            bi/design.html, bi/design_theme.html, bi/designer.html, bi/studio_canvas.html]

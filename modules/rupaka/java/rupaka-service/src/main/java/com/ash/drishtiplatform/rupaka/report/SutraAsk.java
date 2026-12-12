@@ -73,6 +73,11 @@ public final class SutraAsk {
         return Compiler.RACHANA;
     }
 
+    /** The one compiler a draft is checked and asked with: the server's (Core, the analytic profile, this module's host kinds). */
+    static Rachana compiler() {
+        return Compiler.RACHANA;
+    }
+
     @SuppressWarnings("unchecked")
     private static Rachana build() {
         Profile.Builder host = Profile.named("rupaka");
@@ -161,8 +166,15 @@ public final class SutraAsk {
         }
     }
 
-    @SuppressWarnings("unchecked")
     private Map<String, Object> answer(Principal who, Sutra s, Map<String, Object> lowered, Panel panel, Map<String, List<Object>> controls, String date) {
+        return asked(who, s, lowered, panel, controls, date).answer();
+    }
+
+    /** An answer with the dataset it was read from (the formats of its measures, for the painter's words). */
+    record Asked(Map<String, Object> answer, Dataset dataset) {}
+
+    @SuppressWarnings("unchecked")
+    private Asked asked(Principal who, Sutra s, Map<String, Object> lowered, Panel panel, Map<String, List<Object>> controls, String date) {
         Map<String, Object> mqBody = (Map<String, Object>) lowered.get("mq");
         MqBound bound = catalog.bind(who, String.valueOf(mqBody.get("model")));
         Dataset ds = bound.view().flat();
@@ -186,6 +198,66 @@ public final class SutraAsk {
         marks.put("notes", a.marks().notes());
         out.put("marks", marks);
         out.put("mq", LoweredHost.query(lowered, ds, panel, slots, props, time));
-        return out;
+        return new Asked(out, ds);
+    }
+
+    /**
+     * The Page of the canvas for a draft: the posted text compiled by the server's compiler, every panel with wells asked as the caller by the same function that
+     * answers a published Sutra ({@link LoweredHost#ask}) and painted by the same words ({@link SutraViews#panel}); nothing is stored. {@code {viewModel: {panels}, marks: [..]}}:
+     * each panel carries {@link StudioPreview#SOURCE_LINE} (the line of the item that made it in the posted text), and a panel that cannot be asked or drawn is a panel with an
+     * {@code error} in words, never a missing one.
+     */
+    public Map<String, Object> preview(Principal who, String sutra, Map<String, List<Object>> controls, String date) {
+        Sutra s = compile(sutra);
+        StudioPreview.Lines lines = StudioPreview.lines(sutra);
+        Map<String, Map<String, Object>> queries = new LinkedHashMap<>();
+        for (Map<String, Object> q : Lowering.queries(s)) {
+            queries.put(String.valueOf(q.get("panel")), q);
+        }
+        List<Object> panels = new ArrayList<>();
+        List<Object> marks = new ArrayList<>();
+        for (Panel panel : Lowering.flatten(s.panels())) {
+            Map<String, Object> q = queries.get(panel.id());
+            Map<String, Object> shown = new LinkedHashMap<>();
+            try {
+                if (q == null) {
+                    shown = StudioPreview.undrawn(panel, "a panel of kind " + panel.kind().id() + " has no wells: the canvas draws panels with wells for now");
+                } else {
+                    Asked a = asked(who, s, q, panel, controls, date);
+                    shown = StudioPreview.drawn(panel, a.answer(), a.dataset());
+                    marks.add(StudioPreview.marks(panel.id(), a.answer()));
+                }
+            } catch (RuntimeException e) {
+                shown = StudioPreview.undrawn(panel, String.valueOf(e.getMessage()).lines().findFirst().orElse(e.getClass().getSimpleName()));
+            }
+            shown.put(StudioPreview.SOURCE_LINE, lines.of(panel.location() == null || !"sutra.yaml".equals(panel.location().file()) ? 0 : panel.location().line()));
+            panels.add(shown);
+        }
+        Map<String, Object> view = new LinkedHashMap<>();
+        view.put("panels", panels);
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("viewModel", view);
+        body.put("marks", marks);
+        return body;
+    }
+
+    /** The problems of a draft text for the Problems dock: what the server's compiler says, in the shape the compiler bundle's check has ({@code {problems: [{code, severity, message, range}]}}). */
+    public Map<String, Object> check(String sutra) {
+        List<Object> out = new ArrayList<>();
+        try {
+            compiler().parser().parse(sutra, "studio.sutra.yaml", "host");
+        } catch (SutraException e) {
+            for (var p : e.problems()) {
+                Map<String, Object> m = new LinkedHashMap<>();
+                m.put("code", p.code());
+                m.put("severity", p.severity());
+                m.put("message", p.message());
+                int line = p.range() != null ? p.range().line() : p.location() != null ? p.location().line() : 1;
+                int col = p.range() != null ? p.range().column() : p.location() != null ? p.location().column() : 1;
+                m.put("range", Map.of("start", Map.of("line", Math.max(1, line), "column", Math.max(1, col))));
+                out.add(m);
+            }
+        }
+        return Map.of("problems", out);
     }
 }

@@ -39,6 +39,9 @@ def _bi_switched_on(request: Request) -> None:
 
 router = APIRouter(include_in_schema=False, dependencies=[Depends(_bi_switched_on)])
 
+# The Drishti Elements the vendored Studio bundle was built against (static/studio/drishti-elements/<this>/): a dev pack until Elements tags the release that carries the canvas parts.
+STUDIO_ELEMENTS = "3.9.0-dev.ba9a5f4"
+
 
 def _board_as_report(item: str) -> str:
     """Since 2.4.0 a board is a report with board pages (R7): a shipped board file is the report of its name, a stored board keeps its id."""
@@ -90,6 +93,13 @@ async def report(request: Request, item: str, page: str = ""):
 async def designer(request: Request):
     """The designer's start: your report drafts, and a new report on a dataset."""
     return _page(request, "bi/designer.html", "designer")
+
+@router.get("/bi/studio/{item:path}")
+async def studio_canvas(request: Request, item: str):
+    """The canvas (Rachana Studio, layout B) on one report item: the item's Sutra, or an old report converted when it is opened and written only when you save, as a new item. The
+    old designer stays at ``/bi/design/<item>`` behind the shrink-only ``OldDesigner`` list. A bare page: Studio owns the window."""
+    return _page(request, "bi/studio_canvas.html", "studio", item=item, STUDIO_ELEMENTS=STUDIO_ELEMENTS)
+
 
 @router.get("/bi/design/board/{draft:path}")
 async def design_board(request: Request, draft: str):
