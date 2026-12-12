@@ -61,10 +61,10 @@
   /** The grid a visual's table is drawn with (drishti-grid, Drishti Elements), once the page holds it; a page without it says so. */
   function gridLib(host, again) {
     const E = window.Drishti && window.Drishti.elements;
-    if (E && E.grid) { return E.grid; }
+    if (E && E.grid_view) { return E.grid_view; }
     if (E && E.load) {
       host.__gridWait = again;
-      E.load('drishti-grid').then(() => { if (host.__gridWait === again) { host.__gridWait = null; again(); } },
+      E.load('drishti-grid-view').then(() => { if (host.__gridWait === again) { host.__gridWait = null; again(); } },
         (e) => { B.clear(host).appendChild(h('p', { class: 'bi-vis-empty', role: 'status', text: 'The table could not be drawn: ' + (e && e.message ? e.message : e) })); });
       B.clear(host).appendChild(h('p', { class: 'bi-vis-empty', role: 'status', text: 'Loading the table…' }));
       return null;
@@ -224,7 +224,7 @@
       wrap.appendChild(hint);
       wrap.appendChild(h('p', { class: 'bi-vis-note', text: nums.length ? 'Values run from ' + nums[0] + ' to ' + nums[nums.length - 1] + '.' : 'No values.' }));
       B.clear(host).appendChild(wrap);
-      const I = window.Drishti.elements && window.Drishti.elements.inputs;
+      const I = window.Drishti.elements && Object.assign({}, window.Drishti.elements.inputs_core, window.Drishti.elements.inputs_dates, window.Drishti.elements.inputs_code, window.Drishti.elements.inputs_forms, window.Drishti.elements.inputs_filters);
       if (type === 'date' && I) { [from, to].forEach((x) => I.upgradeDateInput(x, { placeholder: x.placeholder })); }   // drishti-inputs' date picker
       return NONE;
     }
@@ -246,7 +246,7 @@
       wrap.appendChild(box);
       B.clear(host).appendChild(wrap);
       box.appendChild(list);
-      const I = window.Drishti.elements && window.Drishti.elements.inputs;
+      const I = window.Drishti.elements && Object.assign({}, window.Drishti.elements.inputs_core, window.Drishti.elements.inputs_dates, window.Drishti.elements.inputs_code, window.Drishti.elements.inputs_forms, window.Drishti.elements.inputs_filters);
       const up = I ? I.upgradeCheckboxes(list, { label: spec.title || field }) : null;
       if (up) { up.picker.on('change', emit); } else { boxes.forEach((b) => b.addEventListener('change', emit)); }
       return NONE;
@@ -328,7 +328,7 @@
     return res.rows.map((r) => { const o = {}; keys.forEach((k, i) => { o[k] = r[i]; }); return o; });
   };
 
-  const chartLib = () => window.Drishti && window.Drishti.elements && window.Drishti.elements.chart;
+  const chartLib = () => window.Drishti && window.Drishti.elements && (window.Drishti.elements.chart_core && Object.assign({}, window.Drishti.elements.chart_core, window.Drishti.elements.chart_vega));
   const chartNote = (host, text) => { B.clear(host).appendChild(h('p', { class: 'bi-vis-empty', role: 'status', text })); return NONE; };
   /** The handle a frame disposes, for a drishti-chart drawn in host (chart.ready marks the host's data-ready). */
   function chartHandle(host, chart, from) {

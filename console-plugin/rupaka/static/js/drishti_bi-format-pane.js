@@ -167,7 +167,7 @@
    * @returns the Form
    */
   P.form = function (host, o) {
-    const I = window.Drishti.elements.inputs;
+    const I = Object.assign({}, window.Drishti.elements.inputs_core, window.Drishti.elements.inputs_dates, window.Drishti.elements.inputs_code, window.Drishti.elements.inputs_forms, window.Drishti.elements.inputs_filters);
     const form = new I.Form(host, { schema: { type: 'object', properties: o.fields }, value: o.value || {}, embedded: true, label: o.label || 'Settings', widgets: Object.assign(formWidgets(o.env || {}), o.widgets || {}) });
     form.on('change', (e) => { const key = e.path.split(/[.[]/)[0], fn = (o.on || {})[key]; if (fn) { fn(form.getField(key), form); } });
     return form;
@@ -179,7 +179,7 @@
    * @param env { setFmt(key, value), format (the visual's format), type, palette, measures, fields, theme, open (section name -> open) }
    */
   P.draw = function (host, env) {
-    const I = window.Drishti.elements && window.Drishti.elements.inputs;
+    const I = window.Drishti.elements && Object.assign({}, window.Drishti.elements.inputs_core, window.Drishti.elements.inputs_dates, window.Drishti.elements.inputs_code, window.Drishti.elements.inputs_forms, window.Drishti.elements.inputs_filters);
     return P.schemas().then((s) => {
       const fam = s.families[s.types[env.type]];
       if (!fam || !I) { return; }

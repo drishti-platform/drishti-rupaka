@@ -39,7 +39,7 @@ def place(rachana: Path, into: Path, dist: Path | None = None) -> int:
     if dist is not None:  # the console's CSP loads stylesheets as files: the pack has none, the dist build has them
         target = into / "drishti-elements" / PIN
         shutil.copytree(dist / "css", target / "css", dirs_exist_ok=True)
-        shutil.copyfile(dist / "elements/drishti-views/drishti_views.css", target / "elements/drishti-views/drishti_views.css")
+        shutil.copytree(dist / "elements/drishti-views-core", target / "elements/drishti-views-core", dirs_exist_ok=True, ignore=shutil.ignore_patterns("*.js", "*.ts"))
     print(f"studio_assets: placed the bundle, css, js-yaml and Elements {PIN} in {into}")
     return 0
 

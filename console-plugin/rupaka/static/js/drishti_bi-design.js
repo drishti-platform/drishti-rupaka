@@ -583,7 +583,7 @@
     K.describe({ id: 'bi.design.format', keys: ['Enter'], scope: 'panel', area: 'bi-design-canvas', group: 'Designer', description: 'On a visual: go to its title in Format' });
     window.addEventListener('beforeunload', (e) => { if (D.dirty) { e.preventDefault(); e.returnValue = ''; } });
     {                                                  // the YAML tab: drishti-inputs' code editor in YAML mode, completing from the report's catalogue
-      editor = new window.Drishti.elements.inputs.CodeEditor(ta, { mode: 'yaml', label: 'Report YAML', lineWrapping: true, height: 560, complete: suggest, value: pendingText,
+      editor = new window.Drishti.elements.inputs_code.CodeEditor(ta, { mode: 'yaml', label: 'Report YAML', lineWrapping: true, height: 560, complete: suggest, value: pendingText,
         completeAfter: (before) => /(type|op|mode|hierarchy|page|navigate):\s$/.test(before) });
       editor.on('change', () => { if (!ignoreChange) { onYamlEdit(); } });
     }

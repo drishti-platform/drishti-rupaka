@@ -115,7 +115,7 @@
     const files = h('span', { class: 'bi-st-files', 'data-st-files': '' });
     const sheet = h('div', { class: 'bi-st-stage', 'data-st-stage': '' });
     host.appendChild(h('div', { class: 'bi-st-bar' }, h('label', { class: 'bi-st-date' }, 'Statement date ', date), go, prev, where, next, files));
-    const I = window.Drishti.elements && window.Drishti.elements.inputs;
+    const I = window.Drishti.elements && Object.assign({}, window.Drishti.elements.inputs_core, window.Drishti.elements.inputs_dates, window.Drishti.elements.inputs_code, window.Drishti.elements.inputs_forms, window.Drishti.elements.inputs_filters);
     if (I) { I.upgradeDateInput(date); }                                    // drishti-inputs' date picker; the field keeps its value
     host.appendChild(sheet);
     go.addEventListener('click', () => preview());

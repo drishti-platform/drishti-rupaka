@@ -229,7 +229,7 @@ class ServerTest(Base):
         self.assertNotIn("secret", items[0])
         self.assertEqual(self.get("/d/missing")[0], 404)
         self.assertEqual(self.get("/static/../config/rupaka.yaml")[0], 404)
-        self.assertEqual(self.get("/vendor/drishti-elements/3.9.0/drishti-elements.css")[0], 200)
+        self.assertEqual(self.get("/vendor/drishti-elements/4.0.0/drishti-elements.css")[0], 200)
 
     def test_a_dashboard_is_asked_of_drishti_with_its_own_sutra_text_and_nothing_is_kept_here(self):
         status, doc = self.post("/api/dashboards/demo/ask", {"controls": {"desk": ["A"]}})
