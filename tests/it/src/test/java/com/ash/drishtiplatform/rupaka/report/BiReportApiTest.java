@@ -123,6 +123,19 @@ class BiReportApiTest {
                         title: Other
                         visuals: []
                     """);
+            Files.writeString(reports.resolve("slicer-lists.report.yaml"), """
+                    report: slicer-lists
+                    title: Slicer lists
+                    model: lake-report@1
+                    filters: [{ field: trades.desk, op: in, values: [DESK-A, DESK-B] }]
+                    pages:
+                      - id: main
+                        title: Main
+                        visuals:
+                          - { id: total, type: card, title: Notional, at: { x: 0, y: 0, w: 3, h: 2 }, wells: { values: [Notional] } }
+                          - { id: book, type: slicer, title: Book, at: { x: 3, y: 0, w: 3, h: 2 }, wells: { field: [trades.book] }, format: { mode: list } }
+                          - { id: desk, type: slicer, title: Desk, at: { x: 6, y: 0, w: 3, h: 2 }, wells: { field: [trades.desk] }, format: { mode: dropdown } }
+                    """);
             Files.writeString(reports.resolve("uses-restricted.report.yaml"), "report: uses-restricted\nmodel: restricted@1\npages:\n  - id: p\n    visuals:\n"
                     + "      - { id: n, type: card, at: { x: 0, y: 0, w: 3, h: 2 }, wells: { values: [Trades] } }\n");
             Files.writeString(reports.resolve("one-bad.report.yaml"), "report: one-bad\nmodel: lake-report@1\npages:\n  - id: p\n    visuals:\n"
@@ -198,6 +211,18 @@ class BiReportApiTest {
     }
 
     /** One visual under a state; the lake holds 2026-10-07 and 2026-10-08, so unless the state names dates the query reads the 8th. */
+    /** The values a slicer lists, sorted, with the way it was served. */
+    List<String> listed(String report, String visual, String state, String servedBy) throws Exception {
+        com.fasterxml.jackson.databind.node.ObjectNode st = (com.fasterxml.jackson.databind.node.ObjectNode) json.readTree(state);
+        st.putObject("dates").put("from", "2026-10-08").put("to", "2026-10-08");
+        JsonNode a = ok(call("POST", "/api/v1/bi/reports/" + report + "/query", rita(), "{\"page\":\"main\",\"visual\":\"" + visual + "\",\"state\":" + st + "}"));
+        assertThat(a.path("servedBy").asText()).isEqualTo(servedBy);
+        List<String> out = new ArrayList<>();
+        a.path("rows").forEach(r -> out.add(r.get(0).asText()));
+        java.util.Collections.sort(out);
+        return out;
+    }
+
     JsonNode visual(String who, String page, String visual, String state) throws Exception {
         com.fasterxml.jackson.databind.node.ObjectNode st = (com.fasterxml.jackson.databind.node.ObjectNode) json.readTree(state);
         if (!st.has("dates")) {
@@ -483,10 +508,24 @@ class BiReportApiTest {
     static final String BOTH_DAYS = "{\"dates\":{\"from\":\"2026-10-07\",\"to\":\"2026-10-08\"}}";
 
     @Test @Order(12)
-    void aVisualIsServedAsItsSutraAndASlicerIsServedByTheOldBuilderForItsNamedReason() throws Exception {
+    void aVisualAndASlicerAreServedAsTheirSutra() throws Exception {
         assertThat(visual(rita(), "main", "total", "{}").path("servedBy").asText()).isEqualTo("sutra");
-        assertThat(visual(rita(), "main", "ccy", "{}").path("servedBy").asText()).isEqualTo("old:SLICER_VALUES");
+        assertThat(visual(rita(), "main", "ccy", "{}").path("servedBy").asText()).isEqualTo("sutra");
         assertThat(visual(rita(), "main", "total", "{\"rows\":{\"field\":\"trades.desk\",\"values\":[\"DESK-A\"]}}").path("servedBy").asText()).isEqualTo("old:ROWS");
+    }
+
+    /** The value lists the old builder gave (checked on the old builder before it was retired for slicers), for two reports and seven slicer states. */
+    @Test @Order(12)
+    void aSlicerListsTheSameValuesAsTheOldBuilderDid() throws Exception {
+        String lake = "file:report:lake-report";
+        assertThat(listed(lake, "ccy", "{}", "sutra")).containsExactly("EUR", "USD");
+        assertThat(listed(lake, "ccy", "{\"slicers\":{\"ccy\":[\"USD\"]}}", "sutra")).as("a slicer never narrows its own list").containsExactly("EUR", "USD");
+        String two = "file:report:slicer-lists";
+        assertThat(listed(two, "book", "{}", "sutra")).as("the report's filter narrows the list").containsExactly("BOOK-1", "BOOK-2");
+        assertThat(listed(two, "desk", "{}", "sutra")).containsExactly("DESK-A", "DESK-B");
+        assertThat(listed(two, "book", "{\"slicers\":{\"desk\":[\"DESK-B\"]}}", "sutra")).as("another slicer's choice narrows it").containsExactly("BOOK-2");
+        assertThat(listed(two, "desk", "{\"slicers\":{\"desk\":[\"DESK-B\"]}}", "sutra")).containsExactly("DESK-A", "DESK-B");
+        assertThat(listed(two, "desk", "{\"slicers\":{\"book\":[\"BOOK-1\"]}}", "sutra")).containsExactly("DESK-A");
     }
 
     @Test @Order(13)

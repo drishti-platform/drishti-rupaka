@@ -232,9 +232,9 @@ public final class LoweredHost {
             readerLimit(mq, panel, options.limit());
         }
         Integer limit = mq.get("limit") instanceof Number n ? n.intValue() : null;
-        boolean fitting = options.report() && fits(panel);
-        String axis = fitting ? axisOf(ds, panel, mq) : null;
-        String fixed = period(panel);
+        boolean fitting = options.report() && (panel == null || fits(panel));                       // no panel: a control's list of values, cut with its count and never bucketed
+        String axis = fitting && panel != null ? axisOf(ds, panel, mq) : null;
+        String fixed = panel == null ? null : period(panel);
         String period = null;
         Map<String, Object> asked = mq;
         MqService.Answer a;
@@ -292,7 +292,7 @@ public final class LoweredHost {
             }
         }
         boolean cut = period == null && limit != null && rows.size() >= limit;
-        List<QueryResult> levels = options.report() ? levels(service, bound, ds, lowered, panel, mq) : List.of();
+        List<QueryResult> levels = options.report() && panel != null ? levels(service, bound, ds, lowered, panel, mq) : List.of();
         return new Answered(a.body(), rows, highlighted, new Marks(list(meta.get("masked")), list(meta.get("warnings")), list(meta.get("noAccess")),
                 meta.get("dataAsOf") == null ? null : String.valueOf(meta.get("dataAsOf")), Boolean.TRUE.equals(meta.get("cached")), cut, notes),
                 shown, marked, asked, new Fit(limit, period, total, totalMore, levels));
@@ -309,7 +309,7 @@ public final class LoweredHost {
     /** The reader's own limit ("Show all", or fewer): more than the panel's up to {@link VisualQueries#SHOW_ALL} (not a Perspective kind), else the smaller of the two. */
     private static void readerLimit(Map<String, Object> mq, Panel panel, int reader) {
         int want = mq.get("limit") instanceof Number n ? n.intValue() : reader;
-        mq.put("limit", reader > want && !"perspective".equals(group(panel)) ? Math.min(reader, VisualQueries.SHOW_ALL) : Math.min(want, reader));
+        mq.put("limit", reader > want && (panel == null || !"perspective".equals(group(panel))) ? Math.min(reader, VisualQueries.SHOW_ALL) : Math.min(want, reader));
     }
 
     /** The catalogue group of a host kind; null for any other panel. */

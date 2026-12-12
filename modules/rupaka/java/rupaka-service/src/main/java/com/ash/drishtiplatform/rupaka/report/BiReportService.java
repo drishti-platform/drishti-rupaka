@@ -859,9 +859,6 @@ public final class BiReportService implements RunQuestionSource {
         if (catalog == null || mq == null) {
             throw new IllegalStateException("the report service serves no Sutra: BiReportService.serving(catalog, mq) was never called");
         }
-        if ("slicer".equals(visual.type())) {
-            return new Attempt(null, OldBuilder.SLICER_VALUES);
-        }
         if (visual.type().startsWith("python")) {
             return new Attempt(null, OldBuilder.PYTHON);
         }
@@ -885,9 +882,10 @@ public final class BiReportService implements RunQuestionSource {
             }
             throw new DrishtiException(ErrorCode.REPORT_DATASET, "the report migrates to a Sutra that does not compile, so it cannot be served: " + SutraPlans.compileError(l.text()));
         }
-        Map<String, Object> query = plan.get().queryOf(page.id(), visual.id());
-        com.ash.drishtiplatform.rachana.model.Panel panel = query == null ? null : plan.get().panels().get(plan.get().panelOf(page.id(), visual.id()));
-        if (panel == null) {
+        boolean isSlicer = "slicer".equals(visual.type());                                  // a control: its list of values is one model query on the control's field, no panel
+        Map<String, Object> query = isSlicer ? plan.get().valuesOf(page.id(), visual.id(), visual.limit() != null ? visual.limit() : props.slicerValues()) : plan.get().queryOf(page.id(), visual.id());
+        com.ash.drishtiplatform.rachana.model.Panel panel = query == null || isSlicer ? null : plan.get().panels().get(plan.get().panelOf(page.id(), visual.id()));
+        if (query == null || panel == null && !isSlicer) {
             throw new DrishtiException(ErrorCode.REPORT_STATE, "the visual '" + visual.id() + "' (" + visual.type() + ") has no lowered query to ask");
         }
         for (String slicer : asked.slicers().keySet()) {
