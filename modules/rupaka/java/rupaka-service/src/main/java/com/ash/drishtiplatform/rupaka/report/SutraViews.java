@@ -34,9 +34,7 @@ import com.ash.drishtiplatform.rupaka.report.migrate.ReportMigrator;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Duration;
 import java.time.LocalDate;
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -47,24 +45,18 @@ import java.util.Set;
  * word of the panel kind (label, value, x, y ...); Rachana's {@link Binder} writes every figure ({@code Cell.text} through {@code Formats}, the tone, the series), and the
  * painter (Drishti Elements' views library) draws the ViewModel it gets. There is no second ViewModel producer and no number formatter here.
  *
- * <p>The types in {@link #PANEL_KINDS} are painted from the ViewModel of the migrated panel's kind. The chart kinds the ViewModel has no panel for yet travel as the host kind
- * {@code rupaka.report} (Rūpaka's bridge, {@code META-INF/drishti/host-kinds.yaml}; not a published Elements kind; {@link #BRIDGE_KINDS} shrinks with {@link OldPainter} and goes with
- * the old painter): the panel holds the server's answer unchanged. Stateless.
+ * <p>The types in {@link #PANEL_KINDS} are painted from the ViewModel of the migrated panel's kind (the chart visuals as {@code chart} panels, {@link ChartWords}). A visual whose
+ * words the panel cannot carry yet is painted by the old painter, named in the answer ({@code old:<TYPE>}, {@link OldPainter}); there is no second route for it. Stateless.
  */
 public final class SutraViews {
 
     /** The visual types drawn from a ViewModel panel of their own kind. */
-    public static final Set<String> PANEL_KINDS = Set.of("table", "multirow-card", "card", "kpi", "gauge", "histogram", "waterfall", "treemap", "scatter", "bubble", "sunburst", "icicle");
-
-    /** The visual types served as the host kind {@code rupaka.report} (the bridge; shrink-only). */
-    public static final Set<String> BRIDGE_KINDS = Set.of("bar", "column", "line", "area", "combo", "pie", "donut", "funnel", "calendar", "heatmap", "map");
+    public static final Set<String> PANEL_KINDS = Set.of("table", "multirow-card", "card", "kpi", "gauge", "histogram", "waterfall", "treemap", "scatter", "bubble", "sunburst", "icicle",
+            "bar", "column", "line", "area", "combo", "pie", "donut", "funnel", "calendar", "heatmap");
 
     /** Every visual type the Sutra painter draws. */
     public static final Set<String> REPORT_KINDS = Set.of("table", "multirow-card", "card", "kpi", "gauge", "histogram", "waterfall", "treemap", "scatter", "bubble", "sunburst", "icicle", "bar", "column", "line",
-            "area", "combo", "pie", "donut", "funnel", "calendar", "heatmap", "map");
-
-    /** The bridge host kind: Rūpaka's own, drawn by the report page over the public report part. */
-    public static final String HOST_KIND = "rupaka.report";
+            "area", "combo", "pie", "donut", "funnel", "calendar", "heatmap");
 
     private static final Set<String> ROWLESS = Set.of("metric", "gauge");
     private static final ObjectMapper JSON = new ObjectMapper();
@@ -123,27 +115,35 @@ public final class SutraViews {
         if (visual == null || !REPORT_KINDS.contains(visual.type()) || !(answer.get("columns") instanceof List<?> cols) || !(answer.get("rows") instanceof List<?> rows)) {
             return null;
         }
-        if (BRIDGE_KINDS.contains(visual.type())) {
-            return new Painted(Map.of("panels", List.of(bridge(visual, answer, cols, rows, selected))), Map.of());
-        }
         PanelWords.Source source = PanelWords.Source.of(visual, sutra, params);
         if (!PanelWords.uncarriedUsed(source, rows.size()).isEmpty()) {
             return null;                                      // a key the panel cannot carry yet: the old painter draws it (paintedBy old:<TYPE>), nothing is lost quietly
         }
         PanelWords.Mapped m = PanelWords.of(source, cols, rows, answer.get("levels") instanceof List<?> l ? l : List.of(), formats(source, cols, dataset),
-                dataset == null || dataset.measures() == null ? Set.of() : dataset.measures().keySet(), totals(answer));
+                dataset == null || dataset.measures() == null ? Set.of() : dataset.measures().keySet(), totals(answer),
+                new ChartWords.Extras(answer.get("highlight") instanceof Map<?, ?> h && h.get("rows") instanceof List<?> hr ? hr : List.of(), selected == null ? List.of() : selected));
         if (m == null) {
             return null;
         }
         Map<String, Object> panel = new LinkedHashMap<>(m.panel());
         panel.put("id", visual.id());
         panel.put("title", visual.title() == null ? "" : visual.title());
+        if (visual.interacts() && ChartWords.TYPES.contains(visual.type()) && panel.get("x") != null) {
+            Map<String, Object> interact = new LinkedHashMap<>();       // the page links this chart: it listens to the other visuals' brushes and gives its own (a line and an area by a range of x)
+            interact.put("as", "filter");
+            interact.put("brush", Set.of("line", "area").contains(visual.type()) ? "x" : "pick");
+            interact.put("by", List.of(panel.get("x")));
+            panel.put("interact", interact);
+        }
         if (!ROWLESS.contains(String.valueOf(panel.get("kind")))) {
             panel.put("rows", "$.rows");                      // a metric and a gauge read their figure by an expression of the entry
         }
         Map<String, Object> doc = new LinkedHashMap<>();
         doc.put("rachana", Double.valueOf(ReportMigrator.LEVEL));
         doc.put("sutra", "visual");
+        if (panel.containsKey("interact")) {
+            doc.put("interact", "filter");                    // the page links its panels (SPEC 2.15.1); the panel says how it takes part
+        }
         doc.put("version", 1);
         doc.put("panels", List.of(panel));
         Sutra compiled;
@@ -212,65 +212,6 @@ public final class SutraViews {
             }
             if (f != null && RACHANA.formats().has(f)) {
                 out.put(name, f);
-            }
-        }
-        return out;
-    }
-
-    /** The bridge's host panel: the answer unchanged (every figure, bin and box value is the server's). */
-    private static Map<String, Object> bridge(Report.Visual visual, Map<String, Object> answer, List<?> cols, List<?> rows, List<String> selected) {
-        Map<String, Object> spec = new LinkedHashMap<>();
-        spec.put("id", visual.id());
-        spec.put("type", visual.type());
-        spec.put("title", visual.title() == null ? "" : visual.title());
-        spec.put("wells", visual.wells() == null ? Map.of() : visual.wells());
-        spec.put("format", visual.format() == null ? Map.of() : visual.format());
-        Map<String, Object> shown = new LinkedHashMap<>();
-        shown.put("columns", cols);
-        shown.put("rows", rows);
-        shown.put("meta", answer.get("meta") == null ? Map.of() : answer.get("meta"));
-        if (answer.get("highlight") != null) {
-            shown.put("highlight", answer.get("highlight"));
-        }
-        Map<String, Object> options = new LinkedHashMap<>();
-        options.put("visual", spec);
-        options.put("answer", shown);
-        options.put("marks", marks(visual, cols, rows));
-        if (selected != null && !selected.isEmpty()) {
-            options.put("selected", Map.of("visual", visual.id(), "values", selected));
-        }
-        Map<String, Object> data = new LinkedHashMap<>();
-        data.put("kind", HOST_KIND);
-        data.put("options", options);
-        data.put("alt", (visual.title() == null || visual.title().isBlank() ? visual.id() : visual.title()) + ", a " + visual.type() + " chart");
-        Map<String, Object> panel = new LinkedHashMap<>();
-        panel.put("id", visual.id());
-        panel.put("kind", "host");
-        panel.put("title", visual.title() == null ? "" : visual.title());
-        panel.put("data", data);
-        return panel;
-    }
-
-    private static List<Map<String, Object>> marks(Report.Visual v, List<?> cols, List<?> rows) {
-        Map<String, List<String>> wells = v.wells() == null ? Map.of() : v.wells();
-        List<String> by = wells.getOrDefault("axis", wells.getOrDefault("details", wells.getOrDefault("location", List.of())));
-        List<Map<String, Object>> out = new ArrayList<>();
-        if (by.isEmpty()) {
-            return out;
-        }
-        int at = -1;
-        for (int i = 0; i < cols.size(); i++) {
-            if (cols.get(i) instanceof Map<?, ?> c && by.get(0).equals(c.get("name"))) {
-                at = i;
-            }
-        }
-        if (at < 0) {
-            return out;
-        }
-        Set<Object> seen = new LinkedHashSet<>();
-        for (Object r : rows) {
-            if (r instanceof List<?> row && at < row.size() && row.get(at) != null && seen.add(row.get(at))) {
-                out.add(Map.of("value", row.get(at)));
             }
         }
         return out;

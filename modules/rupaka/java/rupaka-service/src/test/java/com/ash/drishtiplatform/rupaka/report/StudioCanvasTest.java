@@ -123,7 +123,7 @@ class StudioCanvasTest {
 
     @Test
     void theUndrawnReportTypesOnlyShrink() {
-        assertThat(java.util.Set.of("box", "gauge", "matrix", "text", "button")).as("the report types the canvas has no painter for: shrink-only, remove an entry when it is drawn")
+        assertThat(java.util.Set.of("box", "gauge", "map", "matrix", "text", "button")).as("the report types the canvas has no painter for: shrink-only, remove an entry when it is drawn")
                 .containsAll(StudioPreview.undrawnTypes());
     }
 

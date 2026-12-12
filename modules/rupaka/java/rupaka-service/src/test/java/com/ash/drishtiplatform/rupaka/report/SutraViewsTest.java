@@ -178,7 +178,8 @@ class SutraViewsTest {
         assertNull(SutraViews.panel(visual("sunburst", wells, Map.of()), DESKS, List.of(), null));
         assertEquals("old:SUNBURST", SutraViews.paintedBy(visual("sunburst", wells, Map.of()), null));
         assertEquals(List.of("well:colour"), SutraViews.oldBecause(visual("sunburst", wells, Map.of()), DESKS));
-        assertEquals(java.util.Set.of("sunburst", "icicle"), PanelWords.UNCARRIED.keySet());
+        assertEquals(java.util.Set.of("sunburst", "icicle"), PanelWords.UNCARRIED.entrySet().stream().filter(e -> e.getValue().contains("well:colour")).map(Map.Entry::getKey).collect(java.util.stream.Collectors.toSet()),
+                "the one well no panel word carries; the chart kinds list format keys (a look the chart panel has no word for)");
     }
 
     @SuppressWarnings("unchecked")
@@ -206,13 +207,61 @@ class SutraViewsTest {
 
     @SuppressWarnings("unchecked")
     @Test
-    void aChartTheViewModelHasNoPanelForTravelsAsTheBridgeHostPanel() {
-        SutraViews.Painted p = SutraViews.panel(visual("combo", Map.of("axis", List.of("trade.DESK"), "values", List.of("MTM")), Map.of()), DESKS, List.of("FX"), null);
-        Map<String, Object> data = (Map<String, Object>) panel(p).get("data");
-        assertEquals("rupaka.report", data.get("kind"));
-        Map<String, Object> o = (Map<String, Object>) data.get("options");
-        assertEquals(DESKS.get("rows"), ((Map<String, Object>) o.get("answer")).get("rows"));
-        assertEquals(List.of(Map.of("value", "FX"), Map.of("value", "Rates"), Map.of("value", "Credit")), o.get("marks"));
+    void theChartVisualsAreChartPanelsOverTheAnswersRows() {
+        Map<String, Object> pts = answer(List.of("trade.DESK", "MTM", "VAR"), List.of(List.of("FX", 5, 1), List.of("Rates", 7, 2), List.of("Credit", 9, 3)));
+        for (String type : List.of("bar", "column", "line", "area", "pie", "donut", "funnel", "heatmap")) {
+            Report.Visual v = visual(type, Map.of("axis", List.of("trade.DESK"), "values", List.of("MTM")), Map.of());
+            SutraViews.Painted p = SutraViews.panel(v, pts, List.of(), null);
+            assertEquals("sutra", SutraViews.paintedBy(v, p), type);
+            Map<String, Object> d = data(p);
+            assertEquals("column".equals(type) ? "bar" : type, d.get("type"), type);
+            assertEquals("bar".equals(type), Boolean.TRUE.equals(d.get("horizontal")), type);
+        }
+        Report.Visual combo = visual("combo", Map.of("axis", List.of("trade.DESK"), "values", List.of("MTM"), "secondary", List.of("VAR")), Map.of("stacked", true));
+        Map<String, Object> c = data(SutraViews.panel(combo, pts, List.of(), null));
+        assertEquals("combo", c.get("type"));
+        assertEquals(List.of("VAR"), ((List<Map<String, Object>>) c.get("secondary")).stream().map(m -> m.get("field")).toList());
+        assertNull(c.get("stack"), "a combo is not stacked");
+        assertEquals("percent", data(SutraViews.panel(visual("column", Map.of("axis", List.of("trade.DESK"), "values", List.of("MTM")), Map.of("percent", true)), pts, List.of(), null)).get("stack"));
+    }
+
+    @SuppressWarnings("unchecked")
+    @Test
+    void aChartThePageLinksCarriesInteractAndTheOthersDoNot() {
+        Map<String, Object> pts = answer(List.of("trade.DESK", "MTM"), List.of(List.of("FX", 5), List.of("Rates", 7)));
+        Map<String, Object> bar = panel(SutraViews.panel(visual("column", Map.of("axis", List.of("trade.DESK"), "values", List.of("MTM")), Map.of()), pts, List.of(), null));
+        assertEquals(Map.of("as", "filter", "brush", "pick", "by", List.of("trade_DESK")), bar.get("interact"));
+        Map<String, Object> line = panel(SutraViews.panel(visual("line", Map.of("axis", List.of("trade.DESK"), "values", List.of("MTM")), Map.of()), pts, List.of(), null));
+        assertEquals("x", ((Map<String, Object>) line.get("interact")).get("brush"));
+        assertNull(panel(SutraViews.panel(visual("card", Map.of("values", List.of("MTM")), Map.of()), pts, List.of(), null)).get("interact"));
+    }
+
+    @Test
+    void aChartWithAWordThePanelCannotCarryIsPaintedByTheOldPainter() {
+        Map<String, Object> pts = answer(List.of("trade.DESK", "MTM"), List.of(List.of("FX", 5)));
+        for (Map<String, Object> format : List.of(Map.<String, Object>of("labels", true), Map.<String, Object>of("seriesColours", Map.of("MTM", "#123456")), Map.<String, Object>of("smooth", true))) {
+            Report.Visual v = visual("line", Map.of("axis", List.of("trade.DESK"), "values", List.of("MTM")), format);
+            assertTrue(!PanelWords.uncarriedUsed(PanelWords.Source.of(v), 1).isEmpty(), format.toString());
+        }
+        Report.Visual twoAxes = visual("column", Map.of("axis", List.of("trade.DESK", "trade.BOOK"), "values", List.of("MTM")), Map.of());
+        assertNull(SutraViews.panel(twoAxes, answer(List.of("trade.DESK", "trade.BOOK", "MTM"), List.of(List.of("FX", "a", 5))), List.of(), null));
+        assertEquals("old:COLUMN", SutraViews.paintedBy(twoAxes, null));
+        assertEquals("old:MAP", SutraViews.paintedBy(visual("map", Map.of(), Map.of()), null));
+        assertNull(SutraViews.panel(visual("combo", Map.of("axis", List.of("trade.DESK"), "values", List.of("MTM")), Map.of()), pts, List.of(), null), "a combo without a secondary figure has no panel");
+    }
+
+    @SuppressWarnings("unchecked")
+    @Test
+    void theHighlightedPartAndTheSelectionAreWrittenIntoTheRowsTheChartAsksFor() {
+        Map<String, Object> pts = new java.util.LinkedHashMap<>(answer(List.of("trade.DESK", "MTM"), List.of(List.of("FX", 5), List.of("Rates", 7))));
+        pts.put("highlight", answer(List.of("trade.DESK", "MTM"), List.of(List.of("Rates", 2))));
+        Report.Visual v = visual("column", Map.of("axis", List.of("trade.DESK"), "values", List.of("MTM")), Map.of());
+        SutraViews.Painted p = SutraViews.panel(v, null, Map.of(), pts, List.of("FX"), null);
+        Map<String, Object> d = data(p);
+        assertEquals("highlight", d.get("highlight"));
+        assertEquals("selected", d.get("selected"));
+        List<List<Object>> values = (List<List<Object>>) ((Map<String, Object>) ((Map<String, Object>) p.view().get("datasets")).values().iterator().next()).get("values");
+        assertEquals(List.of(List.of("FX", 5, 0, true), List.of("Rates", 7, 2, false)).toString().replaceAll("\\s", ""), values.toString().replaceAll("\\s", ""));
     }
 
     @Test

@@ -19,14 +19,13 @@
    Drishti Elements' views painter draws it; a click on a mark or a brush is handed back to the page as the report's selection (onMark, onBrush). `old:<TYPE>`: the
    page's own painter, as before. Anything else (no `paintedBy`, `sutra` with no `view`, the views library not loaded) is an error said in words on the visual, never
    a quiet fall-back to the old painter.
-   BRIDGE: the chart types the ViewModel has no kind for travel as the host kind `rupaka.report` (META-INF/drishti/host-kinds.yaml), registered below over the public
-   report part (the page's own chart code); it is Rūpaka's, not a published Elements kind, its list shrinks with OldPainter and it is deleted with the old painter. */
+   Linked: the page hands the views painter its linked painter (drishti_bi-linked.js, ctx.linked); a chart panel the server wrote `interact` into then gives and takes brushes through it, so the
+   painter's own click on such a mark is not also the report's selection (the brush owns it). */
 (function () {
   'use strict';
   const B = window.drishtiBi;
   const V = (B.visuals = B.visuals || {});
   const views = () => window.Drishti && window.Drishti.elements && window.Drishti.elements.views_core;
-  const pages = {};                           // visual id -> the page's context of the visual being painted (the bridge draws with the page's formats and palette)
 
   /** The error of a visual that cannot be painted, in words, in the visual's own frame. */
   function said(host, spec, words) {
@@ -51,24 +50,16 @@
     B.clear(host);
     const box = B.h('div', { class: 'bi-sutra', 'data-sutra': spec.id });
     host.appendChild(box);
-    pages[String(spec.id)] = ctx;
     const names = {};                           // the field of the view's rows -> the answer's column name (viewFields: column -> field)
     Object.keys(res.viewFields || {}).forEach((c) => { names[res.viewFields[c]] = c; });
-    const handle = E.paint(box, res.view, { complete: true, header: 'none', controls: false, shadow: false, validate: 'off', density: 'compact' });
-    handle.on('point', (d) => { if (ctx.onMark && d && d.panel === String(spec.id)) { ctx.onMark({ visual: spec.id, field: names[d.field] || d.field, value: d.value, label: d.label }); } });
-    handle.on('select', (d) => { if (ctx.onBrush && d && d.panel === String(spec.id)) { ctx.onBrush({ visual: spec.id, field: names[d.field] || d.field, values: d.values, range: d.range === true }); } });
-    return { dispose() { delete pages[String(spec.id)]; handle.dispose(); }, resize() {} };
+    const panels = (res.view && res.view.panels) || [];
+    const linked = ctx.linked && panels.some((p) => p && p.interact) ? ctx.linked : null;       // a panel with `interact`: the linked brush owns its marks
+    if (ctx.owned) { ctx.owned(spec.id, names, !!linked); }
+    const handle = E.paint(box, res.view, { complete: true, header: 'none', controls: false, shadow: false, validate: 'off', density: 'compact', linked: linked || undefined });
+    handle.on('point', (d) => { if (!linked && ctx.onMark && d && d.panel === String(spec.id)) { ctx.onMark({ visual: spec.id, field: names[d.field] || d.field, value: d.value, label: d.label }); } });
+    handle.on('select', (d) => { if (!linked && ctx.onBrush && d && d.panel === String(spec.id)) { ctx.onBrush({ visual: spec.id, field: names[d.field] || d.field, values: d.values, range: d.range === true }); } });
+    return { dispose() { if (ctx.owned) { ctx.owned(spec.id, null, false); } if (ctx.quiet) { ctx.quiet(() => handle.dispose()); } else { handle.dispose(); } }, resize() {} };
   };
-
-  /** The bridge kind rupaka.report: the report's own chart code over the answer the panel holds, with the page's context. */
-  function bridge(body, panel) {
-    const o = (panel.options || (panel.data && panel.data.options) || {}), spec = o.visual || {}, ctx = pages[String(spec.id)];
-    if (!ctx || !o.answer) { return said(body, spec, 'The report visual "' + spec.id + '" has no page to draw on.'); }
-    const drawn = V.drawChartOrCard(body, spec, ctx, o.answer);
-    return { update() {}, dispose() { if (drawn && drawn.dispose) { drawn.dispose(); } } };
-  }
-  const E0 = views();
-  if (E0 && typeof E0.registerKind === 'function') { E0.registerKind('rupaka.report', { paint: bridge }); }
 
   const draw = V.draw;
   const NO_ANSWER = ['text', 'image', 'button'];       // OldPainter types the page draws from the visual itself: the server asks no question for them, so there is no answer to name a painter
