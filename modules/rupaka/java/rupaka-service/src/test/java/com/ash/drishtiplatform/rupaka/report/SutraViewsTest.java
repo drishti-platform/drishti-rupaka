@@ -83,6 +83,17 @@ class SutraViewsTest {
 
     @SuppressWarnings("unchecked")
     @Test
+    void aFigureWithNoNamedFormatIsGroupedAsTheOldPagePrintedIt() {
+        Map<String, Object> typed = Map.of("columns", List.of(Map.of("name", "n", "type", "decimal"), Map.of("name", "x", "type", "decimal")), "rows", List.of(List.of(300000.0, 1.5), List.of(2000.0, 2.25)), "meta", Map.of());
+        Map<String, Object> data = (Map<String, Object>) panel(SutraViews.panel(visual("table", Map.of("columns", List.of("n", "x")), Map.of()), typed, List.of(), null)).get("data");
+        List<Map<String, Object>> rows = (List<Map<String, Object>>) data.get("rows");
+        List<Map<String, Object>> first = (List<Map<String, Object>>) rows.get(0).get("cells");
+        assertEquals("300,000", first.get(0).get("text"));       // every figure whole: no decimals
+        assertEquals("1.50", first.get(1).get("text"));          // a figure with decimals: two
+    }
+
+    @SuppressWarnings("unchecked")
+    @Test
     void aSunburstIsATreeOfTheLevelsRowsAndTheLeafRows() {
         Map<String, Object> leaves = answer(List.of("trade.DESK", "trade.BOOK", "MTM"), List.of(List.of("FX", "spot", 5), List.of("FX", "fwd", 7), List.of("Rates", "swap", 9)));
         Map<String, Object> withLevels = new java.util.LinkedHashMap<>(leaves);

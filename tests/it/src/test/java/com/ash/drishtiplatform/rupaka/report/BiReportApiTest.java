@@ -141,6 +141,24 @@ class BiReportApiTest {
                           - { id: rows, type: table, title: Trades, at: { x: 0, y: 2, w: 12, h: 4 }, wells: { columns: [trades.tradeId, trades.desk, Notional] } }
                           - { id: bymtm, type: table, title: By MTM, at: { x: 0, y: 6, w: 12, h: 4 }, wells: { columns: [trades.tradeId, trades.mtm] }, sort: { by: trades.mtm, desc: true } }
                     """);
+            Files.writeString(reports.resolve("painter-kinds.report.yaml"), """
+                    report: painter-kinds
+                    title: Painter kinds
+                    model: lake-report@1
+                    pages:
+                      - id: main
+                        title: Main
+                        visuals:
+                          - { id: card, type: card, title: Notional, at: { x: 0, y: 0, w: 3, h: 2 }, wells: { values: [Notional] } }
+                          - { id: kpi, type: kpi, title: Notional kpi, at: { x: 3, y: 0, w: 3, h: 2 }, wells: { values: [Notional] } }
+                          - { id: multi, type: multirow-card, title: Per desk, at: { x: 6, y: 0, w: 3, h: 2 }, wells: { axis: [trades.desk], values: [Notional] } }
+                          - { id: table, type: table, title: Trades, at: { x: 0, y: 2, w: 6, h: 4 }, wells: { columns: [trades.desk, trades.currency, Notional] },
+                              format: { conditional: [{ measure: Notional, op: lt, value: 100000, colour: "#b3261e" }] } }
+                          - { id: waterfall, type: waterfall, title: Waterfall, at: { x: 6, y: 2, w: 6, h: 4 }, wells: { axis: [trades.desk], values: [Notional] } }
+                          - { id: treemap, type: treemap, title: Treemap, at: { x: 0, y: 6, w: 4, h: 4 }, wells: { axis: [trades.desk], values: [Notional] } }
+                          - { id: gauge, type: gauge, title: Gauge, at: { x: 4, y: 6, w: 4, h: 4 }, wells: { values: [Notional] } }
+                          - { id: sun, type: sunburst, title: Sunburst, at: { x: 8, y: 6, w: 4, h: 4 }, wells: { axis: [trades.desk, trades.book], values: [Notional] } }
+                    """);
             Files.writeString(reports.resolve("uses-restricted.report.yaml"), "report: uses-restricted\nmodel: restricted@1\npages:\n  - id: p\n    visuals:\n"
                     + "      - { id: n, type: card, at: { x: 0, y: 0, w: 3, h: 2 }, wells: { values: [Trades] } }\n");
             Files.writeString(reports.resolve("one-bad.report.yaml"), "report: one-bad\nmodel: lake-report@1\npages:\n  - id: p\n    visuals:\n"
@@ -517,6 +535,35 @@ class BiReportApiTest {
         assertThat(visual(rita(), "main", "total", "{}").path("servedBy").asText()).isEqualTo("sutra");
         assertThat(visual(rita(), "main", "ccy", "{}").path("servedBy").asText()).isEqualTo("sutra");
         assertThat(visual(rita(), "main", "total", "{\"rows\":{\"field\":\"trades.desk\",\"values\":[\"DESK-A\"]}}").path("servedBy").asText()).as("the rows behind a mark are the Sutra's too").isEqualTo("sutra");
+    }
+
+    /** P2: every kind that moved from the bridge and the old painter is served with the ViewModel Rachana binds over its rows, whose figures are the answer's. */
+    @Test @Order(11)
+    void everyMovedKindIsTheViewModelOfTheAnswersRows() throws Exception {
+        for (String[] k : new String[][] {{"card", "metric"}, {"kpi", "metric"}, {"multi", "table"}, {"table", "table"}, {"waterfall", "waterfall"}, {"treemap", "treemap"}, {"gauge", "gauge"}, {"sun", "tree"}}) {
+            JsonNode a = ok(call("POST", "/api/v1/bi/reports/file:report:painter-kinds/query", rita(), "{\"page\":\"main\",\"visual\":\"" + k[0] + "\",\"state\":{\"dates\":{\"from\":\"2026-10-08\",\"to\":\"2026-10-08\"}}}"));
+            assertThat(a.path("paintedBy").asText()).as(k[0]).isEqualTo("sutra");
+            JsonNode panel = a.path("view").path("panels").get(0);
+            assertThat(panel.path("kind").asText()).as(k[0]).isEqualTo(k[1]);
+            assertThat(panel.path("error").isMissingNode() || panel.path("error").isNull()).as(k[0] + " " + panel.path("error")).isTrue();
+        }
+    }
+
+    /** P2: a card and a table are painted from the ViewModel Rachana binds over the answer's rows: the cell text is the server's, and the rows are the answer's. */
+    @Test @Order(11)
+    void aCardAndATableAreTheViewModelOfTheAnswersRows() throws Exception {
+        JsonNode card = visual(rita(), "main", "total", "{}");
+        assertThat(card.path("paintedBy").asText()).isEqualTo("sutra");
+        JsonNode metric = card.path("view").path("panels").get(0);
+        assertThat(metric.path("kind").asText()).isEqualTo("metric");
+        assertThat(metric.path("data").path("value").path("text").asText()).as("the server's text, grouped as the old page printed a plain number").isEqualTo("300,000");
+        JsonNode table = visual(rita(), "main", "rows", "{}");
+        assertThat(table.path("paintedBy").asText()).isEqualTo("sutra");
+        JsonNode shown = table.path("view").path("panels").get(0);
+        assertThat(shown.path("kind").asText()).isEqualTo("table");
+        assertThat(shown.path("data").path("rows").size()).isEqualTo(table.path("rows").size());
+        assertThat(shown.path("data").path("rows").get(0).path("cells").size()).isEqualTo(table.path("columns").size());
+        assertThat(table.path("viewFields").size()).isEqualTo(table.path("columns").size());
     }
 
     /** The value lists the old builder gave (checked on the old builder before it was retired for slicers), for two reports and seven slicer states. */

@@ -322,13 +322,19 @@ final class PanelWords {
             }
             Map<String, Object> p = new LinkedHashMap<>();
             p.put("kind", "gauge");
-            p.put("value", "$.rows[0]." + field.get(value));
+            String at = "$.rows[0].";
+            p.put("value", at + field.get(value));
             String target = first("target");
-            if (target != null) {
-                p.put("max", "$.rows[0]." + field.get(target));
+            Object f = v.format() == null ? null : v.format().get("max");
+            String shown = at + field.get(value);
+            if (f instanceof Number n) {
+                p.put("max", String.valueOf(n));                                                          // the report's own scale
+            } else if (target != null) {
+                p.put("max", at + field.get(target) + " * 1.25");                                         // the old dial: a quarter beyond the target
+            } else {
+                p.put("max", "if(abs(" + shown + ") * 1.25 > 1, abs(" + shown + ") * 1.25, 1)");        // the old dial: a quarter beyond the value, at least 1
             }
-            p.put("label", label(value));
-            fmt(p, "fmt", value);
+            p.put("label", label(value));                                                                  // the gauge's text is the share of its max (pct0): the figure itself is `value`
             return p;
         }
     }

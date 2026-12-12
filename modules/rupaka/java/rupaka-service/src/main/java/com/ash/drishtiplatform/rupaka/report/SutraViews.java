@@ -60,11 +60,14 @@ public final class SutraViews {
     public static final Set<String> BRIDGE_KINDS = Set.of("bar", "column", "line", "area", "combo", "pie", "donut", "funnel", "histogram", "calendar", "heatmap", "map");
 
     /** Every visual type the Sutra painter draws. */
-    public static final Set<String> REPORT_KINDS = union();
+    public static final Set<String> REPORT_KINDS = Set.of("table", "multirow-card", "card", "kpi", "waterfall", "treemap", "scatter", "bubble", "gauge", "sunburst", "icicle", "bar", "column", "line",
+            "area", "combo", "pie", "donut", "funnel", "histogram", "calendar", "heatmap", "map");
 
     /** The bridge host kind: Rūpaka's own, drawn by the report page over the public report part. */
     public static final String HOST_KIND = "rupaka.report";
 
+    /** The format names the old page knew that {@code formats.yaml} spells another way. */
+    private static final Map<String, String> OLD_NAMES = Map.of("share", "pct2", "pct", "pct2");
     private static final Set<String> ROWLESS = Set.of("metric", "gauge");
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final Rachana RACHANA = Rachana.at(ReportMigrator.LEVEL, RachanaOptions.DEFAULTS, Profile.core());
@@ -72,12 +75,6 @@ public final class SutraViews {
             BusinessDays.of(LocalDate.of(2000, 1, 3), BusinessCalendar.of("WEEKENDS")), Duration.ofSeconds(2));
 
     private SutraViews() {}
-
-    private static Set<String> union() {
-        Set<String> all = new LinkedHashSet<>(PANEL_KINDS);
-        all.addAll(BRIDGE_KINDS);
-        return Set.copyOf(all);
-    }
 
     /** The ViewModel of a visual (what the painter is given) and the names its fields go by. */
     public record Painted(Map<String, Object> view, Map<String, String> fields) {}
@@ -109,7 +106,7 @@ public final class SutraViews {
         if (BRIDGE_KINDS.contains(visual.type())) {
             return new Painted(Map.of("panels", List.of(bridge(visual, answer, cols, rows, selected))), Map.of());
         }
-        PanelWords.Mapped m = PanelWords.of(visual, cols, rows, answer.get("levels") instanceof List<?> l ? l : List.of(), formats(visual, cols, dataset));
+        PanelWords.Mapped m = PanelWords.of(visual, cols, rows, answer.get("levels") instanceof List<?> l ? l : List.of(), formats(visual, cols, rows, dataset));
         if (m == null) {
             return null;
         }
@@ -143,12 +140,14 @@ public final class SutraViews {
     }
 
     /** The format name of each answer column, from the dataset: the measure's, else the column's of its table; a name {@code formats.yaml} does not hold is none. */
-    private static Map<String, String> formats(Report.Visual visual, List<?> cols, Dataset ds) {
+    private static Map<String, String> formats(Report.Visual visual, List<?> cols, List<?> rows, Dataset ds) {
         Map<String, String> out = new LinkedHashMap<>();
         Object numberFormat = visual.format() == null ? null : visual.format().get("numberFormat");
-        for (Object c : cols) {
+        for (int at = 0; at < cols.size(); at++) {
+            Object c = cols.get(at);
             String name = c instanceof Map<?, ?> m ? String.valueOf(m.get("name")) : String.valueOf(c);
-            String f = numberFormat instanceof String s ? s : null;
+            boolean numeric = c instanceof Map<?, ?> t && ("integer".equals(t.get("type")) || "decimal".equals(t.get("type")));
+            String f = numeric && numberFormat instanceof String s ? s : null;
             if (f == null && ds != null) {
                 Dataset.Measure ms = ds.measures() == null ? null : ds.measures().get(name);
                 if (ms != null) {
@@ -158,11 +157,25 @@ public final class SutraViews {
                     f = col == null ? null : col.format();
                 }
             }
+            f = f == null ? null : OLD_NAMES.getOrDefault(f, f);
+            if (f == null && numeric) {
+                f = whole(rows, at) ? "amount0" : "amount2";                                  // the old page's plain number: grouped, two decimals only when the figures have them
+            }
             if (f != null && RACHANA.formats().has(f)) {
                 out.put(name, f);
             }
         }
         return out;
+    }
+
+    /** Whether every figure of a column is a whole number. */
+    private static boolean whole(List<?> rows, int at) {
+        for (Object r : rows) {
+            if (r instanceof List<?> row && at < row.size() && row.get(at) instanceof Number n && n.doubleValue() != Math.rint(n.doubleValue())) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /** The bridge's host panel: the answer unchanged (every figure, bin and box value is the server's). */

@@ -46,6 +46,14 @@ class OldPainterBoundaryTest {
     }
 
     @Test
+    void theSutraPainterDrawsThePanelKindsAndTheBridgeKindsAndNothingElse() {
+        Set<String> both = new HashSet<>(SutraViews.PANEL_KINDS);
+        both.addAll(SutraViews.BRIDGE_KINDS);
+        assertThat(SutraViews.REPORT_KINDS).isEqualTo(both);
+        assertThat(SutraViews.BRIDGE_KINDS).as("the bridge only shrinks").isSubsetOf("bar", "column", "line", "area", "combo", "pie", "donut", "funnel", "histogram", "calendar", "heatmap", "map");
+    }
+
+    @Test
     void everyVisualTypeIsPaintedByExactlyOnePainter() {
         Set<String> sutra = SutraViews.REPORT_KINDS;
         Set<String> old = OldPainter.types();
