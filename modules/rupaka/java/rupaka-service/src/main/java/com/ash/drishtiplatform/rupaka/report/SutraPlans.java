@@ -103,6 +103,7 @@ public final class SutraPlans {
                     && ap.page(ids.pages().get(page)) != null) {
                 addFilters(where, steps, ap.page(ids.pages().get(page)).filters());
             }
+            addFilters(where, steps, ids.slicerFilters().get(id));                          // the slicer's own filters (old reports): they narrow its list, as they did
             mq.put("where", where);
             mq.put("having", new ArrayList<>());
             mq.put("sort", new ArrayList<>());

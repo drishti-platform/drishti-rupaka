@@ -109,6 +109,8 @@ public final class ReportMigrator {
     /** page (report id) to visual (report id) to the panel's id; a slicer's value is its control's id. */
     private final Map<String, Map<String, String>> panelIds = new LinkedHashMap<>();
     private final Map<String, Map<String, String>> controlIds = new LinkedHashMap<>();
+    /** A slicer's own filters by control id: the host narrows that control's list of values with them (a Sutra control has no filter key). */
+    private final Map<String, List<Object>> slicerFilters = new LinkedHashMap<>();
     private final Set<String> usedControls = new LinkedHashSet<>();
     /** The model's field parameters the report's wells name ({@code param.<name>}) to the id of the control that stands for each. */
     private final Map<String, String> paramControls = new LinkedHashMap<>();
@@ -239,7 +241,7 @@ public final class ReportMigrator {
             ordered.put(e.getKey(), e.getValue());
         }
         String yaml = header(text) + MigrationYaml.write(ordered);
-        return new Migration(sutra, yaml, item, List.copyOf(notes), List.of(), new Migration.Ids(Map.copyOf(pageIds), copy(panelIds), copy(controlIds)));
+        return new Migration(sutra, yaml, item, List.copyOf(notes), List.of(), new Migration.Ids(Map.copyOf(pageIds), copy(panelIds), copy(controlIds), Map.copyOf(slicerFilters)));
     }
 
     /** The report as YAML again, when a place was snapped (the report parser checks what the migrator will write). */
@@ -855,6 +857,10 @@ public final class ReportMigrator {
         }
         put(c, "label", str(v.get("title")).isBlank() ? field : str(v.get("title")));
         c.put("field", field);
+        List<Object> own = filters(v.get("filters"), at + ".filters");
+        if (!own.isEmpty()) {
+            slicerFilters.put(id, own);
+        }
         if (!"relative-date".equals(mode) && !"range".equals(mode)) {
             put(c, "style", style.isBlank() ? "list" : style);
         }
@@ -883,7 +889,7 @@ public final class ReportMigrator {
         if (!extra.isEmpty()) {
             note("MIG-005", at + ".format", "the slicer format keys " + extra + " are not carried (a control has no format: block)");
         }
-        for (String k : List.of("filters", "sort", "limit", "hierarchy", "drillthrough", "text", "src", "alt", "interacts", "action", "dataset", "tooltip", "from", "alert")) {
+        for (String k : List.of("sort", "limit", "hierarchy", "drillthrough", "text", "src", "alt", "interacts", "action", "dataset", "tooltip", "from", "alert")) {
             if (v.get(k) != null) {
                 note("MIG-005", at + "." + k, "the slicer key '" + k + "' is not carried (a control takes none)");
             }

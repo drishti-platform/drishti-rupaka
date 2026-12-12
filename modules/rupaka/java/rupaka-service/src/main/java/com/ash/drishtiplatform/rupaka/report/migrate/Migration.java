@@ -32,10 +32,16 @@ import java.util.Map;
 public record Migration(String sutraName, String yaml, Map<String, Object> item, List<Finding> notes, List<Finding> refusals, Ids ids) {
 
     /**
-     * The new ids of the old names, by the report's own page id: the Sutra's page id, each visual's panel id and each slicer's control id (both by the visual's report id).
+     * The new ids of the old names, by the report's own page id: the Sutra's page id, each visual's panel id and each slicer's control id (both by the visual's report id); {@code slicerFilters} are the slicers' own filters by control id (Sutra filter form), which the host applies to the control's list of values.
      */
-    public record Ids(Map<String, String> pages, Map<String, Map<String, String>> panels, Map<String, Map<String, String>> controls) {
-        public static final Ids NONE = new Ids(Map.of(), Map.of(), Map.of());
+    public record Ids(Map<String, String> pages, Map<String, Map<String, String>> panels, Map<String, Map<String, String>> controls,
+            Map<String, List<Object>> slicerFilters) {
+        public static final Ids NONE = new Ids(Map.of(), Map.of(), Map.of(), Map.of());
+
+        /** Ids without slicer filters. */
+        public Ids(Map<String, String> pages, Map<String, Map<String, String>> panels, Map<String, Map<String, String>> controls) {
+            this(pages, panels, controls, Map.of());
+        }
     }
 
     /** A migration that carries no ids (a Sutra that was already one, a refusal). */
