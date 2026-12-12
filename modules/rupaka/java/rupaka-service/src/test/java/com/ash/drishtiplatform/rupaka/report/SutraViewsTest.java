@@ -266,7 +266,75 @@ class SutraViewsTest {
 
     @Test
     void aKindThePainterDoesNotDrawYetHasNoView() {
-        assertNull(SutraViews.panel(visual("matrix", Map.of(), Map.of()), DESKS, List.of(), null));
+        assertNull(SutraViews.panel(visual("matrix", Map.of(), Map.of()), DESKS, List.of(), null));     // a matrix with no row field or value has no panel
         assertNull(SutraViews.panel(visual("column", Map.of(), Map.of()), Map.of("columns", List.of()), List.of(), null));
+    }
+
+    private static final Map<String, Object> MATRIX = Map.of(
+            "columns", List.of(Map.of("name", "trade.BOOK", "type", "string"), Map.of("name", "trade.CCY", "type", "string"), Map.of("name", "MTM", "type", "decimal"), Map.of("name", "DV01", "type", "decimal")),
+            "rows", List.of(java.util.Arrays.asList("B", "USD", 1, 4), java.util.Arrays.asList("A", "USD", 10, 1), java.util.Arrays.asList("A", "EUR", 5, 2), java.util.Arrays.asList(null, "USD", 2, 5)),
+            "meta", Map.of(),
+            "totals", List.of(
+                    Map.of("by", List.of("trade.BOOK"), "columns", List.of("trade.BOOK", "MTM", "DV01"), "rows", List.of(List.of("A", 15, 3), List.of("B", 1, 4))),
+                    Map.of("by", List.of("trade.CCY"), "columns", List.of("trade.CCY", "MTM", "DV01"), "rows", List.of(List.of("USD", 13, 10), List.of("EUR", 5, 2))),
+                    Map.of("by", List.of(), "columns", List.of("MTM", "DV01"), "rows", List.of(List.of(18, 12)))));
+
+    @SuppressWarnings("unchecked")
+    @Test
+    void aMatrixIsAPivotOfTheEnginesOwnFiguresAndTotals() {
+        Report.Visual v = visual("matrix", Map.of("rows", List.of("trade.BOOK"), "columns", List.of("trade.CCY"), "values", List.of("MTM", "DV01")), Map.of("subtotals", true, "valuesOn", "rows"));
+        SutraViews.Painted p = SutraViews.panel(v, MATRIX, List.of(), null);
+        assertNotNull(p);
+        Map<String, Object> panel = panel(p);
+        assertEquals("pivot", panel.get("kind"));
+        Map<String, Object> data = (Map<String, Object>) panel.get("data");
+        assertEquals(List.of("EUR", "USD"), ((List<?>) data.get("columns")).stream().map(String::valueOf).sorted().toList());
+        assertEquals(List.of("MTM", "DV01"), data.get("measures"));
+        assertEquals("rows", data.get("valuesOn"));
+        List<Map<String, Object>> rows = (List<Map<String, Object>>) data.get("rows");
+        assertEquals(List.of("–", "A", "B"), rows.stream().map(r -> r.get("label")).toList());      // a missing group is shown as the old page did, in its order
+        List<Map<String, Object>> totalsOfA = (List<Map<String, Object>>) rows.get(1).get("rowTotals");
+        assertEquals("15", totalsOfA.get(0).get("text"));                                               // the engine's total, never added up here
+        List<Map<String, Object>> foot = (List<Map<String, Object>>) data.get("totals");
+        assertEquals("18", foot.get(foot.size() - 2).get("text"));
+    }
+
+    @Test
+    void aMatrixWithDataBarsStaysWithTheOldPainter() {
+        Report.Visual v = visual("matrix", Map.of("rows", List.of("trade.BOOK"), "columns", List.of("trade.CCY"), "values", List.of("MTM")), Map.of("dataBars", List.of("MTM")));
+        assertNull(SutraViews.panel(v, MATRIX, List.of(), null));
+        assertEquals(List.of("dataBars"), SutraViews.oldBecause(v, MATRIX));
+    }
+
+    @SuppressWarnings("unchecked")
+    @Test
+    void aMatrixKeepsTheOldColumnOrderWhateverGroupComesFirst() {
+        Map<String, Object> sparse = Map.of(
+                "columns", List.of(Map.of("name", "trade.BOOK", "type", "string"), Map.of("name", "trade.CCY", "type", "string"), Map.of("name", "MTM", "type", "decimal")),
+                "rows", List.of(List.of("A", "USD", 1), List.of("B", "EUR", 2), List.of("B", "USD", 3), java.util.Arrays.asList("C", "GBP", 4)),
+                "meta", Map.of(), "totals", List.of());
+        Report.Visual v = visual("matrix", Map.of("rows", List.of("trade.BOOK"), "columns", List.of("trade.CCY"), "values", List.of("MTM")), Map.of());
+        Map<String, Object> data = (Map<String, Object>) panel(SutraViews.panel(v, sparse, List.of(), null)).get("data");
+        assertEquals(List.of("EUR", "GBP", "USD"), data.get("columns"), "the old page's order: the columns by their text, not by which row comes first");
+        List<Map<String, Object>> rows = (List<Map<String, Object>>) data.get("rows");
+        assertEquals(List.of("A", "B", "C"), rows.stream().map(r -> r.get("label")).toList());
+        List<Map<String, Object>> cells = (List<Map<String, Object>>) rows.get(0).get("cells");
+        assertEquals(List.of("", "", "1"), cells.stream().map(c -> String.valueOf(c.getOrDefault("text", ""))).toList(), "A has no EUR and no GBP: empty cells");
+    }
+
+    @SuppressWarnings("unchecked")
+    @Test
+    void aNullColumnValueOfATotalsLevelIsTheSameGroupAsInTheRows() {
+        Map<String, Object> answer = Map.of(
+                "columns", List.of(Map.of("name", "trade.BOOK", "type", "string"), Map.of("name", "trade.CCY", "type", "string"), Map.of("name", "MTM", "type", "decimal")),
+                "rows", List.of(java.util.Arrays.asList("A", "USD", 1), java.util.Arrays.asList("A", null, 5)),
+                "meta", Map.of(),
+                "totals", List.of(Map.of("by", List.of("trade.CCY"), "columns", List.of("trade.CCY", "MTM"), "rows", List.of(List.of("USD", 1), java.util.Arrays.asList(null, 5))),
+                        Map.of("by", List.of(), "columns", List.of("MTM"), "rows", List.of(List.of(6)))));
+        Report.Visual v = visual("matrix", Map.of("rows", List.of("trade.BOOK"), "columns", List.of("trade.CCY"), "values", List.of("MTM")), Map.of("subtotals", true));
+        Map<String, Object> data = (Map<String, Object>) panel(SutraViews.panel(v, answer, List.of(), null)).get("data");
+        assertEquals(List.of("USD", "–"), data.get("columns"));
+        List<Map<String, Object>> foot = (List<Map<String, Object>>) data.get("totals");
+        assertEquals(List.of("1", "5", "6"), foot.stream().map(c -> String.valueOf(c.get("text"))).toList(), "the null column's total sits under its own column");
     }
 }

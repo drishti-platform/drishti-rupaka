@@ -27,11 +27,11 @@ import java.util.Set;
  */
 public enum OldPainter {
 
-    MATRIX("matrix"), SLICER("slicer"), PERSPECTIVE_GRID("perspective-grid"),
+    SLICER("slicer"), PERSPECTIVE_GRID("perspective-grid"),
     PERSPECTIVE_PIVOT("perspective-pivot"), PERSPECTIVE_CHART("perspective-chart"), PYTHON("python"), VEGA_LITE("vega-lite"), LIVE_CHART("live-chart"),
     ENTITY_VIEW("entity-view"), TILE("tile"), TEXT("text"), IMAGE("image"), BUTTON("button"), DECOMPOSITION("decomposition"), BOX("box"),
     /** Partly: a visual of these panel kinds that uses a key {@link PanelWords#UNCARRIED} lists; every other visual of the type is drawn by the Sutra painter. */
-    SUNBURST("sunburst"), ICICLE("icicle"),
+    MATRIX("matrix"), SUNBURST("sunburst"), ICICLE("icicle"),
     /** Partly: the chart visuals that use a key {@link PanelWords#UNCARRIED} lists (labels, axes, colours, a legend's look, the period, a conditional colour) or words the chart panel cannot carry. */
     BAR("bar"), COLUMN("column"), LINE("line"), AREA("area"), COMBO("combo"), PIE("pie"), DONUT("donut"), FUNNEL("funnel"), CALENDAR("calendar"), HEATMAP("heatmap"),
     /** The map has no panel word for its regions' shade yet (the Fable gate: {@code map.shade}). */

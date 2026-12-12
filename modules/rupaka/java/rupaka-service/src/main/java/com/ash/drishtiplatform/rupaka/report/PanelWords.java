@@ -40,7 +40,7 @@ final class PanelWords {
      * The format keys (and wells) of a visual that {@link PanelWords} cannot carry into a panel yet, by visual type (shrink-only; the pre-drill check
      * {@code tools/check_old_builder_retired.py} refuses unless this is empty). A visual that USES one is painted by the old painter ({@code old:<TYPE>}), so nothing is lost
      * quietly. {@code well:<name>} is a well the old draw reads. What is left: the sunburst and icicle {@code colour} well (a status tone per node needs a tree key, {@code toneBy},
-     * that the language does not have yet). The matrix is not here: it is not a panel kind of this class ({@link OldPainter#MATRIX}).
+     * that the language does not have yet). A matrix with data bars, rules or conditional colours ({@link MatrixWords#UNCARRIED}: the pivot has no per-figure key for them yet) stays old-painted ({@link OldPainter#MATRIX}).
      */
     static final Map<String, Set<String>> UNCARRIED = Map.ofEntries(
             Map.entry("sunburst", Set.of("well:colour")), Map.entry("icicle", Set.of("well:colour")),
@@ -52,7 +52,8 @@ final class PanelWords {
             Map.entry("combo", Set.of("labels", "labelDensity", "labelPosition", "smooth", "valueAxis", "categoryAxis", "legend", "colour", "seriesColours", "multiples", "period")),
             Map.entry("pie", Set.of("labels", "labelStyle", "legend", "colour", "seriesColours")), Map.entry("donut", Set.of("labels", "labelStyle", "legend", "colour", "seriesColours")),
             Map.entry("funnel", Set.of("labels", "labelStyle", "colour", "seriesColours")), Map.entry("heatmap", Set.of("labels", "legend", "colour")),
-            Map.entry("calendar", Set.of("labels", "colour")));
+            Map.entry("calendar", Set.of("labels", "colour")),
+            Map.entry("matrix", MatrixWords.UNCARRIED));
 
     /** The analytic-format keys each panel type reads (a key of {@code spec/1/analytic-format} is carried here, listed in {@link #UNCARRIED}, or in {@link #LOOK_ONLY}). */
     static final Map<String, Set<String>> CARRIED = Map.ofEntries(
@@ -64,7 +65,8 @@ final class PanelWords {
             Map.entry("bar", Set.of("numberFormat", "stacked", "percent", "axisTitles")), Map.entry("column", Set.of("numberFormat", "stacked", "percent", "axisTitles")),
             Map.entry("line", Set.of("numberFormat", "axisTitles")), Map.entry("area", Set.of("numberFormat", "stacked", "percent", "axisTitles")),
             Map.entry("combo", Set.of("numberFormat", "axisTitles")), Map.entry("pie", Set.of("numberFormat")), Map.entry("donut", Set.of("numberFormat")),
-            Map.entry("funnel", Set.of("numberFormat")), Map.entry("calendar", Set.of("numberFormat")), Map.entry("heatmap", Set.of("numberFormat")));
+            Map.entry("funnel", Set.of("numberFormat")), Map.entry("calendar", Set.of("numberFormat")), Map.entry("heatmap", Set.of("numberFormat")),
+            Map.entry("matrix", Set.of("numberFormat", "subtotals", "rowSubtotals", "columnSubtotals", "stepped", "expandTo", "valuesOn")));
 
     /** Looks the Elements painter owns (theme, frame, legend, labels); named so that a new analytic-format key cannot slip past the guard unseen. */
     static final Set<String> LOOK_ONLY = Set.of("rowBanding", "wrap", "fontSize", "calloutSize", "showLabel", "labels", "labelStyle", "legend", "colour", "seriesColours",
@@ -138,21 +140,36 @@ final class PanelWords {
         return "muted".equals(tone) ? null : tone;           // the ViewModel's tones (Tones.NAMES) have no muted: a grey rule draws no tone
     }
 
+    /** The field names of the figures of a matrix panel's {@code values}. */
+    private static List<String> measureFields(Map<String, Object> panel) {
+        List<String> out = new ArrayList<>();
+        for (Object o : (List<?>) panel.get("values")) {
+            out.add(String.valueOf(((Map<?, ?>) o).get("field")));
+        }
+        return out;
+    }
+
     /** The panel's words (kind and options, no id or title), the rows as objects by field name, and the field names by column name. */
-    record Mapped(Map<String, Object> panel, List<Map<String, Object>> rows, Map<String, String> fields, Map<String, Object> totals) {}
+    record Mapped(Map<String, Object> panel, List<Map<String, Object>> rows, Map<String, String> fields, Map<String, Object> totals, List<Map<String, Object>> matrixTotals) {
+
+        Mapped(Map<String, Object> panel, List<Map<String, Object>> rows, Map<String, String> fields, Map<String, Object> totals) {
+            this(panel, rows, fields, totals, null);
+        }
+    }
 
     /**
      * The ordinary panel of a visual type, or null when its words are not known (the type is then not painted from a ViewModel).
      *
      * @param measures the names of the dataset's measures (a table's total row is those of its columns that are)
      * @param totals the engine's grand total ({@code table.totalFrom}), by column name
+     * @param totalsLevels the answer's {@code totals}: the engine's subtotals and totals of a matrix, level by level
      */
     static Mapped of(Source v, List<?> cols, List<?> rows, List<?> levels, Map<String, String> formats, Set<String> measures, Totals totals) {
-        return of(v, cols, rows, levels, formats, measures, totals, ChartWords.Extras.NONE);
+        return of(v, cols, rows, levels, formats, measures, totals, ChartWords.Extras.NONE, List.of());
     }
 
     /** As above; {@code extras} is what a chart's rows carry besides the answer's own: the highlighted part and this visual's selection. */
-    static Mapped of(Source v, List<?> cols, List<?> rows, List<?> levels, Map<String, String> formats, Set<String> measures, Totals totals, ChartWords.Extras extras) {
+    static Mapped of(Source v, List<?> cols, List<?> rows, List<?> levels, Map<String, String> formats, Set<String> measures, Totals totals, ChartWords.Extras extras, List<?> totalsLevels) {
         Map<String, String> field = new LinkedHashMap<>();       // column name -> field name
         List<String> names = new ArrayList<>();
         for (Object c : cols) {
@@ -185,6 +202,15 @@ final class PanelWords {
         if (ChartWords.TYPES.contains(v.type())) {
             Map<String, Object> chart = ChartWords.panel(v, field, names, objects, rows, formats, extras);
             return chart == null ? null : new Mapped(chart, objects, field, Map.of());
+        }
+        if ("matrix".equals(v.type())) {
+            Map<String, Object> panel = MatrixWords.panel(v, field, formats);
+            if (panel == null) {
+                return null;
+            }
+            @SuppressWarnings("unchecked")
+            List<String> by = (List<String>) panel.get("by"), across = (List<String>) panel.get("across");
+            return new Mapped(panel, MatrixWords.rows(objects, by, across.isEmpty() ? null : across.get(0), measureFields(panel)), field, Map.of(), MatrixWords.totals(totalsLevels, field));
         }
         Words words = new Words(field, formats, v, w, rows.size());
         Map<String, Object> trow = new LinkedHashMap<>();                                    // the engine's grand total by column name
