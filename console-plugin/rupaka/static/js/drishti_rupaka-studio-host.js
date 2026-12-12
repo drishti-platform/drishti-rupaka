@@ -140,6 +140,18 @@
           return api('POST', itemPath(path) + (review ? '/propose' : '/publish'), review ? { note: note || '' } : {}).then(function () { return { proposed: review ? true : false, published: !review }; });
         });
       },
+      /* + New (the canvas's menu): a report is a NEW item on the model the open one reads (the start page asks for another), opened as a tab; the other kinds have a page of their own, named here. */
+      create: function (kind, opts) {
+        var pages = { board: ['A board is a report whose pages are walls of tiles: start it from the designer start.', '/bi/designer'], theme: ['A theme is designed on its own page.', '/bi/design/theme/new'],
+          table: ['A table is made on the Build page.', '/build/tables?new=table'], model: ['A model is made on the Models page.', '/bi/models'] };
+        if (pages[kind]) { return Promise.resolve({ words: pages[kind][0], href: url(pages[kind][1]) }); }
+        if (kind !== 'report') { return Promise.resolve({ words: 'The canvas does not make a ' + kind + '.' }); }
+        var ref = modelOf(st.latest || st.text), S = g.Drishti.rupakaStudioStart;
+        if (!ref || !S) { return Promise.resolve({ words: 'A new report starts on a model: the start page asks which one.', href: url('/bi/studio') }); }
+        var title = (opts && opts.title) || ('Report ' + new Date().toISOString().slice(0, 16).replace('T', ' '));
+        var ws = st.origin && !st.origin.shipped && st.origin.can && st.origin.can.edit && st.workspace ? st.workspace : 'me';
+        return api('POST', '/workspaces/' + encodeURIComponent(ws) + '/items', { kind: 'report', title: title, description: '', body: S.starter(title, ref) }).then(function (n) { return { path: n.id, label: n.title }; });
+      },
       addData: function () {
         return new Promise(function (resolve) {
           var D = g.Drishti, added = [];

@@ -84,6 +84,9 @@ require(%(host)s);
   global.__deny = true; const pd = await s.passage('read', { passage: 'p' }); out.passageDenied = [pd.state, pd.words];
   items['sutra-2'] = { id: 'sutra-2', workspace: 'ws1', title: 'Free', body: 'rachana: 1.7\nsutra: b\n', etag: 'e1', can: { edit: true }, workspaceReviewRequired: false };
   const o2 = await H.make({ item: 'sutra-2' }).open('sutra-2'); const o1 = await s.open('sutra-1');
+  global.window.Drishti.rupakaStudioStart = { starter: (t, r) => 'S:' + t + ':' + r };
+  const mk = await s.create('report', { title: 'Fresh' }), th = await s.create('theme', {}), bo = await s.create('board', {}), tb = await s.create('table', {}), xx = await s.create('chart', {});
+  out.create = [mk.path, mk.label, items[mk.path].body, items[mk.path].workspace, th.href, bo.href, tb.href, xx.words];
   const pa = await s.propose('sutra-1', 'x', 'please look at the bars'); const pb = await H.make({ item: 'sutra-2' }).propose('sutra-2', 'x', 'n');
   out.propose = [o1.reviewRequired, o2.reviewRequired, pa.proposed, pb.proposed, pb.published, calls.filter(([m, u]) => m === 'POST' && /\/(propose|publish)$/.test(u)).map((c) => [c[1], c[2]])];
   console.log(JSON.stringify(out));
@@ -98,6 +101,7 @@ def test_the_host_opens_converts_saves_as_a_new_item_and_keeps_the_bytes_of_a_su
     o = json.loads(r.stdout.strip().splitlines()[-1])
     assert o["modelOf"] == ["trading-risk@1", "dataset:p.t", ""]
     assert (o["port"], o["delay"]) == (1, 600)
+    assert o["create"] == ["new-1", "Fresh", "S:Fresh:trades@1", "ws1", "/bi/design/theme/new", "/bi/designer", "/build/tables?new=table", "The canvas does not make a chart."], "a report is a new item on the open one's model; the other kinds are named pages in words"
     assert o["open"] == ["old-1", "rachana: 1.7\nsutra: converted\n", "e1", True]
     assert o["postsOnOpen"] == 0, "opening an old report converts it for the canvas and writes nothing"
     assert o["saveAsNew"] == ["new-1", "new-1", "n1"]
@@ -127,7 +131,7 @@ def test_the_page_the_route_and_the_plugin_files_agree():
     plugin = (PLUGIN / "plugin.yaml").read_text(encoding="utf-8")
     assert "bi/studio_canvas.html" in plugin and "/bi/studio/" in plugin and "js/drishti_rupaka-studio-*.js" in plugin and "studio/*" in plugin
     page = (PLUGIN / "templates/bi/studio_canvas.html").read_text(encoding="utf-8")
-    for needle in ("drishti_rachana-studio.js", "drishti_rupaka-studio-host.js", "drishti_rupaka-studio-start.js", "js-yaml.min.js", "drishti_adddata.js", "/bi/design/", 'data-base="{{ BASE }}"'):
+    for needle in ("drishti_rachana-studio.js", "drishti_rupaka-studio-host.js", "drishti_rupaka-studio-home.js", "drishti_rupaka-studio-start.js", "js-yaml.min.js", "drishti_adddata.js", "/bi/design/", 'data-base="{{ BASE }}"'):
         assert needle in page, needle
     assert "<script>" not in page and " style=" not in page, "the console's policy allows no inline script or style"
     assert "startStudio" in (PLUGIN / "static/js/drishti_rupaka-studio-start.js").read_text(encoding="utf-8")
