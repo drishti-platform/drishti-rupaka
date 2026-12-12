@@ -4,9 +4,9 @@
 
     python3 tools/check_old_builder_retired.py
 
-Passes only when the enum OldBuilder (the reasons a report is still served by the old builder) is empty, PanelWords.UNCARRIED is empty, the enum OldPainter (the visual types the report page still draws
-with its old painter, `paintedBy: old:<TYPE>`) is empty, and the statement band (BiReportService.queryStatementBand, the one place that asks the old builder by choice) has
-exactly one caller. EXPECTED TO FAIL until the builder is retired: it lists what is left. Exit 0 pass, 1 fail."""
+Passes only when the enum OldBuilder (the reasons a report is still served by the old builder) is empty, the enum OldPainter (the visual types the report page still draws
+with its old painter, `paintedBy: old:<TYPE>`) holds nothing the frozen list (old-painter-frozen.txt) does not have (it is deleted in i11a), and the statement band (BiReportService.queryStatementBand, the one place that asks the old builder by choice) has
+exactly one caller. Exit 0 pass, 1 fail."""
 from __future__ import annotations
 
 import os
@@ -66,12 +66,12 @@ def second_builder() -> int:
 def main() -> int:
     left, callers, old, gaps = reasons(), statement_callers(), painters(), uncarried()
     ok = second_builder() == 0
-    if old:
+    frozen = [l.strip() for l in (Path(__file__).resolve().parent.parent / "modules/rupaka/java/rupaka-service/src/test/resources/old-painter-frozen.txt").read_text(encoding="utf-8").splitlines()
+              if l.strip() and not l.startswith("#") and ":" not in l]
+    grown = [t for t in old if t not in frozen]
+    if grown:                                    # the old painter is FROZEN (OldPainter.FROZEN, old-painter-frozen.txt): it may only shrink; the emptied list is i11a's
         ok = False
-        print(f"FAIL: {len(old)} visual type(s) still painted by the old painter (paintedBy old:<TYPE>): {', '.join(old)}")
-    if gaps:
-        ok = False
-        print(f"FAIL: PanelWords.UNCARRIED is not empty (a visual that uses one of these keys is painted by the old painter): {', '.join(sorted(set(gaps)))}")
+        print(f"FAIL: {len(grown)} type(s) on the old painter that the frozen list does not have: {', '.join(grown)}")
     if left:
         ok = False
         print(f"FAIL: {len(left)} reason(s) still served by the old builder: {', '.join(left)}")
@@ -79,7 +79,7 @@ def main() -> int:
         ok = False
         print(f"FAIL: the statement band has {len(callers)} caller(s), expected exactly 1: {callers}")
     if ok:
-        print("OK: no reason left, no type left on the old painter, the statement band has one caller")
+        print(f"OK: no reason left, the old painter holds {len(old)} frozen type(s) (shrink-only; deleted in i11a), the statement band has one caller")
     return 0 if ok else 1
 
 

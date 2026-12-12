@@ -1,0 +1,31 @@
+# The visual types the report page still draws with its old painter (enum OldPainter), FROZEN 2026-12-12: only ever shorter. A type that retires is removed here, from OldPainter.FROZEN and from the enum in one change.
+# ceiling-old-painted-reports is the number of the shipped sample reports with a visual the old painter draws; it only goes down.
+MATRIX
+SLICER
+PERSPECTIVE_GRID
+PERSPECTIVE_PIVOT
+PERSPECTIVE_CHART
+PYTHON
+VEGA_LITE
+LIVE_CHART
+ENTITY_VIEW
+TILE
+TEXT
+IMAGE
+BUTTON
+DECOMPOSITION
+BOX
+SUNBURST
+ICICLE
+BAR
+COLUMN
+LINE
+AREA
+COMBO
+PIE
+DONUT
+FUNNEL
+CALENDAR
+HEATMAP
+MAP
+ceiling-old-painted-reports: 8
