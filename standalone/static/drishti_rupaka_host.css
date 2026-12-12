@@ -1,0 +1,24 @@
+/*
+ * Project Drishti · Any data. Any domain. One grammar.
+ * Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. PROPRIETARY AND CONFIDENTIAL. See the LICENSE file at the root of this repository.
+ */
+body { margin: 0; font-family: system-ui, sans-serif; color: var(--drishti-text, #1b2430); background: var(--drishti-bg, #f6f7f9); }
+.rh-top { display: flex; align-items: baseline; gap: 1.5rem; padding: .6rem 1.2rem; background: #12304f; color: #fff; }
+.rh-brand { color: #fff; font-weight: 600; text-decoration: none; font-size: 1.1rem; }
+.rh-status { font-size: .85rem; opacity: .9; } .rh-status[data-ok="false"] { color: #ffd2cc; }
+.rh-main { padding: 1rem 1.2rem 3rem; max-width: 1500px; margin: 0 auto; }
+.rh-foot { padding: 1rem 1.2rem; font-size: .75rem; color: #667; }
+.rh-cards { display: flex; flex-wrap: wrap; gap: .8rem; }
+.rh-card { display: flex; flex-direction: column; gap: .2rem; padding: .8rem 1rem; min-width: 16rem; background: #fff; border: 1px solid #d9dee5; border-radius: 6px; color: inherit; text-decoration: none; }
+.rh-card span { font-size: .8rem; color: #667; }
+.rh-grid12 { display: grid; grid-template-columns: repeat(12, 1fr); gap: .8rem; }
+.rh-panel { background: #fff; border: 1px solid #d9dee5; border-radius: 6px; padding: .6rem .8rem; min-width: 0; }
+.rh-panel h3 { margin: 0 0 .4rem; font-size: .95rem; }
+.rh-grid { height: 22rem; } .rh-chart { height: 22rem; } .rh-echart { height: 100%; }
+.rh-tablehost { min-height: 6rem; }
+.rh-metric { font-size: 2rem; font-weight: 600; padding: .5rem 0; }
+.rh-table { border-collapse: collapse; font-size: .85rem; } .rh-table th, .rh-table td { border-bottom: 1px solid #e3e7ec; padding: .25rem .6rem; text-align: left; }
+.rh-note, .rh-mark { font-size: .8rem; color: #667; margin: .3rem 0; } .rh-mark::before { content: "Note: "; font-weight: 600; }
+@media (max-width: 720px) { .rh-panel { grid-column: span 12 !important; } }
+#rh-controls { display: flex; flex-wrap: wrap; gap: .8rem 1.2rem; margin: 0 0 .8rem; }
+.rh-control { display: flex; flex-direction: column; gap: .2rem; min-width: 14rem; } .rh-control-label { font-size: .8rem; color: #667; }
