@@ -20,6 +20,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -71,6 +72,22 @@ public class StudioController {
             out.put("panel", com.ash.drishtiplatform.rupaka.report.migrate.ReportMigrator.panelOf(s.type()));
         }
         out.put("wells", s.wells());
+        return out;
+    }
+
+    /** {@code {visuals: [{id, label, panel: {kind, type?, horizontal?, mode?}, wells: [..]}]}}: the visuals of the picker, from the migrator's one table ({@link com.ash.drishtiplatform.rupaka.report.migrate.ReportMigrator#visuals}). */
+    @GetMapping("/visuals")
+    public Map<String, Object> visuals(@RequestAttribute(Principal.ATTRIBUTE) Principal p) {
+        return Map.of("visuals", com.ash.drishtiplatform.rupaka.report.migrate.ReportMigrator.visuals());
+    }
+
+    /** {@code {types, families}}: each visual type's format family and each family's {@code order} and resolved {@code properties} (the Format pane is generated from them; the raw files are the old designer's). */
+    @GetMapping("/format-schemas")
+    public Map<String, Object> formatSchemas(@RequestAttribute(Principal.ATTRIBUTE) Principal p) {
+        Map<String, Object> all = FormatSchemas.get().toMap();
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("types", all.get("types"));
+        out.put("families", all.get("families"));
         return out;
     }
 

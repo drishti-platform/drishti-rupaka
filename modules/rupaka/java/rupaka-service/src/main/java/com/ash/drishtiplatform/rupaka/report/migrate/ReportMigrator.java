@@ -99,6 +99,29 @@ public final class ReportMigrator {
         return out;
     }
 
+    /**
+     * The visuals the canvas's picker offers (the host half of {@code StudioHost.visuals}): each report type that is a panel kind in its own right (a row of the table with no
+     * migration note: a kpi, a multi-row card and a button are other types that land on the same kinds), in table order, with the panel words it is written as ({@link #panelOf})
+     * and the wells the kind takes. One table, read both ways: the migrator and the picker never disagree about which panel is which visual.
+     */
+    public static List<Map<String, Object>> visuals() {
+        List<Map<String, Object>> out = new java.util.ArrayList<>();
+        for (String type : Kinds.types()) {
+            Kinds k = Kinds.of(type);
+            if (k.note() != null || "text".equals(type) || out.stream().anyMatch(o -> o.get("panel").equals(panelOf(type)))) {
+                continue;                                   // a bubble is a scatter's panel: the first type of the words is the visual
+            }
+            Map<String, Object> v = new java.util.LinkedHashMap<>();
+            v.put("id", type);
+            String words = type.replace('-', ' ');
+            v.put("label", Character.toUpperCase(words.charAt(0)) + words.substring(1));
+            v.put("panel", panelOf(type));
+            v.put("wells", k.wells());
+            out.add(v);
+        }
+        return out;
+    }
+
     /** Every report visual type the migrator maps to a panel kind. */
     public static Set<String> reportTypes() {
         return Kinds.types();
