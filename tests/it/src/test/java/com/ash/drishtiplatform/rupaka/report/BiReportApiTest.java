@@ -58,7 +58,8 @@ import org.springframework.test.web.servlet.ResultActions;
         "drishti.security.secret=test-secret-that-is-at-least-32-bytes-long", "drishti.packs.enabled=finance",
         "drishti.identity.database-url=jdbc:sqlite:${drishti.test.dir}/bi-report-${random.uuid}/identity.db", "drishti.packs.overlay=${drishti.test.dir}/bi-report-overlay/added.yaml",
         "drishti.bi.dir=${drishti.test.dir}/bi-report-folder", "drishti.tables.root=${drishti.test.dir}/bi-report-folder/tables", "drishti.bi.folder-refresh=1s", "drishti.bi.query.store-dir=${drishti.test.dir}/bi-report-store/${random.uuid}",
-        "drishti.packs.samples=developers", "drishti.sources.plugins.file.enabled=false"})
+        "drishti.packs.samples=developers", "drishti.sources.plugins.file.enabled=false", "drishti.business-date.today=2026-10-08",
+        "drishti.bi.live.resync=1s", "drishti.bi.live.batch=100ms"})
 @AutoConfigureMockMvc
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
@@ -70,6 +71,8 @@ class BiReportApiTest {
 
     static final String REPORT = "file:report:lake-report";
     static Path root;
+    static Path lateRoot;
+    static Path liveRoot;
 
     @Autowired MockMvc mvc;
     @Autowired TokenVerifier tokens;
@@ -77,6 +80,11 @@ class BiReportApiTest {
 
     static String desk(int i) {
         return i % 3 == 0 ? "DESK-A" : i % 3 == 1 ? "DESK-B" : "DESK-C";
+    }
+
+    static String tradeLine(String id, int i, String day) {
+        return "{\"id\":\"" + id + "\",\"tradeId\":\"" + id + "\",\"desk\":\"" + desk(i) + "\",\"book\":\"BOOK-" + (i % 3 + 1)
+                + "\",\"currency\":\"" + (i % 2 == 0 ? "USD" : "EUR") + "\",\"notional\":" + 1000.0 * (i + 1) + ",\"mtm\":" + ((i % 5) - 2) * 100.0 + ",\"tradeDate\":\"" + day + "\"}";
     }
 
     static void day(String day) throws Exception {
@@ -96,6 +104,22 @@ class BiReportApiTest {
         day("2026-10-07");
         day("2026-10-08");
         r.add("test-connectors.rep-lake.root", () -> root.resolve("lake").toString());
+        lateRoot = root.resolve("late");                    // a second lake whose connector is behind its stale-after (0s) as soon as it holds a file
+        List<String> late = new ArrayList<>();
+        for (int i = 0; i < 6; i++) {
+            late.add("{\"id\":\"L-" + i + "\",\"tradeId\":\"L-" + i + "\",\"desk\":\"" + desk(i) + "\",\"notional\":" + 100.0 * (i + 1) + "}");
+        }
+        liveRoot = root.resolve("live");                    // the live table's own lake (kind live-trade, rescanned every second): the same 24 rows as the lake of 2026-10-08
+        List<String> live = new ArrayList<>();
+        for (int i = 0; i < 24; i++) {
+            live.add(tradeLine("T-08-" + i, i, "2026-10-08"));
+        }
+        Files.createDirectories(liveRoot.resolve("2026-10-08"));
+        Files.write(liveRoot.resolve("2026-10-08").resolve("live-trade.jsonl"), live, StandardCharsets.UTF_8);
+        r.add("test-connectors.live-lake.root", () -> liveRoot.toString());
+        Files.createDirectories(lateRoot.resolve("2026-10-08"));
+        Files.write(lateRoot.resolve("2026-10-08").resolve("late-trade.jsonl"), late, StandardCharsets.UTF_8);
+        r.add("test-connectors.late-lake.root", () -> lateRoot.toString());
     }
 
     static {
@@ -144,7 +168,7 @@ class BiReportApiTest {
             Files.writeString(reports.resolve("live-report.report.yaml"), """
                     report: live-report
                     title: Live report
-                    model: lake-report@1
+                    model: live-lake-report@1
                     pages:
                       - id: main
                         title: Main
@@ -152,6 +176,17 @@ class BiReportApiTest {
                           - { id: total, type: card, title: Notional, at: { x: 0, y: 0, w: 3, h: 2 }, wells: { values: [Notional] } }
                           - { id: lgrid, type: perspective-grid, title: Live trades, at: { x: 0, y: 2, w: 12, h: 4 }, wells: { columns: [trades.tradeId, trades.desk, trades.notional] } }
                           - { id: py, type: python, title: Python, at: { x: 0, y: 6, w: 12, h: 4 }, wells: { columns: [trades.desk, trades.notional] }, format: { python: no-such-item } }
+                    """);
+            Files.writeString(reports.resolve("late-report.report.yaml"), """
+                    report: late-report
+                    title: Late report
+                    model: late-lake-report@1
+                    pages:
+                      - id: main
+                        title: Main
+                        visuals:
+                          - { id: total, type: card, title: Notional, at: { x: 0, y: 0, w: 3, h: 2 }, wells: { values: [Notional] } }
+                          - { id: by-desk, type: bar, title: Notional by desk, at: { x: 0, y: 2, w: 6, h: 4 }, wells: { axis: [trades.desk], values: [Notional] } }
                     """);
             Files.writeString(reports.resolve("uses-restricted.report.yaml"), "report: uses-restricted\nmodel: restricted@1\npages:\n  - id: p\n    visuals:\n"
                     + "      - { id: n, type: card, at: { x: 0, y: 0, w: 3, h: 2 }, wells: { values: [Trades] } }\n");
@@ -901,18 +936,42 @@ class BiReportApiTest {
         return rec(a);
     }
 
+    /** The values of one column of an answer, by the column's name. */
+    static List<String> column(JsonNode a, String name) {
+        int at = -1;
+        for (int i = 0; i < a.path("columns").size(); i++) {
+            if (name.equals(a.path("columns").get(i).path("name").asText())) {
+                at = i;
+            }
+        }
+        List<String> out = new ArrayList<>();
+        for (JsonNode r : a.path("rows")) {
+            out.add(r.get(at).asText());
+        }
+        return out;
+    }
+
     /**
-     * Live {@code since} and a Python visual, as the old builder answered them (recorded on the old builder before the two reasons were retired). The file lake here is not a live
-     * source, so a {@code since} is not used (the table has no change counter) and every answer holds the table's rows; the live filter itself is held in {@code LiveSinceTest}.
+     * A live table that serves rows (its own lake, kind live-trade, read at the pinned business date): the grid answers the fields, the table's id and the change
+     * counter {@code updateSeq}; a {@code since} gives only the rows whose counter is greater (the old builder's recorded answers: 24 rows, 5 under a limit, the rest of a
+     * since in counter order); and a Python visual's rows are as the old builder's (recorded before it was retired).
      */
     @Test @Order(21)
     void aSinceAndAPythonVisualGiveTheSameRowsTheOldBuilderGave() throws Exception {
         var soft = new org.assertj.core.api.SoftAssertions();
         String plain = "tradeId,desk,notional,id,|24|2ec3265e54e5d385";
-        soft.assertThat(live(ask(LIVE, rita(), "lgrid", "{}"))).as("a grid: the fields, then the table's id").isEqualTo(plain);
-        soft.assertThat(live(ask(LIVE, rita(), "lgrid", "{\"since\":3}"))).as("a since over a table that is not live is not used").isEqualTo(plain);
-        soft.assertThat(live(ask(LIVE, rita(), "lgrid", "{\"since\":3,\"limit\":5}"))).as("a client may ask for fewer rows").isEqualTo("tradeId,desk,notional,id,|5|6fce7a6f2f3b2409");
-        soft.assertThat(live(ask(LIVE, ann(), "lgrid", "{\"since\":3}"))).as("a reader with no row rule").isEqualTo(plain);
+        JsonNode all = ask(LIVE, rita(), "lgrid", "{}");
+        soft.assertThat(all.path("columns").findValuesAsText("name")).as("the fields, then the table's id, then the change counter").containsExactly("tradeId", "desk", "notional", "id", "updateSeq");
+        soft.assertThat(column(all, "tradeId")).as("every trade of the lake").hasSize(24).doesNotHaveDuplicates();
+        List<Long> seqs = column(all, "updateSeq").stream().map(Long::valueOf).sorted().toList();
+        soft.assertThat(seqs).as("one counter value per row, growing").hasSize(24).doesNotHaveDuplicates();
+        long cut = seqs.get(2);
+        JsonNode since = ask(LIVE, rita(), "lgrid", "{\"since\":" + cut + "}");
+        soft.assertThat(column(since, "updateSeq").stream().map(Long::valueOf)).as("only the rows changed after the counter").hasSize(21).allMatch(q -> q > cut);
+        soft.assertThat(column(all, "tradeId")).as("the rows after the counter are rows of the table").containsAll(column(since, "tradeId"));
+        soft.assertThat(ask(LIVE, rita(), "lgrid", "{\"since\":" + seqs.get(23) + "}").path("rows")).as("nothing changed after the newest counter").isEmpty();
+        soft.assertThat(ask(LIVE, rita(), "lgrid", "{\"since\":" + cut + ",\"limit\":5}").path("rows")).as("a client may ask for fewer rows").hasSize(5);
+        soft.assertThat(ask(LIVE, ann(), "lgrid", "{\"since\":" + cut + "}").path("rows")).as("a reader with no row rule").hasSize(21);
         soft.assertThat(live(ask(LIVE, rita(), "py", "{}"))).as("a python visual's rows: the columns it names, then the table's id").isEqualTo("desk,notional,id,|24|a54f066d51f84e59");
         soft.assertThat(live(ask(LIVE, hana(), "py", "{}"))).as("a python visual as a desk head: her row rule").isEqualTo("desk,notional,id,|8|56fff83d9557a552");
         soft.assertThat(live(ask(LAKE, rita(), "pgrid", "{}"))).as("the grid of the lake report: the id column").isEqualTo(plain);
@@ -922,11 +981,12 @@ class BiReportApiTest {
     @Test @Order(22)
     void aSinceAndAPythonVisualAreServedAsTheirSutraWithTheServersMarks() throws Exception {
         var soft = new org.assertj.core.api.SoftAssertions();
-        for (String[] c : new String[][] {{"lgrid", "{}"}, {"lgrid", "{\"since\":3}"}, {"py", "{}"}}) {
+        long cut = column(ask(LIVE, rita(), "lgrid", "{}"), "updateSeq").stream().map(Long::valueOf).sorted().toList().get(2);
+        for (String[] c : new String[][] {{"lgrid", "{}", "24"}, {"lgrid", "{\"since\":" + cut + "}", "21"}, {"py", "{}", "24"}}) {
             JsonNode a = ask(LIVE, rita(), c[0], c[1]);
             soft.assertThat(a.path("servedBy").asText()).as(c[0] + " " + c[1]).isEqualTo("sutra");
             soft.assertThat(a.path("marks").path("asOf").asText()).as("the date the figures are as of").isEqualTo("2026-10-08");
-            soft.assertThat(a.path("marks").path("count").asInt()).as("the rows in all").isEqualTo(24);
+            soft.assertThat(a.path("marks").path("count").asInt()).as("the rows in all").isEqualTo(Integer.parseInt(c[2]));
             soft.assertThat(a.path("marks").has("staleSince")).as("a source that is not behind says nothing").isFalse();
         }
         soft.assertThat(ask(LAKE, rita(), "pgrid", "{}").path("columns").findValuesAsText("name")).as("the Perspective JSON answer carries the table's id").containsExactly("tradeId", "desk", "notional", "id");
@@ -946,7 +1006,7 @@ class BiReportApiTest {
     /**
      * FOOTPRINT and ACCESS_PROFILE served as the visual's Sutra: what each answered while they were served by the old builder (recorded before the reasons were retired) is what they answer now.
      */
-    @Test @Order(23)
+    @Test @Order(26)
     void theFootprintAndTheAccessProfileAreTheOldBuildersAnswers() throws Exception {
         String day = "{\"dates\":{\"from\":\"2026-10-08\",\"to\":\"2026-10-08\"}}";
         String usd = "{\"dates\":{\"from\":\"2026-10-08\",\"to\":\"2026-10-08\"},\"slicers\":{\"ccy\":[\"USD\"]}}";
@@ -980,4 +1040,42 @@ class BiReportApiTest {
             "rita top2 usd => fp=[2026-10-08]/null/Plan[tables=[Table[name=trades, connector=rep-lake, path=SCAN, dates=[DateRows[date=2026-10-08, rows=24, basis=LAYERS, built=true]], fragments=4, bytesPerRow=0]], rollup=Optional.empty, grainWords=trades.desk, grainCardinalities=[], limit=500, live=false] | ap=s_70fdad/36b05430\n" +
             "rita total day => fp=[2026-10-08]/null/Plan[tables=[Table[name=trades, connector=rep-lake, path=SCAN, dates=[DateRows[date=2026-10-08, rows=24, basis=LAYERS, built=true]], fragments=4, bytesPerRow=0]], rollup=Optional.empty, grainWords=, grainCardinalities=[], limit=500, live=false] | ap=s_70fdad/36b05430\n" +
             "rita total usd => fp=[2026-10-08]/null/Plan[tables=[Table[name=trades, connector=rep-lake, path=SCAN, dates=[DateRows[date=2026-10-08, rows=24, basis=LAYERS, built=true]], fragments=4, bytesPerRow=0]], rollup=Optional.empty, grainWords=, grainCardinalities=[], limit=500, live=false] | ap=s_70fdad/36b05430\n";
+
+    /** The live path end to end: a trade lands in the live lake after the table started, the feed finds it, and a client holding the newest counter is given exactly that row. */
+    @Test @Order(23)
+    void aRowThatLandsAfterTheTableStartedIsGivenToAClientHoldingTheNewestCounter() throws Exception {
+        long newest = column(ask(LIVE, rita(), "lgrid", "{}"), "updateSeq").stream().mapToLong(Long::valueOf).max().orElseThrow();
+        Path f = liveRoot.resolve("2026-10-08").resolve("live-trade.jsonl");
+        Files.writeString(f, tradeLine("T-08-NEW", 7, "2026-10-08") + "\n", StandardCharsets.UTF_8, java.nio.file.StandardOpenOption.APPEND);
+        JsonNode a = null;
+        for (int i = 0; i < 100; i++) {
+            a = ask(LIVE, rita(), "lgrid", "{\"since\":" + newest + "}");
+            if (a.path("rows").size() > 0) {
+                break;
+            }
+            Thread.sleep(200);
+        }
+        assertThat(column(a, "tradeId")).as("the one row that landed").containsExactly("T-08-NEW");
+        assertThat(Long.parseLong(column(a, "updateSeq").get(0))).isGreaterThan(newest);
+        assertThat(a.path("marks").path("count").asInt()).isEqualTo(1);
+        assertThat(a.path("marks").path("asOf").asText()).isEqualTo("2026-10-08");
+        assertThat(a.path("marks").has("staleSince")).isFalse();
+    }
+
+    /**
+     * Staleness end to end: the late lake's connector is past its {@code stale-after} (0s) as soon as it holds a file, so the kernel API's Freshness gives the time of its
+     * newest file and every answer over it, a card and a bar alike, carries {@code marks.staleSince} (epoch milliseconds). Nothing else says it.
+     */
+    @Test @Order(24)
+    void aSourcePastItsStaleAfterMarksEveryAnswerOverItWithStaleSince() throws Exception {
+        long newest = Files.getLastModifiedTime(lateRoot.resolve("2026-10-08").resolve("late-trade.jsonl")).toMillis();
+        var soft = new org.assertj.core.api.SoftAssertions();
+        for (String visual : new String[] {"total", "by-desk"}) {
+            JsonNode a = ask("file:report:late-report", rita(), visual, "{}");
+            soft.assertThat(a.path("marks").path("staleSince").asLong()).as(visual + ": since when the source has been behind").isEqualTo(newest);
+            soft.assertThat(a.path("marks").path("asOf").asText()).as(visual).isEqualTo("2026-10-08");
+        }
+        soft.assertThat(ask(LAKE, rita(), "by-desk", "{}").path("marks").has("staleSince")).as("a report over a source that is not behind").isFalse();
+        soft.assertAll();
+    }
 }
