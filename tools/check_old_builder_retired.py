@@ -37,7 +37,7 @@ def painters() -> list[str]:
 def uncarried() -> list[str]:
     """What PanelWords.UNCARRIED still lists: the format keys a panel cannot carry yet (a visual that uses one is old-painted)."""
     text = (MAIN / "report/PanelWords.java").read_text(encoding="utf-8")
-    body = text[text.index("UNCARRIED = Map.of("):]
+    body = text[text.index("UNCARRIED = Map."):]
     body = body[:body.index(");\n")]
     body = re.sub(r"/\*.*?\*/", "", body, flags=re.S)
     body = re.sub(r"//[^\n]*", "", body)
