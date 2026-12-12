@@ -39,6 +39,8 @@ final class Panels {
     private static final List<String> WELLS = List.of("axis", "legend", "split", "rows", "columns", "details", "location", "latitude", "longitude", "key", "values",
             "secondary", "target", "x", "y", "size", "colour");
 
+    private static final String SPARK = "spark";
+
     private Panels() {}
 
     static Map<String, Object> build(ReportMigrator m, Map<String, Object> v, String page, String at) {
@@ -67,6 +69,9 @@ final class Panels {
         }
         p.put("at", place);
         Map<String, Object> wells = wells(m, v, type, host ? null : k, at);
+        if (wells.get(SPARK) != null) {
+            p.put(SPARK, wells.remove(SPARK));                                   // a kpi's axis is the metric key spark
+        }
         if (!wells.isEmpty()) {
             p.put("wells", wells);
         }
@@ -206,7 +211,12 @@ final class Panels {
                 continue;
             }
             if (k != null && "kpi".equals(type) && "axis".equals(w)) {
-                m.addNote("MIG-001", at + ".wells.axis", "the kpi's axis (the series of its sparkline) has no form in a metric panel yet and is dropped: the figure is drawn without the line");
+                String measure = entries.size() == 1 && list(in.get("values")).size() == 1 ? str(list(in.get("values")).get(0)) : "";
+                if (measure.isBlank() || FieldParams.isParam(measure) || FieldParams.isParam(str(entries.get(0)))) {
+                    m.addNote("MIG-001", at + ".wells.axis", "the kpi's axis (the series of its sparkline) is dropped: its sparkline is the metric key spark, written for one axis field and one literal measure");
+                } else {
+                    out.put(SPARK, "$.rows[*]." + com.ash.drishtiplatform.rupaka.report.SutraViews.fieldName(measure));       // the 1.7 metric key spark: the measure's series over the axis rows
+                }
                 continue;
             }
             if (k != null && !k.wells().contains(w)) {

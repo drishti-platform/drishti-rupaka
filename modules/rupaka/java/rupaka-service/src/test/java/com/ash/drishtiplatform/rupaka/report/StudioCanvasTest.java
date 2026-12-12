@@ -47,6 +47,14 @@ class StudioCanvasTest {
     }
 
     @Test
+    void marksCarryTheRowsAndTheTimeOfTheQuestion() {
+        Map<String, Object> m = StudioPreview.timed(StudioPreview.marks("bars", Map.of("rows", List.of(1, 2, 3))), Map.of("rows", List.of(1, 2, 3)), 42L);
+        assertThat(m).containsEntry("panel", "bars").containsEntry("rows", 3).containsEntry("ms", 42L);
+        Map<String, Object> none = StudioPreview.timed(StudioPreview.marks("t", Map.of()), Map.of(), 5L);
+        assertThat(none).containsEntry("ms", 5L).doesNotContainKey("rows");
+    }
+
+    @Test
     void theSourceLineOfAPanelIsTheCompilersLineOfTheItemThatMadeIt() {
         Sutra s = compile(TEXT);
         List<Integer> got = new ArrayList<>();

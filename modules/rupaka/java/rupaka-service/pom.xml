@@ -49,6 +49,25 @@
   <build>
     <plugins>
       <plugin>
+        <!-- the jars the module carries in its .dmod lib/ (module.yaml java.lib): what the service needs and the framework's server jar does not hold (the framework
+             never names a module's needs); tools/app.py pack takes them from target/module-lib. RupakaLibGuardTest keeps this list and module.yaml in step -->
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-dependency-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>module-lib</id>
+            <phase>package</phase>
+            <goals><goal>copy-dependencies</goal></goals>
+            <configuration>
+              <outputDirectory>${project.build.directory}/module-lib</outputDirectory>
+              <includeArtifactIds>rachana-brief</includeArtifactIds>
+              <includeScope>runtime</includeScope>
+              <excludeTransitive>true</excludeTransitive>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+      <plugin>
         <!-- the Spring tests of this module run on the framework's test settings (its server module's): a fork's own folder under target/test-run,
              the example packs (finance, logistics) the tests use as fixtures, the framework's UI kit; the framework checkout is -Ddrishti.framework -->
         <groupId>org.apache.maven.plugins</groupId>
@@ -75,6 +94,7 @@
             <drishti.governance.dir>${project.build.directory}/test-run/fork${surefire.forkNumber}/governance</drishti.governance.dir>
             <DRISHTI_CACHE_ROOT>${project.build.directory}/test-run/fork${surefire.forkNumber}/cache</DRISHTI_CACHE_ROOT>
             <drishti.sources.connectors-dir>${project.build.directory}/test-run/fork${surefire.forkNumber}/connectors</drishti.sources.connectors-dir>
+            <drishti.rachana.version>${drishti.rachana.version}</drishti.rachana.version>   <!-- RupakaLibGuardTest: the version the module's lib jars must carry -->
             <drishti.bi.governance.imports-dir>${project.build.directory}/test-run/fork${surefire.forkNumber}/bi-imports</drishti.bi.governance.imports-dir>
           </systemPropertyVariables>
         </configuration>

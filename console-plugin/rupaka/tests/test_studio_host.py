@@ -36,8 +36,10 @@ global.fetch = async (u, o) => {
   if ((m = /^\/bi\/api\/items\/([^/]+)$/.exec(u)) && (o.method || 'GET') === 'GET') return ok(items[m[1]]);
   if (u === '/bi/api/studio/open') return ok(body.body.startsWith('report:') ? { text: 'rachana: 1.7\nsutra: converted\n', migrated: true, notes: [] } : { text: body.body, migrated: false, notes: [] });
   if (u === '/bi/api/workspaces/ws1/items') { items['new-1'] = { id: 'new-1', workspace: 'ws1', title: body.title, body: body.body, etag: 'n1' }; return ok(items['new-1'], 201); }
+  if (u === '/bi/api/workspaces/me/items') { items['new-2'] = { id: 'new-2', workspace: 'me', title: body.title, body: body.body, etag: 'm1' }; return ok(items['new-2'], 201); }
   if ((m = /^\/bi\/api\/items\/([^/]+)$/.exec(u)) && o.method === 'PUT') {
-    const it = items[m[1]]; if (body.baseEtag !== it.etag) return ok({ code: 'DRS-9007', detail: 'was saved since you opened it' }, 409);
+    const it = items[m[1]]; if (it.status === 'proposed') return ok({ code: 'DRS-9004', detail: 'proposed for review: it is frozen' }, 409);
+    if (body.baseEtag !== it.etag) return ok({ code: 'DRS-9007', detail: 'was saved since you opened it' }, 409);
     it.body = body.body; it.etag = 'e' + (Number(it.etag.slice(1)) + 1); return ok(it); }
   if ((m = /^\/bi\/api\/items\/([^/]+)\/(propose|publish)$/.exec(u)) && o.method === 'POST') return ok({ id: m[1], status: m[2] === 'propose' ? 'proposed' : 'published' });
   if (u === '/bi/api/studio/preview') return ok({ viewModel: { panels: [{ id: 'p', srcLine: 3 }] }, marks: [] });
@@ -47,7 +49,9 @@ global.fetch = async (u, o) => {
   if (u === '/bi/api/studio/passage') return global.__deny ? ok({ code: 'DRS-1403', detail: 'no' }, 403) : ok({ state: 'ready', echo: body });
   if (u === '/bi/model-api/datasets') return ok({ models: [{ kind: 'model', name: 'trades', id: 'file:model:trades' }, { kind: 'compat', name: 'old', id: 'x' }] });
   if (u.startsWith('/bi/model-api/fields?ref=') && global.__fail) return ok({ detail: 'gone' }, 500);
-  if (u.startsWith('/bi/model-api/fields?ref=')) return ok({ tables: [{ name: 'trade', title: 'Trade', columns: [{ name: 'desk', type: 'string' }, { name: 'cpty', type: 'string', masked: true }, { name: 'mtm', type: 'decimal', role: 'measure' }] }], measures: [{ name: 'MTM' }] });
+  if (u.endsWith('&perspective=Risk')) return ok({ tables: [{ name: 'trade', columns: [{ name: 'desk' }, { name: 'mtm' }] }], measures: [{ name: 'MTM' }] });
+  if (u.startsWith('/bi/model-api/fields?ref=')) return ok({ tables: [{ name: 'trade', title: 'Trade', columns: [{ name: 'desk', display: 'Trading desk', description: 'Who booked it', folder: 'Who', type: 'string' }, { name: 'cpty', type: 'string', masked: true, hidden: true }, { name: 'mtm', type: 'decimal', role: 'measure', key: true }] }], measures: [{ name: 'MTM', description: 'Mark to market', folder: 'Value' }], hierarchies: { 'Desk and book': ['trade.desk', 'trade.book'] },
+    perspectives: { Risk: { title: 'Risk view' }, Desk: { fields: ['trade.desk'], measures: ['MTM'] } } });
   return ok({ detail: 'no route ' + u }, 404);
 };
 require(%(host)s);
@@ -60,13 +64,17 @@ require(%(host)s);
   out.postsOnOpen = calls.filter(([m, u]) => m !== 'GET' && u !== '/bi/api/studio/open').length;
   const saved = await old.save('old-1', o.text + '# edited\n', { version: o.version });
   out.saveAsNew = [saved.saved, saved.path, saved.version]; out.oldUntouched = items['old-1'].body; out.newBytes = items['new-1'].body;
+  items['sample-1'] = { id: 'sample-1', workspace: 'shipped', title: 'Sample', description: 'd', body: 'rachana: 1.7\nsutra: sample\n', etag: 's1', shipped: true, can: { edit: false } };
+  const sm = H.make({ item: 'sample-1' }); const smo = await sm.open('sample-1'); const smc = await sm.save('sample-1', smo.text + '# mine\n', { version: smo.version, copy: true });
+  out.sample = [smo.readOnly, smc.path, items['sample-1'].body, items['new-2'] && items['new-2'].body, calls.filter(([m, u]) => m === 'POST' && /workspaces\/me\/items$/.test(u)).length];
   const s = H.make({ item: 'sutra-1' }); const so = await s.open('sutra-1'); out.sutra = [so.text === items['sutra-1'].body, so.migrated];
   const s2 = await s.save('sutra-1', so.text + '\r\n# crlf, no final newline', { version: so.version }); out.sutraSave = [s2.version, items['sutra-1'].body];
   try { await s.save('sutra-1', 'x', { version: so.version }); out.stale = 'saved'; } catch (e) { out.stale = e.message; }
   const ac = new AbortController(); await s.preview('rachana: 1.7\nmodel: trades@1\n', { path: 'sutra-1' }, { signal: ac.signal });
   out.previewSignal = calls.filter(([, u]) => u === '/bi/api/studio/preview').map((c) => c[3]);
   const f = await s.offer({ path: 'sutra-1' }); out.offer = f.tables.map((t) => [t.name, t.columns.map((c) => [c.name, c.masked, c.role].join('/'))]);
-  out.modelHref = f.modelHref;
+  out.extra = [f.tables[0].columns.map(function (c) { return [c.label, c.description, c.folder, c.hidden, c.key].join('/'); }), f.tables[1].columns[0].description + '/' + f.tables[1].columns[0].folder, f.perspectives];
+  out.modelHref = f.modelHref; out.hierarchies = f.hierarchies;
   const vis = await s.visuals(), fmt = await s.formatSchemas(); out.visuals = [vis.visuals[0].id, vis.visuals[0].wells]; out.formats = [fmt.types.card, Object.keys(fmt.families)];
   out.methods = ['visuals', 'formatSchemas', 'suggest', 'check', 'preview'].filter((m) => typeof s[m] === 'function');
   const none = await H.make({ item: 'x' }).offer({}); out.noModel = [none.tables.length, none.words];
@@ -77,8 +85,14 @@ require(%(host)s);
   global.__deny = true; const pd = await s.passage('read', { passage: 'p' }); out.passageDenied = [pd.state, pd.words];
   items['sutra-2'] = { id: 'sutra-2', workspace: 'ws1', title: 'Free', body: 'rachana: 1.7\nsutra: b\n', etag: 'e1', can: { edit: true }, workspaceReviewRequired: false };
   const o2 = await H.make({ item: 'sutra-2' }).open('sutra-2'); const o1 = await s.open('sutra-1');
+  global.window.Drishti.rupakaStudioStart = { starter: (t, r) => 'S:' + t + ':' + r };
+  const mk = await s.create('report', { title: 'Fresh' }), th = await s.create('theme', {}), bo = await s.create('board', {}), tb = await s.create('table', {}), xx = await s.create('chart', {});
+  out.create = [mk.path, mk.label, items[mk.path].body, items[mk.path].workspace, th.href, bo.href, tb.href, xx.words];
   const pa = await s.propose('sutra-1', 'x', 'please look at the bars'); const pb = await H.make({ item: 'sutra-2' }).propose('sutra-2', 'x', 'n');
   out.propose = [o1.reviewRequired, o2.reviewRequired, pa.proposed, pb.proposed, pb.published, calls.filter(([m, u]) => m === 'POST' && /\/(propose|publish)$/.test(u)).map((c) => [c[1], c[2]])];
+  items['sutra-3'] = { id: 'sutra-3', workspace: 'ws1', title: 'Waiting', body: 'rachana: 1.7\nsutra: c\n', etag: 'e1', can: { edit: true }, status: 'proposed' };
+  const o3 = await H.make({ item: 'sutra-3' }).open('sutra-3'); let refused = ''; try { await H.make({ item: 'sutra-3' }).save('sutra-3', 'x', { version: 'e1' }); } catch (e) { refused = String(e.message || e); }
+  out.reopen = [o1.proposed, o3.proposed, /frozen/.test(refused)];
   console.log(JSON.stringify(out));
 })();
 """
@@ -91,6 +105,7 @@ def test_the_host_opens_converts_saves_as_a_new_item_and_keeps_the_bytes_of_a_su
     o = json.loads(r.stdout.strip().splitlines()[-1])
     assert o["modelOf"] == ["trading-risk@1", "dataset:p.t", ""]
     assert (o["port"], o["delay"]) == (1, 600)
+    assert o["create"] == ["new-1", "Fresh", "S:Fresh:trades@1", "ws1", "/bi/design/theme/new", "/bi/designer", "/build/tables?new=table", "The canvas does not make a chart."], "a report is a new item on the open one's model; the other kinds are named pages in words"
     assert o["open"] == ["old-1", "rachana: 1.7\nsutra: converted\n", "e1", True]
     assert o["postsOnOpen"] == 0, "opening an old report converts it for the canvas and writes nothing"
     assert o["saveAsNew"] == ["new-1", "new-1", "n1"]
@@ -106,8 +121,14 @@ def test_the_host_opens_converts_saves_as_a_new_item_and_keeps_the_bytes_of_a_su
     assert o["passage"] == ["ready", "read", ["trades@1"], "- bar: MTM by desk", True, True], "the port posts the passage with the draft text, its SHA-256 and the model the text names"
     assert o["passageArgs"] == ["compose", "mine", ["other"]], "what the pane sends wins over the defaults"
     assert o["passageDenied"][0] == "denied" and "rupaka:passage" in o["passageDenied"][1], "no permission is said in words, not a failed pane"
+    assert o["sample"] == [True, "new-2", "rachana: 1.7\nsutra: sample\n", "rachana: 1.7\nsutra: sample\n# mine\n", 1], "a shipped sample opens read-only; Save a copy writes a NEW item in the person's own workspace and never the sample"
+    assert o["reopen"] == [False, True, True], "open answers proposed from the item's status; a save of a proposed item is refused by the server (DRS-9004), not by the button"
     assert o["propose"] == [True, False, True, False, True, [["/bi/api/items/sutra-1/propose", {"note": "please look at the bars"}], ["/bi/api/items/sutra-2/publish", {}]]], "four eyes: the note goes to /propose where the workspace needs a review, else the item is published"
     assert o["modelHref"] == "/build/tables?kind=model&item=file:model:trades", "the offer carries the model's page: Studio's Move to the model link"
+    assert o["hierarchies"] == [{"name": "Desk and book", "levels": ["trade.desk", "trade.book"]}], "the offer lists the model's hierarchies: Studio's Drill choice"
+    assert o["extra"] == [["Trading desk/Who booked it/Who//", "///true/", "////true"], "Mark to market/Value",
+        [{"name": "Risk", "title": "Risk view", "fields": ["trade.desk", "trade.mtm"], "measures": ["MTM"]}, {"name": "Desk", "title": "Desk", "fields": ["trade.desk"], "measures": ["MTM"]}]], \
+        "the offer carries what the model says of each field (display name, description, folder, hidden, key) and the perspectives with their lists (asked of the server when the answer names only the perspective)"
     assert o["offer"] == [["trade", ["desk/false/dimension", "cpty/true/dimension", "mtm/false/measure"]], ["Measures", ["MTM/false/measure"]]]
 
 
@@ -115,7 +136,7 @@ def test_the_page_the_route_and_the_plugin_files_agree():
     plugin = (PLUGIN / "plugin.yaml").read_text(encoding="utf-8")
     assert "bi/studio_canvas.html" in plugin and "/bi/studio/" in plugin and "js/drishti_rupaka-studio-*.js" in plugin and "studio/*" in plugin
     page = (PLUGIN / "templates/bi/studio_canvas.html").read_text(encoding="utf-8")
-    for needle in ("drishti_rachana-studio.js", "drishti_rupaka-studio-host.js", "drishti_rupaka-studio-start.js", "js-yaml.min.js", "drishti_adddata.js", "/bi/design/", 'data-base="{{ BASE }}"'):
+    for needle in ("drishti_rachana-studio.js", "drishti_rupaka-studio-host.js", "drishti_rupaka-studio-home.js", "drishti_rupaka-studio-start.js", "js-yaml.min.js", "drishti_adddata.js", "/bi/design/", 'data-base="{{ BASE }}"'):
         assert needle in page, needle
     assert "<script>" not in page and " style=" not in page, "the console's policy allows no inline script or style"
     assert "startStudio" in (PLUGIN / "static/js/drishti_rupaka-studio-start.js").read_text(encoding="utf-8")

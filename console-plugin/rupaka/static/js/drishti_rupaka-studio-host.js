@@ -49,15 +49,42 @@
   var api = function (m, p, b, s) { return call(m, '/bi/api' + p, b, s); };
   var itemPath = function (id) { return '/items/' + String(id).split('/').map(encodeURIComponent).join('/'); };
 
-  /** The tables of the Fields pane from the console's fields answer: tables with their columns (masked marked, role), the model's measures as one table. */
+  /** The tables of the Fields pane from the console's fields answer: tables with their columns (masked marked, role, and what the model says of each: display name, description, folder, hidden,
+      key), the model's measures as one table (with their folder, description and hidden), the hierarchies and the perspectives (`{name, title, fields?, measures?}`: the lists when the answer has them). */
   function offerOf(f) {
+    function props(c) {
+      var o = {};
+      if (c.display) { o.label = String(c.display); }
+      if (c.description) { o.description = String(c.description); }
+      if (c.folder) { o.folder = String(c.folder); }
+      if (c.hidden) { o.hidden = true; }
+      if (c.key) { o.key = true; }
+      return o;
+    }
     var tables = (f.tables || []).map(function (t) {
       return { name: t.name, label: t.title || t.display || t.name, personal: !!t.personal, declared: true, columns: (t.columns || []).map(function (c) {
-        return { name: c.name, type: c.type || 'string', masked: !!c.masked, role: c.role || (c.measure ? 'measure' : 'dimension') };
+        return Object.assign({ name: c.name, type: c.type || 'string', masked: !!c.masked, role: c.role || (c.measure ? 'measure' : 'dimension') }, props(c));
       }) };
     });
-    if ((f.measures || []).length) { tables.push({ name: 'Measures', label: 'Measures', declared: true, columns: f.measures.map(function (m) { return { name: m.name, type: 'decimal', masked: false, role: 'measure' }; }) }); }
-    return { tables: tables };
+    if ((f.measures || []).length) { tables.push({ name: 'Measures', label: 'Measures', declared: true, columns: f.measures.map(function (m) { return Object.assign({ name: m.name, type: 'decimal', masked: false, role: 'measure' }, props(m)); }) }); }
+    var hs = f.hierarchies, hierarchies = Array.isArray(hs) ? hs.map(function (x) { return { name: x.name || x.id, levels: (x.levels || []).map(function (l) { return l.field || l; }) }; })
+      : hs && typeof hs === 'object' ? Object.keys(hs).map(function (n) { return { name: n, levels: hs[n] }; }) : [];
+    var ps = f.perspectives, perspectives = ps && typeof ps === 'object' ? Object.keys(ps).map(function (n) {
+      var p = ps[n] || {}, o = { name: n, title: p.title || n };
+      if (Array.isArray(p.fields) && Array.isArray(p.measures)) { o.fields = p.fields; o.measures = p.measures; }
+      return o;
+    }) : [];
+    return { tables: tables, hierarchies: hierarchies, perspectives: perspectives };
+  }
+  /** A perspective whose lists the answer left out: the server says them (`fields?ref=&perspective=`), one call each; one that cannot be read narrows nothing (it has no lists). */
+  function withLists(o, ref) {
+    return Promise.all((o.perspectives || []).map(function (p) {
+      if (p.fields && p.measures) { return null; }
+      return call('GET', '/bi/model-api/fields?ref=' + encodeURIComponent(ref) + '&perspective=' + encodeURIComponent(p.name)).then(function (one) {
+        p.fields = [].concat.apply([], (one.tables || []).map(function (t) { return (t.columns || []).map(function (c) { return t.name + '.' + c.name; }); }));
+        p.measures = (one.measures || []).map(function (m) { return m.name; });
+      }, function () { return null; });
+    })).then(function () { return o; });
   }
 
   /** The host for one item: `make({item: <id of the report item>})`. */
@@ -72,14 +99,14 @@
           return api('POST', '/studio/open', { body: it.body || '' }).then(function (c) {
             st.id = it.id; st.workspace = it.workspace; st.title = it.title || ''; st.description = it.description || '';
             st.text = st.latest = c.text; st.migrated = !!c.migrated; st.origin = it;
-            return { path: it.id, text: c.text, version: it.etag, migrated: !!c.migrated, readOnly: !(it.can && it.can.edit) && !c.migrated, notes: c.notes || [], reviewRequired: it.workspaceReviewRequired !== false };
+            return { path: it.id, text: c.text, version: it.etag, migrated: !!c.migrated, readOnly: !(it.can && it.can.edit) && !c.migrated, notes: c.notes || [], reviewRequired: it.workspaceReviewRequired !== false, proposed: it.status === 'proposed' };
           });
         });
       },
       offer: function () {
         var ref = modelOf(st.latest || st.text);
         if (!ref) { return Promise.resolve({ tables: [], words: 'No fields on offer: the text names no model yet (model: <name>@<major>).' }); }
-        return call('GET', '/bi/model-api/fields?ref=' + encodeURIComponent(ref)).then(offerOf).then(function (o) {
+        return call('GET', '/bi/model-api/fields?ref=' + encodeURIComponent(ref)).then(offerOf).then(function (o) { return withLists(o, ref); }).then(function (o) {
           if (ref.indexOf('dataset:') === 0) { return o; }                              // an implicit model has no page of its own to move a measure to
           return call('GET', '/bi/model-api/datasets').then(function (d) {                // the model's page (the old designer's Move to the model): the Build page of the model item
             var name = ref.split('@')[0], it = (d.models || []).filter(function (x) { return x.kind === 'model' && x.name === name; })[0];
@@ -96,10 +123,11 @@
       check: function (text) { st.latest = text; return api('POST', '/studio/check', { sutra: text }); },
       preview: function (text, ctx, opts) { st.latest = text; return api('POST', '/studio/preview', { sutra: text }, opts && opts.signal); },
       save: function (path, text, opts) {
-        if (st.migrated) {                                                              // an old report is never rewritten: the Sutra is a NEW item beside it
-          return api('POST', '/workspaces/' + encodeURIComponent(st.workspace) + '/items', { kind: 'report', title: st.title, description: st.description, body: text,
-            message: 'Saved from the canvas (converted from ' + st.id + ')' }).then(function (n) {
-            st.id = n.id; st.migrated = false; st.text = text;
+        var copy = !!(opts && opts.copy), mine = copy && st.origin && (st.origin.shipped || !(st.origin.can && st.origin.can.edit));     // Save a copy of a shipped or read-only item: a NEW item in the person's own workspace
+        if (st.migrated || copy) {                                                      // an old report is never rewritten: the Sutra is a NEW item beside it
+          return api('POST', '/workspaces/' + encodeURIComponent(mine ? 'me' : st.workspace) + '/items', { kind: 'report', title: st.title, description: st.description, body: text,
+            message: 'Saved from the canvas (' + (copy ? 'a copy of ' : 'converted from ') + st.id + ')' }).then(function (n) {
+            st.id = n.id; st.migrated = false; st.text = text; st.workspace = n.workspace || st.workspace; st.origin = n;
             return { saved: n.id, path: n.id, label: n.title, version: n.etag, bytes: text.length };
           });
         }
@@ -111,6 +139,18 @@
           var review = it.workspaceReviewRequired !== false;
           return api('POST', itemPath(path) + (review ? '/propose' : '/publish'), review ? { note: note || '' } : {}).then(function () { return { proposed: review ? true : false, published: !review }; });
         });
+      },
+      /* + New (the canvas's menu): a report is a NEW item on the model the open one reads (the start page asks for another), opened as a tab; the other kinds have a page of their own, named here. */
+      create: function (kind, opts) {
+        var pages = { board: ['A board is a report whose pages are walls of tiles: start it from the designer start.', '/bi/designer'], theme: ['A theme is designed on its own page.', '/bi/design/theme/new'],
+          table: ['A table is made on the Build page.', '/build/tables?new=table'], model: ['A model is made on the Models page.', '/bi/models'] };
+        if (pages[kind]) { return Promise.resolve({ words: pages[kind][0], href: url(pages[kind][1]) }); }
+        if (kind !== 'report') { return Promise.resolve({ words: 'The canvas does not make a ' + kind + '.' }); }
+        var ref = modelOf(st.latest || st.text), S = g.Drishti.rupakaStudioStart;
+        if (!ref || !S) { return Promise.resolve({ words: 'A new report starts on a model: the start page asks which one.', href: url('/bi/studio') }); }
+        var title = (opts && opts.title) || ('Report ' + new Date().toISOString().slice(0, 16).replace('T', ' '));
+        var ws = st.origin && !st.origin.shipped && st.origin.can && st.origin.can.edit && st.workspace ? st.workspace : 'me';
+        return api('POST', '/workspaces/' + encodeURIComponent(ws) + '/items', { kind: 'report', title: title, description: '', body: S.starter(title, ref) }).then(function (n) { return { path: n.id, label: n.title }; });
       },
       addData: function () {
         return new Promise(function (resolve) {

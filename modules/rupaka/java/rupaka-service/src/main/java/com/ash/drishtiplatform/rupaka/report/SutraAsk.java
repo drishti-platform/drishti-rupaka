@@ -223,9 +223,12 @@ public final class SutraAsk {
                 if (q == null) {
                     shown = StudioPreview.undrawn(panel, "a panel of kind " + panel.kind().id() + " has no wells: the canvas draws panels with wells for now");
                 } else {
+                    long started = System.nanoTime();
                     Asked a = asked(who, s, q, panel, controls, date);
+                    long ms = (System.nanoTime() - started) / 1_000_000L;     // the time of the question: the canvas shows it beside the rows, and says PERF over a second
                     shown = StudioPreview.drawn(panel, a.answer(), a.dataset(), frame);
-                    marks.add(StudioPreview.marks(panel.id(), a.answer()));
+                    Map<String, Object> mark = StudioPreview.timed(StudioPreview.marks(panel.id(), a.answer()), a.answer(), ms);
+                    marks.add(mark);
                 }
             } catch (RuntimeException e) {
                 shown = StudioPreview.undrawn(panel, String.valueOf(e.getMessage()).lines().findFirst().orElse(e.getClass().getSimpleName()));

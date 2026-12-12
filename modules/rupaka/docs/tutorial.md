@@ -17,7 +17,7 @@ If a step shows nothing, check **Admin -> Modules** (`rupaka` on) and that your 
 
 Ten minutes, with the board from Part 1 (or the Banking desk board) and `rupaka:author`. Every step shows what to click and what to type; the Sutra text you should see is under each.
 
-1. In the designer open your board and choose **Open in the canvas** (address `/bi/studio/<item>`). *You should see* the canvas in arrangement B: Fields on the left, the Passage pane (it says in words that composing from a description is not there yet), the page, and Properties on the right. If the board was an old report, a banner says it was converted and lists the notes; nothing is saved yet.
+1. Open `/bi/studio`, the start page: your drafts are listed (a click opens one; **New report** takes a title, a model and a workspace and opens a first empty page). Or, in the designer, open your board and choose **Open in the canvas** (address `/bi/studio/<item>`). *You should see* the canvas in arrangement B: Fields on the left, the Passage pane, the page, and Properties on the right. If the board was an old report, a banner says it was converted and lists the notes; nothing is saved yet.
 2. In the header choose arrangement **A**, then **B** again. *You should see* the same panes: tabs for Passage and Page in A, side by side in B. **F6** moves the focus pane by pane.
 3. Click a panel on the page. *You should see* its mark on the page, its facts in Properties, and, after switching **Advanced** on, its lines highlighted in the text:
 
@@ -44,7 +44,9 @@ Ten minutes, with the board from Part 1 (or the Banking desk board) and `rupaka:
 7. Open **Add a panel** and choose **Metric**. *You should see* a new panel at the end of the page, selected, with the title *Figure*.
 8. In **Fields** open a table, drag a **measure** onto an empty part of the page. *You should see* a card with the measure in its `values` well. Drag a **dimension** onto that card. *You should see* the card become a bar (the server's suggestion for one dimension and a measure) with both in its wells. (Keyboard: select the field in the tree and press **Enter**.)
 9. Open **Advanced**, break a key (type `kindd: table`). *You should see* the Problems dock name the problem with its code; the page keeps the last good board and says why. Press **Ctrl+Z** to undo the typing.
-10. Press **Save**. For an old report *you should see* a new item in the same workspace named from the report, and the canvas carries on with it; the old report is unchanged. For a Sutra item the save is in place, and if a colleague saved it since you opened it the canvas says so and does not overwrite.
+10. Select the card, open **Properties**, and in **Top N and sort** type a limit, or in **Visual** choose another visual. *You should see* the page redraw and, in Advanced, only that panel's own keys changed; a visual that drops wells asks first. **Ctrl+Z** takes it back.
+11. In **Passage** write `- bar: <a measure> by <a field>` (use the names Fields shows) and press **Compose**. *You should see* a Plan with the line marked bound, a bar panel on the page, and, if a name was ambiguous, a Question with up to three candidates to choose from. Change the new bar on the page (step 5) and compose again: the Passage asks **keep mine** or **take the passage**. **Ctrl+Z** takes a whole composition back as one step.
+12. Press **Save**. For an old report *you should see* a new item in the same workspace named from the report, and the canvas carries on with it; the old report is unchanged. For a Sutra item the save is in place, and if a colleague saved it since you opened it the canvas says so and does not overwrite.
 
 The command line has no canvas command. The conversion of a file without the UI is the migrator's, which prints the Sutra and its notes:
 
@@ -52,5 +54,7 @@ The command line has no canvas command. The conversion of a file without the UI 
 java -cp <rupaka-service classpath> com.ash.drishtiplatform.rupaka.report.migrate.MigrateReportCli --check FILE
 ```
 
-Screenshots for this part (not yet taken): the canvas in arrangement B with a selected panel (step 3); the Advanced text with the highlighted lines (step 3); a field dropped on a panel (step 8); the Problems dock (step 9); the converted-report banner (step 1).
+<!-- shot: studio-start-page, studio-properties, studio-passage-plan -->
+
+Screenshots for this part (not yet taken): the start page (step 1); Properties of a card (step 10); the Plan and a Question (step 11); the canvas in arrangement B with a selected panel (step 3); the Advanced text with the highlighted lines (step 3); a field dropped on a panel (step 8); the Problems dock (step 9); the converted-report banner (step 1).
 

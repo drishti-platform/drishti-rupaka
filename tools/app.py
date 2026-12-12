@@ -30,7 +30,8 @@ sys.path.insert(0, str(ROOT / "tools"))
 import framework  # noqa: E402
 
 MODULES = {  # module id -> (folder, the jars its .dmod carries, built by `build`)
-    "rupaka": ("modules/rupaka", ["modules/rupaka/java/rupaka-service/target/drishti-rupaka-{v}.jar"]),
+    "rupaka": ("modules/rupaka", ["modules/rupaka/java/rupaka-service/target/drishti-rupaka-{v}.jar",
+                                  "modules/rupaka/java/rupaka-service/target/module-lib/*.jar"]),   # + java.lib of module.yaml
 }
 DMODS = ROOT / "target" / "dmod"
 JARS = ROOT / "target" / "module-jars"      # the module jar by the plain name module.yaml gives it (java.jars: drishti-rupaka.jar), not the versioned one Maven writes
@@ -123,7 +124,7 @@ def pack(a) -> int:
     shutil.rmtree(JARS, ignore_errors=True)
     JARS.mkdir(parents=True)
     for mid, (folder, jars) in MODULES.items():
-        built = [ROOT / j.format(v=rev) for j in jars]
+        built = [f for j in jars for f in (sorted(ROOT.glob(j.format(v=rev))) or [ROOT / j.format(v=rev)])]      # a glob (module-lib/*.jar) names the lib jars the build copied
         for j in built:
             if not j.is_file():
                 die(f"{j} is not built: python3 tools/app.py build")

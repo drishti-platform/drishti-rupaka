@@ -106,4 +106,13 @@ final class StudioPreview {
         }
         return m;
     }
+
+    /** The marks of a panel with what the question returned and how long it took: {@code rows} (the rows of the answer, when it has them) and {@code ms}; the canvas says them beside the other marks and warns over a second. */
+    static Map<String, Object> timed(Map<String, Object> mark, Map<String, Object> answer, long ms) {
+        mark.put("ms", ms);
+        if (answer.get("rows") instanceof List<?> rows) {
+            mark.put("rows", rows.size());
+        }
+        return mark;
+    }
 }
