@@ -143,7 +143,43 @@ class SutraViewsTest {
 
     @Test
     void aKindThePainterDoesNotDrawYetHasNoView() {
-        assertNull(SutraViews.panel(visual("matrix", Map.of(), Map.of()), DESKS, List.of(), null));
+        assertNull(SutraViews.panel(visual("matrix", Map.of(), Map.of()), DESKS, List.of(), null));     // a matrix with no row field or value has no panel
         assertNull(SutraViews.panel(visual("column", Map.of(), Map.of()), Map.of("columns", List.of()), List.of(), null));
+    }
+
+    private static final Map<String, Object> MATRIX = Map.of(
+            "columns", List.of(Map.of("name", "trade.BOOK", "type", "string"), Map.of("name", "trade.CCY", "type", "string"), Map.of("name", "MTM", "type", "decimal"), Map.of("name", "DV01", "type", "decimal")),
+            "rows", List.of(java.util.Arrays.asList("B", "USD", 1, 4), java.util.Arrays.asList("A", "USD", 10, 1), java.util.Arrays.asList("A", "EUR", 5, 2), java.util.Arrays.asList(null, "USD", 2, 5)),
+            "meta", Map.of(),
+            "totals", List.of(
+                    Map.of("by", List.of("trade.BOOK"), "columns", List.of("trade.BOOK", "MTM", "DV01"), "rows", List.of(List.of("A", 15, 3), List.of("B", 1, 4))),
+                    Map.of("by", List.of("trade.CCY"), "columns", List.of("trade.CCY", "MTM", "DV01"), "rows", List.of(List.of("USD", 13, 10), List.of("EUR", 5, 2))),
+                    Map.of("by", List.of(), "columns", List.of("MTM", "DV01"), "rows", List.of(List.of(18, 12)))));
+
+    @SuppressWarnings("unchecked")
+    @Test
+    void aMatrixIsAPivotOfTheEnginesOwnFiguresAndTotals() {
+        Report.Visual v = visual("matrix", Map.of("rows", List.of("trade.BOOK"), "columns", List.of("trade.CCY"), "values", List.of("MTM", "DV01")), Map.of("subtotals", true, "valuesOn", "rows"));
+        SutraViews.Painted p = SutraViews.panel(v, MATRIX, List.of(), null);
+        assertNotNull(p);
+        Map<String, Object> panel = panel(p);
+        assertEquals("pivot", panel.get("kind"));
+        Map<String, Object> data = (Map<String, Object>) panel.get("data");
+        assertEquals(List.of("EUR", "USD"), ((List<?>) data.get("columns")).stream().map(String::valueOf).sorted().toList());
+        assertEquals(List.of("MTM", "DV01"), data.get("measures"));
+        assertEquals("rows", data.get("valuesOn"));
+        List<Map<String, Object>> rows = (List<Map<String, Object>>) data.get("rows");
+        assertEquals(List.of("–", "A", "B"), rows.stream().map(r -> r.get("label")).toList());      // a missing group is shown as the old page did, in its order
+        List<Map<String, Object>> totalsOfA = (List<Map<String, Object>>) rows.get(1).get("rowTotals");
+        assertEquals("15", totalsOfA.get(0).get("text"));                                               // the engine's total, never added up here
+        List<Map<String, Object>> foot = (List<Map<String, Object>>) data.get("totals");
+        assertEquals("18", foot.get(foot.size() - 2).get("text"));
+    }
+
+    @Test
+    void aMatrixWithDataBarsStaysWithTheOldPainter() {
+        Report.Visual v = visual("matrix", Map.of("rows", List.of("trade.BOOK"), "columns", List.of("trade.CCY"), "values", List.of("MTM")), Map.of("dataBars", List.of("MTM")));
+        assertNull(SutraViews.panel(v, MATRIX, List.of(), null));
+        assertEquals(List.of("dataBars"), SutraViews.oldBecause(v, MATRIX));
     }
 }

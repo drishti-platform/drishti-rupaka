@@ -42,13 +42,15 @@ final class PanelWords {
             "card", Set.of("rules", "conditional.colour"),
             "kpi", Set.of("rules", "conditional.colour", "goodWhen", "well:target", "well:axis"),
             "sunburst", Set.of("well:colour"),
-            "icicle", Set.of("well:colour"));
+            "icicle", Set.of("well:colour"),
+            "matrix", MatrixWords.UNCARRIED);
 
     /** The analytic-format keys each panel type reads (a key of {@code spec/1/analytic-format} is carried here, listed in {@link #UNCARRIED}, or in {@link #LOOK_ONLY}). */
-    static final Map<String, Set<String>> CARRIED = Map.of(
-            "table", Set.of("numberFormat", "conditional"), "multirow-card", Set.of("numberFormat", "conditional"), "card", Set.of("numberFormat", "conditional"),
-            "kpi", Set.of("numberFormat", "conditional", "goodWhen"), "waterfall", Set.of("numberFormat"), "treemap", Set.of("numberFormat"),
-            "scatter", Set.of("numberFormat"), "bubble", Set.of("numberFormat"), "sunburst", Set.of("numberFormat"), "icicle", Set.of("numberFormat"));
+    static final Map<String, Set<String>> CARRIED = Map.ofEntries(
+            Map.entry("table", Set.of("numberFormat", "conditional")), Map.entry("multirow-card", Set.of("numberFormat", "conditional")), Map.entry("card", Set.of("numberFormat", "conditional")),
+            Map.entry("kpi", Set.of("numberFormat", "conditional", "goodWhen")), Map.entry("waterfall", Set.of("numberFormat")), Map.entry("treemap", Set.of("numberFormat")),
+            Map.entry("scatter", Set.of("numberFormat")), Map.entry("bubble", Set.of("numberFormat")), Map.entry("sunburst", Set.of("numberFormat")), Map.entry("icicle", Set.of("numberFormat")),
+            Map.entry("matrix", Set.of("numberFormat", "subtotals", "rowSubtotals", "columnSubtotals", "stepped", "expandTo", "valuesOn")));
 
     /** Looks the Elements painter owns (theme, frame, legend, labels); named so that a new analytic-format key cannot slip past the guard unseen. */
     static final Set<String> LOOK_ONLY = Set.of("rowBanding", "wrap", "fontSize", "calloutSize", "showLabel", "labels", "labelStyle", "legend", "colour", "seriesColours",
@@ -65,7 +67,7 @@ final class PanelWords {
         Map<String, List<String>> w = v.wells() == null ? Map.of() : v.wells();
         for (String key : listed.stream().sorted().toList()) {
             boolean in = switch (key) {
-                case "dataBars", "rules" -> f.get(key) instanceof List<?> l && !l.isEmpty();
+                case "dataBars", "rules", "conditional" -> f.get(key) instanceof List<?> l && !l.isEmpty();
                 case "totals" -> Boolean.TRUE.equals(f.get(key));
                 case "goodWhen" -> "lower".equals(f.get(key));
                 case "conditional.colour" -> f.get("conditional") instanceof List<?> rs && rs.stream().anyMatch(r -> r instanceof Map<?, ?> m && m.get("colour") != null
@@ -87,10 +89,20 @@ final class PanelWords {
     }
 
     /** The panel's words (kind and options, no id or title), the rows as objects by field name, and the field names by column name. */
-    record Mapped(Map<String, Object> panel, List<Map<String, Object>> rows, Map<String, String> fields) {}
+    record Mapped(Map<String, Object> panel, List<Map<String, Object>> rows, Map<String, String> fields, Map<String, Object> extra) {
+
+        Mapped(Map<String, Object> panel, List<Map<String, Object>> rows, Map<String, String> fields) {
+            this(panel, rows, fields, Map.of());
+        }
+    }
 
     /** The ordinary panel of a visual type, or null when its words are not known (the type is then not painted from a ViewModel). */
     static Mapped of(Report.Visual v, List<?> cols, List<?> rows, List<?> levels, Map<String, String> formats) {
+        return of(v, cols, rows, levels, List.of(), formats);
+    }
+
+    /** As above, with the answer's {@code totals} (the engine's subtotals and totals of a matrix). */
+    static Mapped of(Report.Visual v, List<?> cols, List<?> rows, List<?> levels, List<?> totalsLevels, Map<String, String> formats) {
         Map<String, String> field = new LinkedHashMap<>();       // column name -> field name
         List<String> names = new ArrayList<>();
         for (Object c : cols) {
@@ -119,6 +131,15 @@ final class PanelWords {
         Map<String, List<String>> w = v.wells() == null ? Map.of() : v.wells();
         if ("sunburst".equals(v.type()) || "icicle".equals(v.type())) {
             return partition(v, names, field, rows, levels, formats, w);
+        }
+        if ("matrix".equals(v.type())) {
+            Map<String, Object> panel = MatrixWords.panel(v, field, formats);
+            if (panel == null) {
+                return null;
+            }
+            @SuppressWarnings("unchecked")
+            List<String> by = (List<String>) panel.get("by"), across = (List<String>) panel.get("across");
+            return new Mapped(panel, MatrixWords.rows(objects, by, across.isEmpty() ? null : across.get(0)), field, Map.of("totals", MatrixWords.totals(totalsLevels, field)));
         }
         Words words = new Words(field, formats, v, w);
         Map<String, Object> p = switch (v.type()) {

@@ -54,13 +54,13 @@ import java.util.Set;
 public final class SutraViews {
 
     /** The visual types drawn from a ViewModel panel of their own kind. */
-    public static final Set<String> PANEL_KINDS = Set.of("table", "multirow-card", "card", "kpi", "waterfall", "treemap", "scatter", "bubble", "sunburst", "icicle");
+    public static final Set<String> PANEL_KINDS = Set.of("matrix", "table", "multirow-card", "card", "kpi", "waterfall", "treemap", "scatter", "bubble", "sunburst", "icicle");
 
     /** The visual types served as the host kind {@code rupaka.report} (the bridge; shrink-only). */
     public static final Set<String> BRIDGE_KINDS = Set.of("bar", "column", "line", "area", "combo", "pie", "donut", "funnel", "histogram", "calendar", "heatmap", "map");
 
     /** Every visual type the Sutra painter draws. */
-    public static final Set<String> REPORT_KINDS = Set.of("table", "multirow-card", "card", "kpi", "waterfall", "treemap", "scatter", "bubble", "sunburst", "icicle", "bar", "column", "line",
+    public static final Set<String> REPORT_KINDS = Set.of("matrix", "table", "multirow-card", "card", "kpi", "waterfall", "treemap", "scatter", "bubble", "sunburst", "icicle", "bar", "column", "line",
             "area", "combo", "pie", "donut", "funnel", "histogram", "calendar", "heatmap", "map");
 
     /** The bridge host kind: Rūpaka's own, drawn by the report page over the public report part. */
@@ -119,7 +119,7 @@ public final class SutraViews {
         if (!PanelWords.uncarriedUsed(visual, rows.size()).isEmpty()) {
             return null;                                      // a key the panel cannot carry yet: the old painter draws it (paintedBy old:<TYPE>), nothing is lost quietly
         }
-        PanelWords.Mapped m = PanelWords.of(visual, cols, rows, answer.get("levels") instanceof List<?> l ? l : List.of(), formats(visual, cols, rows, dataset));
+        PanelWords.Mapped m = PanelWords.of(visual, cols, rows, answer.get("levels") instanceof List<?> l ? l : List.of(), answer.get("totals") instanceof List<?> t ? t : List.of(), formats(visual, cols, rows, dataset));
         if (m == null) {
             return null;
         }
@@ -140,7 +140,7 @@ public final class SutraViews {
         } catch (com.ash.drishtiplatform.rachana.SutraException | com.fasterxml.jackson.core.JsonProcessingException e) {
             throw new IllegalStateException("the panel of the visual " + visual.id() + " (" + visual.type() + ") does not compile: " + e.getMessage(), e);
         }
-        Entity data = new Entity(EntityRef.of("record", visual.id()), Node.of(Map.of("rows", m.rows())));
+        Entity data = new Entity(EntityRef.of("record", visual.id()), Node.of(entry(m)));
         ViewModel built = BUILDER.build(ViewBuilder.Request.of(data, sutra));
         for (ViewModel.PanelView p : built.panels()) {
             if (p.error() != null) {
@@ -150,6 +150,14 @@ public final class SutraViews {
         @SuppressWarnings("unchecked")
         Map<String, Object> tree = (Map<String, Object>) ViewJson.tree(built);
         return new Painted(tree, m.fields());
+    }
+
+    /** The entry the panel reads: the rows, and what the words add (a matrix's totals). */
+    private static Map<String, Object> entry(PanelWords.Mapped m) {
+        Map<String, Object> e = new LinkedHashMap<>();
+        e.put("rows", m.rows());
+        e.putAll(m.extra());
+        return e;
     }
 
     /** The format name of each answer column, from the dataset: the measure's, else the column's of its table; a name {@code formats.yaml} does not hold is none. */
