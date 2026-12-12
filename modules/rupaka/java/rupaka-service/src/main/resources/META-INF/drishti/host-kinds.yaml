@@ -55,3 +55,7 @@ kinds:
     doc: src is a path under /static/ or a data:image/ address; the host draws it (a Sutra's own image panel takes a handle, never an address).
     options:
       src: { type: text, required: true }
+  - kind: rupaka.report
+    label: Report visual
+    alt: A report chart drawn from the server's answer (the bridge of the painter fold; it shrinks with the old painter and is deleted with it)
+    doc: A report visual the ViewModel has no chart type for yet; the report page draws it from the answer the panel holds. Placed by the server, never written in a Sutra.

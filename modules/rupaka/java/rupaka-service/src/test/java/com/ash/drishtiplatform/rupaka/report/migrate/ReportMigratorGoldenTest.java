@@ -50,10 +50,12 @@ class ReportMigratorGoldenTest {
                 roots.add(Path.of(p));
             }
         } else {
-            Path base = Path.of(System.getProperty("user.home"), "IdeaProjects", "drishti-platform");
-            roots.add(base.resolve("drishti"));
-            roots.add(base.resolve("drishti-banking"));
-            roots.add(Path.of("src/test/resources/bi/boards-2.3-reports").toAbsolutePath().normalize());   // the board report fixtures moved here from the framework
+            throw new IllegalStateException("-Drupaka.migrator.corpus is not set. It names the folders of the report corpus, separated by '" + java.io.File.pathSeparator
+                    + "' (your checkouts of the framework 'drishti' and of 'drishti-banking'); the tests never read the owner's stack checkout by default. The module's own board fixtures are always added.");
+        }
+        Path boards = Path.of("src/test/resources/bi/boards-2.3-reports").toAbsolutePath().normalize();      // the board report fixtures of this module, always part of the corpus
+        if (!roots.contains(boards)) {
+            roots.add(boards);
         }
         Path fixtures = Path.of("src/test/resources/bi/fold-fixtures").toAbsolutePath().normalize();      // the fold proof's own report with field parameters, a statement and tests
         if (!roots.contains(fixtures)) {

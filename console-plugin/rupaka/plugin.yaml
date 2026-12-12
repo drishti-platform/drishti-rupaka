@@ -36,6 +36,7 @@ assets:
   - js/drishti_bi-grids.js
   - js/drishti_bi-live.js
   - js/drishti_bi-matrix.js
+  - js/drishti_bi-sutra.js
   - js/drishti_bi-phone.js
   - js/drishti_bi-report*.js
   - js/drishti_bi-runs*.js

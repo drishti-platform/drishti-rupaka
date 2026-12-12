@@ -191,3 +191,5 @@ h3.bi-text { font-size: var(--d-fs-17_6); }
 .bi-tip-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--d-sp-4); }
 .bi-tip-grid .bi-vis { min-height: 0; overflow: hidden; }
 @media (pointer: coarse) { .bi-slicer-tile, .bi-mx-btn { min-height: 44px; min-width: 44px; } }
+/* The bridge host kind rupaka.report (Views panel): the report's own chart has a height inside the host panel (it was Elements' css before the kind left Elements). */
+.bi-sutra .bi-chart { width: 100%; height: calc(var(--dv-rows, 9) * var(--dv-row, 28px)); min-height: 180px; }

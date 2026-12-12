@@ -566,6 +566,11 @@ public final class BiReportService implements RunQuestionSource {
         if (live != null) {
             out.put("live", live);
         }
+        Map<String, Object> view = SutraViews.panel(pre.visual(), out, java.util.List.of());   // the old builder computes the figures; the painter of the type is the same either way
+        if (view != null) {
+            out.put("view", view);
+        }
+        out.put("paintedBy", SutraViews.paintedBy(pre.visual(), view));
         return out;
     }
 
@@ -1022,6 +1027,11 @@ public final class BiReportService implements RunQuestionSource {
         if (live != null) {
             out.put("live", live);
         }
+        Map<String, Object> view = SutraViews.panel(pre.visual(), out, java.util.List.of());
+        if (view != null) {
+            out.put("view", view);                  // the ViewModel panel of the Elements painter (SutraViews); the answer above is unchanged
+        }
+        out.put("paintedBy", SutraViews.paintedBy(pre.visual(), view));
         return out;
     }
 
