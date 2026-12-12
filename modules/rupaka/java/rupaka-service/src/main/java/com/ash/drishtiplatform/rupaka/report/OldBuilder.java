@@ -19,14 +19,14 @@ import java.util.Set;
 
 /**
  * The boundary of the fold switch-over: the one list of why a report is still served by the old query builder ({@link VisualQueries}) instead of as its Sutra through
- * {@link LoweredHost}. {@link BiReportService} names the reason in every answer it serves that way ({@code servedBy: old:<reason>}) and counts it; a cause that is not here is an
- * error, never a quiet fall-back. The list only shrinks ({@code OldBuilderBoundaryTest}); the i10b drill needs it empty ({@code tools/check_old_builder_retired.py}), after which
+ * {@link LoweredHost}. It is EMPTY: the last reason (a report the migrator refused, {@code MIG-107}) went with the sort by a field parameter, which the Sutra now has a form for
+ * ({@code sort: { by: { param } }}). {@link BiReportService} would name a reason in every answer it served that way ({@code servedBy: old:<reason>}); a cause that is not here is an
+ * error in words, never a quiet fall-back. The list only shrinks ({@code OldBuilderBoundaryTest}); the i10b drill needs it empty ({@code tools/check_old_builder_retired.py}), and
  * only the statement runner asks the old builder ({@link BiReportService#queryStatementBand}).
  */
 public enum OldBuilder {
 
-    /** A report the migrator refuses in words (for example a sort by a field parameter, {@code MIG-107}): it has no Sutra yet. */
-    MIGRATION_REFUSED;
+    ;
 
     /** The word the answer carries. */
     public String served() {
@@ -38,7 +38,7 @@ public enum OldBuilder {
     /** The word of a statement's band: the statement runner keeps the old builder (owner decision 9). */
     public static final String STATEMENT = "statement";
 
-    /** The reasons that may be served today; the guard test holds the same list and only ever loses entries. */
+    /** The reasons that may be served today (none); the guard test holds the same list and only ever loses entries. */
     public static Set<OldBuilder> today() {
         return Set.of(values());
     }

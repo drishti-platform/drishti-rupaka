@@ -668,6 +668,24 @@ public final class LoweredHost {
                 measures.replaceAll(x -> x.equals(s.get("slot")) ? named : x);
             }
         }
+        if (mq.get("sort") instanceof List<?> sorts) {                                             // level 1.7: a sort's by may be { param }: the field or measure the choice names
+            List<Object> named = new ArrayList<>();
+            for (Object o : sorts) {
+                if (o instanceof Map<?, ?> one && one.get("by") instanceof Map<?, ?> ref && ref.get("param") != null) {
+                    String by = slots.params().get(String.valueOf(ref.get("param")));
+                    if (by == null) {
+                        throw new IllegalArgumentException("the field parameter " + ref.get("param") + " is not filled (LoweredHost.params works out the reader's choice, or the default)");
+                    }
+                    Map<String, Object> copy = new LinkedHashMap<>();
+                    one.forEach((k, v) -> copy.put(String.valueOf(k), v));
+                    copy.put("by", by);
+                    named.add(copy);
+                } else {
+                    named.add(o);
+                }
+            }
+            mq.put("sort", named);
+        }
         if (!((List<?>) lowered.get("classify")).isEmpty()) {                                       // a table's columns, split by the model's kind
             List<String> f = new ArrayList<>();
             List<String> m = new ArrayList<>();
