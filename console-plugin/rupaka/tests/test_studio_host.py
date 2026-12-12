@@ -59,7 +59,7 @@ require(%(host)s);
   const H = window.Drishti.rupakaStudioHost, out = {};
   out.modelOf = [H.modelOf('x\nmodel: trading-risk@1\n'), H.modelOf('model: "dataset:p.t"  # c'), H.modelOf('a: 1')];
   const old = H.make({ item: 'old-1' }); out.port = old.port; out.delay = old.previewDelay;
-  const o = await old.open('old-1'); out.open = [o.path, o.text, o.version, o.migrated];
+  const o = await old.open('old-1'); out.open = [o.path, o.text, o.version, o.migrated]; out.openLabel = o.label;
   out.writtenOnOpen = calls.filter(([m]) => m !== 'GET' && !/studio\/(open|check|preview)/.test(calls[0][1])).length;
   out.postsOnOpen = calls.filter(([m, u]) => m !== 'GET' && u !== '/bi/api/studio/open').length;
   const saved = await old.save('old-1', o.text + '# edited\n', { version: o.version });
@@ -107,6 +107,7 @@ def test_the_host_opens_converts_saves_as_a_new_item_and_keeps_the_bytes_of_a_su
     assert (o["port"], o["delay"]) == (1, 600)
     assert o["create"] == ["new-1", "Fresh", "S:Fresh:trades@1", "ws1", "/bi/design/theme/new", "/bi/designer", "/build/tables?new=table", "The canvas does not make a chart."], "a report is a new item on the open one's model; the other kinds are named pages in words"
     assert o["open"] == ["old-1", "rachana: 1.7\nsutra: converted\n", "e1", True]
+    assert o["openLabel"] == "Old", "the item is shown by its title (the id only when it has none)"
     assert o["postsOnOpen"] == 0, "opening an old report converts it for the canvas and writes nothing"
     assert o["saveAsNew"] == ["new-1", "new-1", "n1"]
     assert o["oldUntouched"] == "report: x\n", "the old item is never converted in place"
