@@ -4,7 +4,7 @@ drishti/config/bi/reports/world-economics.report.yaml	documented	D-PALETTE-DEFAU
 drishti/docs/tutorials/data/cp-risk-view.report.yaml	equal			5	5	0	1	120	
 drishti/docs/tutorials/data/desk-check.report.yaml	equal			2	2	0	0	36	
 drishti/docs/tutorials/data/desk-python.report.yaml	equal			2	0	2	1	0	
-drishti/docs/tutorials/data/monthly-statement.report.yaml	documented	D-REFUSAL-CODE:18		7	6	0	0	108	
+drishti/docs/tutorials/data/monthly-statement.report.yaml	equal			7	6	0	0	108	
 drishti/docs/tutorials/data/night-desk.report.yaml	equal			3	0	3	0	0	no model
 drishti/docs/tutorials/data/slicer-kinds.report.yaml	documented	D-RANGE-CONTROL:1		1	1	0	3	24	
 drishti/docs/tutorials/data/trades-report.report.yaml	equal			3	3	0	0	36	
