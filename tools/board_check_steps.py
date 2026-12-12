@@ -87,7 +87,6 @@ def run(stack, console: str, report: str, password: str, shots: Path | None, kee
         browser = p.chromium.launch()
         page = browser.new_context(viewport={"width": 1500, "height": 1000}).new_page()
         errors = []
-        page.add_init_script("delete window.SharedWorker")       # the console's live channel then runs in the tab (leader election): the shared worker hub delivers nothing under headless Chromium on the current develop (reported)
         page.on("pageerror", lambda e: errors.append(str(e)))
         login(page, console, password)
         page.goto(f"{console}/bi/r/{report}")
