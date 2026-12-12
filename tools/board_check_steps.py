@@ -138,6 +138,13 @@ def explore(page, chk: Check) -> None:
             clear.click()
             page.wait_for_timeout(1500)
     chk.step("the brush clears", int(cards(page)["bonds"]["text"] or 0) == total)
+    # the foot of a limited table: "first 8 of 32" with Show all, and the answer's partial mark said by the page
+    foot = page.inner_text("section.bi-vis-table .bi-vis-foot") if page.locator("section.bi-vis-table .bi-vis-foot").count() else page.inner_text("section.bi-vis-table")
+    chk.step("a table the limit cut says how many it shows of how many", re.search(r"first 8 of \d+", foot) is not None, foot[-120:])
+    page.locator("section.bi-vis-table button:has-text('Show all')").first.click()
+    page.wait_for_timeout(1500)
+    settled(page)
+    chk.step("Show all asks for the rest", len(page.evaluate(TABLE)) > 8, len(page.evaluate(TABLE)))
     # 4. as-of: a past day on the time control answers from the lake, the live-only table says so
     page.click("drishti-select[data-time-mode] .di-select-control")
     opts = page.locator("[role=option]").all_inner_texts()
