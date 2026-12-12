@@ -204,12 +204,11 @@ public final class SutraAsk {
     /**
      * The Page of the canvas for a draft: the posted text compiled by the server's compiler, every panel with wells asked as the caller by the same function that
      * answers a published Sutra ({@link LoweredHost#ask}) and painted by the same words ({@link SutraViews#panel}); nothing is stored. {@code {viewModel: {panels}, marks: [..]}}:
-     * each panel carries {@link StudioPreview#SOURCE_LINE} (the line of the item that made it in the posted text), and a panel that cannot be asked or drawn is a panel with an
+     * each panel carries {@link StudioPreview#SOURCE_LINE} (the compiler's line of the item that made it in the posted text), and a panel that cannot be asked or drawn is a panel with an
      * {@code error} in words, never a missing one.
      */
     public Map<String, Object> preview(Principal who, String sutra, Map<String, List<Object>> controls, String date) {
         Sutra s = compile(sutra);
-        StudioPreview.Lines lines = StudioPreview.lines(sutra);
         Map<String, Map<String, Object>> queries = new LinkedHashMap<>();
         for (Map<String, Object> q : Lowering.queries(s)) {
             queries.put(String.valueOf(q.get("panel")), q);
@@ -231,9 +230,8 @@ public final class SutraAsk {
             } catch (RuntimeException e) {
                 shown = StudioPreview.undrawn(panel, String.valueOf(e.getMessage()).lines().findFirst().orElse(e.getClass().getSimpleName()));
             }
-            int at = lines.of(panel.location() == null || !"sutra.yaml".equals(panel.location().file()) ? 0 : panel.location().line());
-            if (at > 0) {
-                shown.put(StudioPreview.SOURCE_LINE, at);                    // absent when unknown (a fragment's panel), never 0
+            if (panel.srcLine() > 0) {
+                shown.put(StudioPreview.SOURCE_LINE, panel.srcLine());          // the compiler's line of the item that made the panel; absent when unknown, never 0
             }
             panels.add(shown);
         }

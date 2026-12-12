@@ -77,6 +77,27 @@ def steps(browser, stack_mod, report_stack) -> list[tuple[str, bool, str]]:
     page.wait_for_selector("#studio[data-ready=yes]", timeout=60000)
     page.wait_for_function("() => Number(document.getElementById('studio').dataset.painted || 0) >= 1", timeout=60000)
     ok("reopening the saved item gives the identical bytes and no banner", page.evaluate("() => window.__studio.writer.text") == text1 and not page.locator("[data-rs=migrated-note]").is_visible())
+    # S4: a structural command on the real server: the copy is painted by the server, the undo gives the bytes back
+    where = page.evaluate("() => { const d = window.__studio.writer.parse.doc || {}; return Array.isArray(d.panels) ? 'panels' : Array.isArray(((d.pages || [])[0] || {}).panels) ? 'pages[0].panels' : ''; }")
+    if where:
+        count = f"() => (window.__studio.writer.parse.doc.{where.replace('pages[0]', 'pages[0]')}).length"
+        n0 = page.evaluate(count)
+        painted0 = int(page.evaluate("() => document.getElementById('studio').dataset.painted || 0"))
+        page.evaluate("(w) => window.__studio.writer.setSelection([w + '[0]'])", where)
+        page.evaluate("() => window.__studio.acts.duplicate()")
+        page.wait_for_function("([f, n]) => eval('(' + f + ')()') === n + 1", arg=[count, n0], timeout=10000)
+        page.wait_for_function("(n) => Number(document.getElementById('studio').dataset.painted || 0) > n", arg=painted0, timeout=60000)
+        ok("Duplicate is one command, selects the copy and the server paints the new page", page.evaluate("() => window.__studio.writer.selection[0]") == where + "[1]", where)
+        page.evaluate("() => window.__studio.writer.undo()")
+        ok("Undo gives the bytes back", page.evaluate("() => window.__studio.writer.text") == text1)
+    # C2: the saved item, opened from the report page, says in words that it is a Sutra for the canvas, never a parser error
+    page.goto(f"{base}/bi/r/{new_id}")
+    try:
+        page.wait_for_function("() => document.body.innerText.toLowerCase().includes('canvas')", timeout=30000)
+    except Exception:
+        pass                                                               # the step below says what the page shows
+    words = page.evaluate("() => document.body.innerText")
+    ok("the report page on a saved Sutra names the canvas and shows no parser error", "canvas" in words.lower() and "unknown key" not in words.lower(), words[:200])
     ok("no console error on the way", not [e for e in errs if "favicon" not in e], errs[:3])
     return out
 

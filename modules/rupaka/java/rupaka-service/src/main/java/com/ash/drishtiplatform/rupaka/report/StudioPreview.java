@@ -18,81 +18,24 @@ package com.ash.drishtiplatform.rupaka.report;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
 import com.ash.drishtiplatform.rachana.model.Panel;
 import com.ash.drishtiplatform.rupaka.report.migrate.ReportMigrator;
-import com.fasterxml.jackson.core.JsonParser;
-import com.fasterxml.jackson.core.JsonToken;
-import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.TreeMap;
-import java.util.regex.Pattern;
 
 /**
  * The pure parts of the canvas's Page for a draft Sutra ({@link SutraAsk#preview}): a Sutra panel as the visual the published path draws ({@link SutraViews#panel}, so a draft
- * and a published report are painted by the same words), the answer's marks per panel, and the source line each painted panel carries ({@link #SOURCE_LINE}).
+ * and a published report are painted by the same words), the answer's marks per panel, and the key each painted panel carries ({@link #SOURCE_LINE}).
  */
 final class StudioPreview {
 
     /**
-     * The key every painted panel of a draft carries: the 1-based line, in the posted text, of the item of {@code panels:} (or of a page's {@code panels:}) that made it. It is
-     * not painted; the canvas selects the item by it (its {@code pathAt(line)}) instead of guessing from the panel's id.
+     * The key every painted panel of a draft carries: the 1-based line, in the posted text, of the item that made it ({@code Panel.srcLine()}, which the compiler holds: the
+     * item's own line, or the {@code use:} item's for a fragment's panel). It is not painted; the canvas selects the item by it (its {@code pathAt(line)}); absent when unknown.
      */
     static final String SOURCE_LINE = "srcLine";
 
-    private static final Pattern PANEL_ITEM = Pattern.compile("(pages\\[\\d+\\]\\.)?panels\\[\\d+\\]");
-
     private StudioPreview() {}
-
-    /** The first lines of the items of the panel lists of a text: {@link #of} answers the line of the item that holds a line. */
-    record Lines(TreeMap<Integer, String> starts) {
-
-        /** The start line of the panel item that holds {@code line} (1-based), or 0 when no item does. */
-        int of(int line) {
-            var e = starts.floorEntry(line);
-            return line <= 0 || e == null ? 0 : e.getKey();
-        }
-    }
-
-    /** The start lines of every item of a top-level {@code panels:} list and of each page's {@code panels:} list, by path ({@code pages[1].panels[0]}). */
-    static Lines lines(String text) {
-        TreeMap<Integer, String> starts = new TreeMap<>();
-        try (JsonParser p = new YAMLFactory().createParser(text)) {
-            if (p.nextToken() == JsonToken.START_OBJECT) {
-                walk(p, "", starts);
-            }
-        } catch (IOException | RuntimeException e) {
-            return new Lines(new TreeMap<>());                                   // a text that does not read has no lines (the check says why)
-        }
-        return new Lines(starts);
-    }
-
-    /** Reads the object whose START_OBJECT was just consumed; records the items of {@code panels} arrays that sit at the top or in a page. */
-    private static void walk(JsonParser p, String path, TreeMap<Integer, String> starts) throws IOException {
-        while (p.nextToken() == JsonToken.FIELD_NAME) {
-            String key = p.currentName();
-            JsonToken t = p.nextToken();
-            String here = path.isEmpty() ? key : path + "." + key;
-            if (t == JsonToken.START_OBJECT) {
-                walk(p, here, starts);
-            } else if (t == JsonToken.START_ARRAY) {
-                int i = 0;
-                while (p.nextToken() != JsonToken.END_ARRAY) {
-                    String item = here + "[" + i++ + "]";
-                    boolean panelItem = PANEL_ITEM.matcher(item).matches();
-                    if (panelItem) {
-                        starts.putIfAbsent(p.currentTokenLocation().getLineNr(), item);
-                    }
-                    if (p.currentToken() == JsonToken.START_OBJECT) {
-                        walk(p, item, starts);
-                    } else if (p.currentToken() == JsonToken.START_ARRAY) {
-                        p.skipChildren();
-                    }
-                }
-            }
-        }
-    }
 
     /** A panel of the Sutra as the visual the published path draws: its wells, title, format and type ({@code kind: chart} reads its {@code type}). Null when it has no wells. */
     static Report.Visual visualOf(Panel panel) {

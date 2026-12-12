@@ -28,7 +28,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * The server half of the canvas's StudioHost (port 1): {@code POST /api/v1/bi/studio/check} (the server's compiler on the posted text), {@code /preview} (the posted draft text,
- * never stored, answered as the published path answers: {@link SutraAsk#preview}) and {@code /open} (an item's body for the canvas: a Sutra as it is, an old report converted,
+ * never stored, answered as the published path answers: {@link SutraAsk#preview}) {@code /suggest} (the best visual for dropped fields) and {@code /open} (an item's body for the canvas: a Sutra as it is, an old report converted,
  * {@link StudioOpen}). Saving is the item API's ({@code PUT /items/{id}} with the item's etag as {@code baseEtag}; a new item for a converted report): bytes in are bytes out.
  */
 @RestController
@@ -57,6 +57,21 @@ public class StudioController {
             controls.put(e.getKey(), values);
         });
         return asker.preview(p, body.path("sutra").asText(""), controls, body.hasNonNull("date") ? body.get("date").asText() : null);
+    }
+
+    /** Body {@code {fields: [{name, measure?, date?}]}}: {@code {visual, wells}} the best visual for the dropped fields (the old designer's rule), {@code visual} null when none fits. */
+    @PostMapping("/suggest")
+    public Map<String, Object> suggest(@RequestBody JsonNode body, @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
+        List<FieldSuggest.Field> dropped = new java.util.ArrayList<>();
+        body.path("fields").forEach(f -> dropped.add(new FieldSuggest.Field(f.path("name").asText(""), f.path("measure").asBoolean(false), f.path("date").asBoolean(false))));
+        FieldSuggest.Suggestion s = FieldSuggest.suggest(dropped);
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("visual", s.type());
+        if (s.type() != null) {
+            out.put("panel", com.ash.drishtiplatform.rupaka.report.migrate.ReportMigrator.panelOf(s.type()));
+        }
+        out.put("wells", s.wells());
+        return out;
     }
 
     /** Body {@code {body}} (an item's body): {@code {text, migrated, notes}}. */

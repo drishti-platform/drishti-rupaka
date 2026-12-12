@@ -47,18 +47,13 @@ class StudioCanvasTest {
     }
 
     @Test
-    void theSourceLineOfAPanelIsTheLineOfTheItemOfItsPanelsList() {
-        StudioPreview.Lines lines = StudioPreview.lines(TEXT);
-        assertThat(lines.starts().values()).containsExactly("pages[0].panels[0]", "pages[0].panels[1]", "pages[1].panels[0]");
+    void theSourceLineOfAPanelIsTheCompilersLineOfTheItemThatMadeIt() {
         Sutra s = compile(TEXT);
         List<Integer> got = new ArrayList<>();
         for (Panel p : Lowering.flatten(s.panels())) {
-            got.add(lines.of(p.location().line()));
+            got.add(p.srcLine());
         }
-        assertThat(got).as("bar on line 9, tab (a block item) on line 10, other on line 16").containsExactly(9, 10, 16);
-        assertThat(lines.of(0)).isZero();
-        assertThat(StudioPreview.lines("not: [valid").starts()).as("a text that does not read has no lines").isEmpty();
-        assertThat(StudioPreview.lines("panels:\n  - { id: a, kind: metric }\n  - id: b\n").starts().values()).containsExactly("panels[0]", "panels[1]");
+        assertThat(got).as("bar on line 9, tab (a block item) on line 10, other on line 16: the compiler holds them, there is no second walk of the text").containsExactly(9, 10, 16);
     }
 
     @Test
@@ -133,7 +128,7 @@ class StudioCanvasTest {
     }
 
     @Test
-    void aBodyIsASutraByItsFirstLevelKey() {
+    void aFragmentsPanelCarriesNoSourceLineAndABodyIsASutraByItsFirstLevelKey() {
         assertThat(StudioOpen.isSutra("report: x\ndescription: |\n  sutra: not a key\n")).isFalse();
         assertThat(StudioOpen.isSutra("rachana: 1.7\nsutra: a\n")).isTrue();
         assertThat(StudioOpen.isSutra("not: [valid")).isFalse();

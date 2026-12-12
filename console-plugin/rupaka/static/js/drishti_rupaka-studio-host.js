@@ -76,6 +76,7 @@
           return { tables: [], words: 'No fields on offer: the model ' + ref + ' could not be read (' + String((e && e.message) || e).split('\n')[0] + ').' };
         });
       },
+      suggest: function (fields) { return api('POST', '/studio/suggest', { fields: fields }); },
       check: function (text) { st.latest = text; return api('POST', '/studio/check', { sutra: text }); },
       preview: function (text, ctx, opts) { st.latest = text; return api('POST', '/studio/preview', { sutra: text }, opts && opts.signal); },
       save: function (path, text, opts) {
