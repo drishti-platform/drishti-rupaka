@@ -188,6 +188,28 @@ class ReportSchemaV2Test {
         assertThat(ReportParser.parse(yaml2).report().toMap()).isEqualTo(r.toMap());
     }
 
+    @Test
+    void aMarkCarriesItsTooltipPageItsDrillThroughAndTheBookmarksToThePageHost() throws IOException {
+        String yaml = "report: v2\ndataset: trades-basic\npages:\n  - id: p\n    title: P\n    visuals:\n"
+                + "      - { id: bars, type: bar, tooltip: tip, drillthrough: { page: detail, field: trade.DESK }, at: { x: 0, y: 0, w: 6, h: 4 }, wells: { axis: [trade.DESK], values: [MTM] } }\n"
+                + "  - id: tip\n    title: Tip\n    tooltip: true\n    visuals:\n      - { id: tc, type: card, at: { x: 0, y: 0, w: 4, h: 2 }, wells: { values: [Notional] } }\n"
+                + "  - id: detail\n    title: Detail\n    drillthrough: { fields: [trade.DESK] }\n    visuals:\n      - { id: rows, type: table, at: { x: 0, y: 0, w: 12, h: 4 }, wells: { columns: [trade.DESK, MTM] } }\n"
+                + "bookmarks:\n  - { name: Desk FX, page: detail, filters: [{ field: trade.DESK, op: in, values: [DESK-FX] }] }\n";
+        assertThat(all(yaml).stream().filter(Problem::error).toList()).isEmpty();
+        Report r = ReportParser.parse(yaml).report();
+        java.util.Map<String, Object> m = r.toMap();
+        assertThat(m.toString()).contains("tooltip=tip").contains("page=detail").contains("Desk FX");
+        assertThat(r.page("tip").tooltip()).isTrue();
+        assertThat(r.page("detail").drillThrough().fields()).containsExactly("trade.DESK");
+        assertThat(r.page("p").visual("bars").drillThrough().page()).isEqualTo("detail");
+        assertThat(r.page("p").visual("bars").drillThrough().field()).isEqualTo("trade.DESK");
+        String carry = "{\"carry\": [{\"field\": \"trade.DESK\", \"values\": [\"DESK-FX\"]}]}";
+        assertThat(query(yaml, "tip", "tc", carry).filters()).as("the mark's value is a filter of the tooltip page").containsExactly(new ModelQuery.Filter("trade.DESK", "in", List.of("DESK-FX")));
+        assertThat(query(yaml, "detail", "rows", carry).filters()).as("and of the drill-through page").containsExactly(new ModelQuery.Filter("trade.DESK", "in", List.of("DESK-FX")));
+        assertThat(ReportParser.parse(ReportYaml.write(m)).report().toMap()).as("the YAML round-trips").isEqualTo(m);
+        assertThat(all(yaml.replace("drillthrough: { page: detail,", "drillthrough: { page: nowhere,"))).anyMatch(x -> x.error() && x.path().contains("drillthrough"));
+    }
+
     // ---- small multiples, matrix depth -----------------------------------------------------------------------------------
 
     @Test

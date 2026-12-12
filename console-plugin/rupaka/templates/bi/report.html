@@ -55,7 +55,7 @@
         <input type="date" class="studio-in" data-date-from aria-label="From" hidden><input type="date" class="studio-in" data-date-to aria-label="To" hidden>
       </span>
       <span class="bi-tool text-muted-d" data-asof-note role="status" aria-live="polite"></span>
-      <label class="bi-tool" data-bookmarks-wrap hidden>Bookmarks <drishti-select native class="studio-select" data-bookmarks label="Bookmarks"><option value="">Choose one</option></drishti-select></label>
+      <span class="bi-tool bi-star-wrap" data-bookmarks-wrap hidden><button type="button" class="btn-pill btn-ghost" data-bookmarks aria-haspopup="menu" aria-expanded="false" aria-label="Bookmarks" title="Bookmarks"><i class="bi bi-star" aria-hidden="true"></i></button></span>
       <label class="bi-tool">Click a mark to <drishti-select native class="studio-select" data-mode label="Click a mark to"><option value="filter">filter the page</option><option value="highlight">highlight</option></drishti-select></label>
       <button type="button" class="btn-pill btn-ghost" data-reset hidden>Reset</button>
       {# 2.4.0 (R7): shown for a report with board pages; drishti_bi-report-board.js fills the screen and turns the board pages #}

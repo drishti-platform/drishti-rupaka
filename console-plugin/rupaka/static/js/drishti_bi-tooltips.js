@@ -14,95 +14,78 @@
  * See the LICENSE file in the root of this repository for the full terms.
  */
 (function (g) { g.Drishti = g.Drishti || {}; })(typeof window !== 'undefined' ? window : globalThis); /* one namespace for everything the console puts on window (tools/dev/asset_prefix.py) */
-/* Tooltip pages (R6, 2.4.0; docs/architecture/ARCHITECTURE.md §28 section 11.1, gap 13): a page with `tooltip: true` is drawn in a popover over a hovered mark of a visual that names it
-   (`tooltip: <page id>`), each of its visuals asked of the server under the page's state with the mark's value carried as a filter (the same `carry` a
-   drill-through uses), as the person looking. The popover opens after a short pause on a mark, stays while the pointer is over it, and closes on Escape or
-   when the pointer leaves; answers are kept per mark while the page is open. */
+/* Tooltip pages, drill-through and bookmarks of a report, drawn by Drishti Elements (E5-3; Rachana 1.6 keys `tooltip`, `drill-to`, `drill-target`, `bookmarks`, effect
+   `apply-bookmark`; no new key). A tap or Enter on a mark of a visual that names a tooltip page opens ONE card (Elements' markCard): a bottom sheet on a phone, a card
+   anchored to the mark on a wide screen. Its panels are the tooltip page's visuals, each asked of the server under the page's state with the mark's value carried as a
+   filter (the same `carry` a drill-through uses) and answered as the ViewModel of the Sutra painter, as the person looking; this file formats and adds nothing up. The card's
+   buttons: Drill through (when the visual has a drill-through page; the host effect analytic.goto-page, the page opened carrying the mark's field) and Close. There is no
+   Filter page button: choosing the mark already filters the page (the panel's `interacts`). The bookmarks are ONE star menu (Elements' starMenu) in the report's header; an
+   applied bookmark is the host effect analytic.apply-bookmark. Hovering alone opens nothing. */
 (function () {
   'use strict';
   const B = window.drishtiBi;
-  const h = B.h;
-  const ROW = 26, WIDTH = 380, WAIT = 350;
-  // Escape closes an open tooltip page, whichever report's (the one keymap; each B.tooltips() adds its own)
-  const shown = new Set();
-  window.Drishti.keys.register({ id: 'bi.tooltip.close', keys: ['Escape'], scope: 'dialog', area: 'bi-tooltip', description: 'Close the tooltip page',
-    typing: true, keepDefault: true, open: () => Array.from(shown).some((t) => t.open()), run: () => { shown.forEach((t) => { if (t.open()) { t.close(); } }); return false; } });   // and the key goes on, as before (a visual's own Escape, the kiosk's)
+  const views = () => window.Drishti && window.Drishti.elements && window.Drishti.elements.views;
 
   /**
-   * @param o { reportId, page(id) (the report's page), stateFor(spec) (the state a visual is asked under), ctxFor(spec) (a drawing context), yaml() (draft YAML in the
-   *            designer, else null) }
+   * @param o { reportId, page(id) (the report's page), stateFor(spec) (the state a visual is asked under), drill(pageId, field, value) (opens the drill-through page),
+   *            apply(name) (applies a bookmark), yaml() (draft YAML in the designer, else null) }
    */
   B.tooltips = function (o) {
-    let pop = null, shownKey = '', timer = 0, closeTimer = 0, over = false;
+    let host = null, box = null;
     const cache = new Map();
+    let lastPoint = null;
+    document.addEventListener('pointerdown', (e) => { lastPoint = { x: e.clientX, y: e.clientY, at: Date.now() }; }, true);
 
-    function close() {
-      clearTimeout(timer);
-      clearTimeout(closeTimer);
-      if (pop) { pop.remove(); pop = null; }
-      shownKey = '';
-    }
-    shown.add({ open: () => !!pop, close: close });
-
-    function place(el, at) {
-      const vw = window.innerWidth, vh = window.innerHeight;
-      const x = Math.min(Math.max(8, (at.x || 0) + 16), vw - WIDTH - 8);
-      const y = Math.min(Math.max(8, (at.y || 0) + 16), Math.max(8, vh - el.offsetHeight - 8));
-      el.style.left = x + 'px';
-      el.style.top = y + 'px';
+    /** The one view handle that hosts the card and the star (no panels of its own): made when first needed. */
+    function handle() {
+      if (host) { return host; }
+      const E = views();
+      if (!E || typeof E.paint !== 'function') { return null; }
+      box = B.h('div', { class: 'bi-tip-host', 'data-tip-host': '' });
+      document.body.appendChild(box);
+      host = E.paint(box, { contract: '1.7', panels: [] }, { complete: true, header: 'none', controls: false, shadow: false, validate: 'off',
+        host: { run: (e) => { const w = e.with || {}; if (e.action === 'analytic.goto-page' && o.drill) { o.drill(w.page, w.field, w.value); } else if (e.action === 'analytic.apply-bookmark' && o.apply) { o.apply(w.name); } } } });
+      return host;
     }
 
-    function show(src, mark, at) {
-      const tip = o.page(src.tooltip);
-      if (!tip || !tip.tooltip) { return; }
-      const key = src.id + '|' + mark.field + '|' + String(mark.value);
-      if (pop && shownKey === key) { return; }
-      close();
-      shownKey = key;
-      const rows = Math.max(1, tip.visuals.reduce((m, v) => Math.max(m, v.at.y + v.at.h), 0));
-      const grid = h('div', { class: 'bi-tip-grid' });
-      grid.style.gridTemplateRows = 'repeat(' + rows + ', ' + ROW + 'px)';
-      pop = h('div', { class: 'bi-tip-pop', role: 'tooltip', 'data-tooltip-page': tip.id, 'data-tooltip-for': String(mark.value) },
-        h('p', { class: 'bi-tip-head' }, h('strong', { text: tip.title }), ' · ' + B.label(mark.field) + ': ' + (mark.label == null ? String(mark.value) : mark.label)), grid);
-      pop.addEventListener('mouseenter', () => { over = true; clearTimeout(closeTimer); });
-      pop.addEventListener('mouseleave', () => { over = false; close(); });
-      document.body.appendChild(pop);
-      place(pop, at);
-      tip.visuals.forEach((v) => {
-        const frame = B.frame(v, { buttons: [] });
-        frame.el.style.gridColumn = (v.at.x + 1) + ' / span ' + v.at.w;
-        frame.el.style.gridRow = (v.at.y + 1) + ' / span ' + v.at.h;
-        grid.appendChild(frame.el);
-        if (['text', 'image', 'button'].indexOf(v.type) >= 0) { frame.result(null, (host) => B.visuals.draw(host, v, o.ctxFor(v), null)); return; }
+    /** The panels of the tooltip page for one mark: each visual asked of the server, its ViewModel panel as the answer carries it. */
+    function ask(src, mark, tip) {
+      const yaml = o.yaml ? o.yaml() : null;
+      return Promise.all(tip.visuals.filter((v) => ['text', 'image', 'button'].indexOf(v.type) < 0).map((v) => {
         const st = Object.assign({}, o.stateFor(src));
         st.selections = [];
         st.carry = (st.carry || []).concat([{ field: mark.field, values: [mark.value] }]);
         delete st.rows;
         delete st.drill;
-        const ck = key + '|' + v.id + '|' + JSON.stringify(st);
-        frame.busy();
-        const yaml = o.yaml ? o.yaml() : null;
+        const ck = src.id + '|' + String(mark.value) + '|' + v.id + '|' + JSON.stringify(st);
         const asked = cache.get(ck) || B.enqueue(() => B.api('POST', '/reports/' + B.id2path(o.reportId) + '/query', Object.assign({ page: tip.id, visual: v.id, state: st }, yaml ? { yaml } : {})));
         cache.set(ck, asked);
-        asked.then((res) => {
-          if (!pop || shownKey !== key) { return; }
-          frame.result(res, (host) => B.visuals.draw(host, v, Object.assign(o.ctxFor(v), { interactive: false }), res));
-          place(pop, at);
-        }, (e) => { cache.delete(ck); if (pop && shownKey === key) { frame.error(e); } });
-      });
+        return asked.then((res) => {
+          const p = res && res.paintedBy === 'sutra' && res.view && Array.isArray(res.view.panels) ? res.view.panels[0] : null;
+          if (!p) { throw new Error('The tooltip page "' + tip.id + '" has a visual "' + v.id + '" the Sutra painter does not draw.'); }
+          return Object.assign({}, p, { id: 'tip-' + tip.id + '-' + v.id });
+        }, (e) => { cache.delete(ck); throw e; });
+      })).then((panels) => ({ panels }));
     }
 
     return {
-      /** A mark is under the pointer: the visual's tooltip page opens over it after a short pause. */
-      hover(spec, mark, at) {
-        if (!spec.tooltip) { return; }
-        clearTimeout(timer);
-        clearTimeout(closeTimer);
-        timer = setTimeout(() => show(spec, mark, at), WAIT);
+      /** A mark was chosen (a tap, or Enter): the visual's tooltip page opens as a card, anchored to where the mark was tapped. */
+      open(spec, mark, anchor) {
+        const tip = spec.tooltip ? o.page(spec.tooltip) : null, hd = handle();
+        if (!tip || !tip.tooltip || !hd) { return Promise.resolve(null); }
+        const at = anchor || (lastPoint && Date.now() - lastPoint.at < 800 ? { x: lastPoint.x, y: lastPoint.y, width: 0, height: 0 } : document.activeElement);
+        const dt = spec.drillthrough || null;
+        return hd.markCard({ id: tip.id, title: tip.title, mark: { field: mark.field, value: mark.value, label: B.label(mark.field) + ': ' + (mark.label == null ? String(mark.value) : mark.label) }, anchor: at,
+          drill: dt && dt.page ? { page: dt.page, field: dt.field || mark.field } : null, ask: () => ask(spec, mark, tip) });
       },
-      /** The pointer left the mark: the popover closes unless the pointer went onto it. */
-      end() { clearTimeout(timer); closeTimer = setTimeout(() => { if (!over) { close(); } }, 250); },
-      close
+      /** The report's star: one button, one menu of its bookmarks (applied by the host effect). */
+      star(button, list, current) {
+        const hd = handle();
+        if (!hd) { return false; }
+        button.addEventListener('click', () => hd.starMenu(button, { list: list.map((x) => ({ name: x.name })), current: current ? current() : null }));
+        return true;
+      },
+      close() { if (host && host.openCard) { host.openCard.close('close'); } }
     };
   };
 })();
