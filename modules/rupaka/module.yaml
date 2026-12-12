@@ -17,7 +17,7 @@
 # stay on the platform (G1 section 6). Per-user control is rupaka:* (permissions/rupaka.yaml): the platform's BI powers map onto it.
 format: 1
 id: rupaka
-version: 0.9.0
+version: 0.10.0
 title: Rupaka
 about: Business intelligence and GenBI on Sutra - reports, boards, the designer, governance, BI AI, themes and Python visuals
 domain: platform

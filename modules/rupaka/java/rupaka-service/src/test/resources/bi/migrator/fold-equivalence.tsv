@@ -16,6 +16,7 @@ drishti/kernel/drishti-server/src/test/resources/bi/samples/reports/python-desk-
 drishti/kernel/drishti-server/src/test/resources/bi/samples/reports/region-economics.report.yaml	documented	D-PALETTE-DEFAULT:1		4	3	0	1	72	
 drishti/kernel/drishti-server/src/test/resources/bi/samples/reports/trades-overview.report.yaml	documented	D-PALETTE-DEFAULT:1		10	10	0	4	240	
 drishti/kernel/drishti-server/src/test/resources/bi/samples/reports/world-economics.report.yaml	documented	D-PALETTE-DEFAULT:1		7	7	0	2	168	
+drishti/tools/docs/shots/i10b_fixtures/desk-screens.report.yaml	documented	D-PALETTE-DEFAULT:1		10	10	0	0	120	
 drishti/tools/lanefixture/live-bond-desk.report.yaml	documented	D-HOSTED:4,D-PALETTE-DEFAULT:1,D-PHONE-SPAN:1		13	9	4	0	108	
 drishti/tools/lanefixture/live-fx-pairs.report.yaml	documented	D-PALETTE-DEFAULT:1		6	6	0	0	72	
 drishti/tools/lanefixture/market-wall.report.yaml	equal			13	0	13	0	0	no model

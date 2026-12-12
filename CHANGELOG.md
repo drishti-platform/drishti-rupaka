@@ -1,8 +1,11 @@
 <!-- Copyright (c) 2026 Ashutosh Sinha. Proprietary. All rights reserved. -->
 # Changelog
 
-## Unreleased (i10b)
-- **The canvas pin moves to Elements 4.0.0-dev.128dd94** (`STUDIO_ELEMENTS`): the pack that draws the server's chart `labels` and `smooth`, the matrix cell words, `subtotalsAt` and the tree's `toneBy`.
+## 0.10.0 (2026-12-12; for Drishti framework i10b, `v2.9.11.i_10b`)
+
+- **Version 0.10.0 (i10b).** The module is `rupaka 0.10.0` on the framework revision `2.9.11.i10b`, built on Rachana 1.8.0 (language level 1.7) and Elements 4.0.0 (the one release pack; `STUDIO_ELEMENTS` is `4.0.0`). A minor step before 1.0: the painter fold retires the old designer paths. The page host, field parameters, the TEXT view, canvas parity and the Sutra report tests are new in this release; the entries below say how.
+- **`SutraViews` no longer re-reads the parser's format names.** The static workaround over `Rachana.at(level)`'s parser is gone: Rachana 1.8.0 reads the format names at the level a Sutra declares (`SutraViewsTest.aLevel17FormatNameCompilesWithNoParserWorkaround`).
+- **The canvas pin moves to Elements 4.0.0** (`STUDIO_ELEMENTS`): the pack that draws the server's chart `labels` and `smooth`, the matrix cell words, `subtotalsAt` and the tree's `toneBy`.
 - **Data labels and smooth lines are words of the chart panel (Rachana 1.7 K6, K7); the canvas draws a field-parameter chart.** A chart visual's `format.labels` is the panel's `labels`, and `format.smooth` of a line, area or combo its `smooth`; neither keeps a visual with the old painter. The Studio preview resolves a `{param}` well to the field the control names (its default, as the report page does) with `SutraViews.panel(visual, panel, params, ...)`; before, such a panel was never drawn there. A chart whose figures have different formats still stays with the old painter (the panel has one format; a format for each figure is a later key) and the preview says so.
 - **Report page fixes (the screenshots lane's batch).** (1) The mark card and the star menu work again: `drishti_bi-tooltips.js` read `Drishti.elements.views`, which the page never has (it loads the Elements libraries one by one), and now reads drishti-views-core's own global `views_core`, as `drishti_bi-sutra.js` does. (2) At phone widths a visual's head wraps its tools under the title and the title keeps a readable line (`flex: 1 1 9rem`), so a bar with the drill-down tools no longer squeezes its title to a character a line. (3) A map panel said "The map data did not load": `drishti_bi-visuals.js` looked for the map helper under `Elements.chart_geo`, the name before the 3.7 split; it is `Elements.maps` (drishti-maps), and the vendored shapes load. (4) A matrix header names its row and column fields by their label (`RATING`, `CURVE`: the column name after its table, as a table column's label), not by the column's field name (`bond_RATING`); the field map still reads a click back to the column. The real-board check (`tools/board_check.py`) gains the steps for all four (mark card, star menu, 390 px titles, map shapes, matrix header), and its server now runs with its own folder as the home (it had been writing into the framework's folder).
 - **Rachana 1.7 keys17b/K4 words.** A matrix figure carries its own `bar` (data bars), `heat` (a colour scale over one figure), `tone` and `icon` (rules, as templates and expressions over the cell's own row); a tabular matrix with subtotals writes `subtotalsAt: bottom`; a sunburst or icicle colour well is the tree's `toneBy` (the old page's within/near/over status as `ok`/`warn`/`bad`); a card or KPI icon rule is the metric's `valueIcon` and its tone rule reads the figure (`$.rows[0].<field>`). `SUNBURST` and `ICICLE` leave the frozen old-painter list; a matrix with a colour scale over several figures stays with the old painter. `SutraViewsTest`.
@@ -69,6 +72,24 @@
 - **The host works out the time rules (G4-5).** `LoweredHost.query(..., Time)` and `ask(..., Time)` resolve a lowered query's `as-of` rule (a date, `aligned`, `last-business-day` or a relative name) and its `dates` through `AsOfRule.day`, the one resolver the report path uses (`AsOfRule.apply` now calls it too): the reader's dates, else the Sutra's, else the current business date; a window of two dates is read as it is; a day the rule gives is the query's window of that day. `Time` carries the current business date, the calendar, the aligned-date function and the reader's dates; with no clock a rule is refused in words. The fold proof compares the dates each side asks and has a feature-coverage check (every feature of a report whose tables are not run is exercised by a run report, or listed with what would cover it) and the counterparty twin check.
 
 - **The report migrator follows the owner's eleven decisions of 2026-12-11.** Panel order is the report file's order; a phone span is the full width (12 columns, note `MIG-003`); a place off the 12-column grid snaps to the nearest cell (note `MIG-003`); the palette `default` is not written (the host's series tokens), `colour-blind` is the Okabe-Ito colour list, any other name is a named theme; a range slicer's note says what a range control does not carry (`MIG-006`); a host kind's typed option that is missing is refused in words (`MIG-106`). The golden covers 39 report files (12 clean, 27 with notes, none refused): the framework's `pnl-vs-exposure` sample is retired (it reads a v1 dataset; the Banking copy migrates), and the board fixtures now come from this module. Nothing in the framework build uses a migrated Sutra: run `MigrateReportCli --out DIR FILE...` when you want one.
+
+**Part of Drishti i10b (2026-12-12).** The versions that go together:
+
+| Product | Version | Tag |
+|---|---|---|
+| Drishti (framework) | i10b | `v2.9.11.i_10b` |
+| Drishti API | 0.10.0 | `v0.10.0` |
+| Drishti AI | 0.9.0 | `v0.9.0` |
+| Drishti Platform Engines | 0.3.0 | `v0.3.0` |
+| Rachana | 1.8.0 | `v1.8.0` |
+| Drishti Elements | 4.0.0 | `v4.0.0` |
+| Drishti Lake | 0.9.6 | `v0.9.6` |
+| Drishti Tools | 1.2.0 | `v1.2.0` |
+| GenUI sample | 1.3.0 | `v1.3.0` |
+| Drishti Rūpaka | 0.10.0 | `v0.10.0` |
+| Drishti Banking | 1.2.0 | `v1.2.0` |
+| Drishti Risk | 0.2.6 | `v0.2.6` |
+| Drishti Genomics | 0.1.3 | `v0.1.3` |
 
 ## 0.9.0 (2026-12-11): the first release, on Drishti framework `v2.9.11.i_10a`
 

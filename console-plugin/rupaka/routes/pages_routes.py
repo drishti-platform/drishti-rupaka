@@ -40,7 +40,7 @@ def _bi_switched_on(request: Request) -> None:
 router = APIRouter(include_in_schema=False, dependencies=[Depends(_bi_switched_on)])
 
 # The Drishti Elements the vendored Studio bundle was built against (static/studio/drishti-elements/<this>/): a dev pack until Elements tags the release that carries the canvas parts.
-STUDIO_ELEMENTS = "4.0.0-dev.128dd94"
+STUDIO_ELEMENTS = "4.0.0"
 
 
 def _board_as_report(item: str) -> str:
