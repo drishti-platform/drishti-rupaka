@@ -7,14 +7,20 @@ Rūpaka is the business-intelligence product of the Drishti platform. You write 
 (a Sutra, the Rachana screen description) that is checked, live and explainable. It runs in two forms from one code base: as a **module** in
 Drishti, granted per user or role, and as a **standalone application** with its own UI and a small server.
 
-## Status
+## Compatibility
 
-**Rūpaka (pre-1.0).** The module `rupaka` is built and released: reports, boards, governance, BI AI, themes, Python visuals, the designer and their screens live here; the framework does not depend on this
-repository. Rupaka is a module on one exact framework revision (the line `-Drevision=` of `.mvn/maven.config`). **Drishti Banking requires it.** **The standalone application** has its first mode, **on-Drishti** (a thin host of its own that reads a Drishti server through the published API; see [Standalone host](#standalone-host-on-drishti-mode)); files and JDBC modes and the Studio fold are planned for Rupaka 1.1. Design: [docs/ARCHITECTURE_AND_DESIGN.md](docs/ARCHITECTURE_AND_DESIGN.md).
+| Needs | Pin |
+|---|---|
+| Drishti framework | `v2.9.11.i_10b` (the revision is the `-Drevision=` line of `.mvn/maven.config` and `pom.xml`) |
+| Rachana | 1.8.0 (`rachana-brief` travels inside the module: `java.lib` of `modules/rupaka/module.yaml`) |
+| Drishti Elements | `>=4.0 <5` (`elements:` in `module.yaml`; the Studio and the standalone host carry the 4.0.0 pack) |
+
+The module `rupaka` is released at 0.10.0 (the `version:` of `module.yaml`). The framework does not depend on this repository; **Drishti Banking requires it**
+(`>=0.9 <2`). Design: [docs/ARCHITECTURE_AND_DESIGN.md](docs/ARCHITECTURE_AND_DESIGN.md). History: [CHANGELOG.md](CHANGELOG.md).
 
 ## Layout
 
-- `modules/rupaka/` the module: `module.yaml` and `java/rupaka-service` (package `com.ash.drishtiplatform.rupaka`)
+- `modules/rupaka/` the module: `module.yaml`, `java/rupaka-service` (package `com.ash.drishtiplatform.rupaka`) and its own README, Help, guide and tutorial in `docs/`
 - `console-plugin/rupaka/` the console part (routes, templates, JavaScript, CSS)
 - `distribution/drishti.rupaka.yaml` the distribution file
 - `tools/app.py` build, pack (the `.dmod`, verified with its conformance checks), install, `it` (the module's server tests) and test against the one framework revision of `.mvn/maven.config`
@@ -23,12 +29,13 @@ repository. Rupaka is a module on one exact framework revision (the line `-Drevi
 
 ## What it covers
 
-- One BI dialect (Sutra, with an analytic profile) and one designer (Rachana Studio with the BI canvas)
-- Passage to Design Brief to board, then tweak or design afresh, all from the UI
-- Server-side compute for very large data: push-down, thinning, streamed Arrow, honest caps, a scale benchmark
-- User Python and Java analytic functions on the pivot function contract; code insertion points that run in the browser (WASM) or on the server
-- Per-user private uploads (CSV, JSON, Parquet) and sharing of boards, GenUI boards and data, managed from the UI
-- Rachana and Elements as the bedrock; `drishti-ai` as its own platform product; AI optional
+- Reports on a model, boards, governance, themes and Python visuals, served as Sutra (one BI dialect, with an analytic profile)
+- One designer: the canvas of Rachana Studio, hosted at `/bi/studio`, with properties, rules, the passage flow and a report page with cross-filtering
+- Passage to Design Brief to board, then tweak or design afresh, all from the UI; AI is optional
+- Server-side compute for very large data: push-down, thinning, streamed Arrow, honest caps
+- User Python and Java analytic functions on the pivot function contract
+- Per-user private uploads (CSV, JSON, Parquet) and sharing of boards and data, managed from the UI
+- Rachana and Elements as the bedrock
 
 ## Standalone host (on-Drishti mode)
 
@@ -63,8 +70,7 @@ Sutra's control slots (`POST /api/v1/bi/sutra/ask`); the host filters nothing it
 POST).
 
 Tests: `python -m unittest discover -s standalone/tests -p "test_*.py"` (unit tests against a fake Drishti); `python standalone/tests/smoke_on_drishti.py` with `RUPAKA_DRISHTI_URL` and
-`RUPAKA_DRISHTI_TOKEN` of a scratch Drishti (the host's table equals the server's model query; a slicer's values equal the server's and choosing one gives the server's own filtered table). Panel kinds the painter does not draw yet (map, pivot, scatter and others) show as a table with a
-note. The vendored Elements are in `standalone/vendor/` (see `VENDOR.md` there).
+`RUPAKA_DRISHTI_TOKEN` of a scratch Drishti (the host's table equals the server's model query; a slicer's values equal the server's and choosing one gives the server's own filtered table). Panel kinds the painter does not draw show as a table with a note. The vendored Elements are in `standalone/vendor/` (see `VENDOR.md` there).
 
 ## Install, test and read
 
