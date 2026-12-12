@@ -565,6 +565,7 @@ public final class BiReportService implements RunQuestionSource {
         if (live != null) {
             out.put("live", live);
         }
+        out.put("paintedBy", SutraViews.paintedBy(pre.visual(), null));      // the old builder's answers carry no ViewModel panel: the old painter draws them
         return out;
     }
 
@@ -979,6 +980,11 @@ public final class BiReportService implements RunQuestionSource {
         if (live != null) {
             out.put("live", live);
         }
+        Map<String, Object> view = SutraViews.panel(pre.visual(), out, java.util.List.of());
+        if (view != null) {
+            out.put("view", view);                  // the ViewModel panel of the Elements painter (SutraViews); the answer above is unchanged
+        }
+        out.put("paintedBy", SutraViews.paintedBy(pre.visual(), view));
         return out;
     }
 
