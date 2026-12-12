@@ -932,4 +932,52 @@ class BiReportApiTest {
         soft.assertThat(ask(LAKE, rita(), "pgrid", "{}").path("columns").findValuesAsText("name")).as("the Perspective JSON answer carries the table's id").containsExactly("tradeId", "desk", "notional", "id");
         soft.assertAll();
     }
+
+    /** One reader's answer to the three questions the retired reasons asked of a visual: its footprint and its access profile. */
+    String three(String who, String[] roles, String visual, String state) throws Exception {
+        var p = new com.ash.drishtiplatform.api.kernel.security.Principal(who, List.of(roles));
+        JsonNode st = json.readTree(state);
+        var fp = reportService.footprint(p, REPORT, "main", visual, st);
+        var ap = reportService.accessProfile(p, REPORT, "main", visual, st);
+        return "fp=" + fp.map(f -> f.dates() + "/" + f.rollup() + "/" + f.plan().toString().replaceAll("[0-9]{4}-[0-9]{2}-[0-9]{2}T[^,)\\]]*", "T")).orElse("-")
+                + " | ap=" + ap.map(a -> a.signature().substring(0, 8) + "/" + a.definition().substring(0, 8)).orElse("-");
+    }
+
+    /**
+     * FOOTPRINT and ACCESS_PROFILE served as the visual's Sutra: what each answered while they were served by the old builder (recorded before the reasons were retired) is what they answer now.
+     */
+    @Test @Order(23)
+    void theFootprintAndTheAccessProfileAreTheOldBuildersAnswers() throws Exception {
+        String day = "{\"dates\":{\"from\":\"2026-10-08\",\"to\":\"2026-10-08\"}}";
+        String usd = "{\"dates\":{\"from\":\"2026-10-08\",\"to\":\"2026-10-08\"},\"slicers\":{\"ccy\":[\"USD\"]}}";
+        String[] risk = {"bi-risk"};
+        String[] desk = {"desk-head"};
+        var got = new TreeMap<String, String>();
+        for (String v : new String[] {"total", "by-desk", "by-ccy", "top2", "rows", "ccy", "pgrid"}) {
+            got.put("rita " + v + " day", three("rita", risk, v, day));
+            got.put("rita " + v + " usd", three("rita", risk, v, usd));
+        }
+        got.put("hana by-desk day", three("hana", desk, "by-desk", day));
+        got.put("hana top2 day", three("hana", desk, "top2", day));
+        StringBuilder all = new StringBuilder();
+        got.forEach((k, v) -> all.append(k).append(" => ").append(v).append('\n'));
+        assertThat(all.toString()).isEqualTo(RECORDED_OLD);
+    }
+
+    static final String RECORDED_OLD = "hana by-desk day => fp=[2026-10-08]/null/Plan[tables=[Table[name=trades, connector=rep-lake, path=SCAN, dates=[DateRows[date=2026-10-08, rows=24, basis=LAYERS, built=true]], fragments=4, bytesPerRow=0]], rollup=Optional.empty, grainWords=trades.desk, grainCardinalities=[], limit=500, live=false] | ap=s_f82a28/36b05430\n" +
+            "hana top2 day => fp=[2026-10-08]/null/Plan[tables=[Table[name=trades, connector=rep-lake, path=SCAN, dates=[DateRows[date=2026-10-08, rows=24, basis=LAYERS, built=true]], fragments=4, bytesPerRow=0]], rollup=Optional.empty, grainWords=trades.desk, grainCardinalities=[], limit=500, live=false] | ap=s_f82a28/36b05430\n" +
+            "rita by-ccy day => fp=[2026-10-08]/null/Plan[tables=[Table[name=trades, connector=rep-lake, path=SCAN, dates=[DateRows[date=2026-10-08, rows=24, basis=LAYERS, built=true]], fragments=4, bytesPerRow=0]], rollup=Optional.empty, grainWords=trades.currency, grainCardinalities=[], limit=500, live=false] | ap=s_70fdad/36b05430\n" +
+            "rita by-ccy usd => fp=[2026-10-08]/null/Plan[tables=[Table[name=trades, connector=rep-lake, path=SCAN, dates=[DateRows[date=2026-10-08, rows=24, basis=LAYERS, built=true]], fragments=4, bytesPerRow=0]], rollup=Optional.empty, grainWords=trades.currency, grainCardinalities=[], limit=500, live=false] | ap=s_70fdad/36b05430\n" +
+            "rita by-desk day => fp=[2026-10-08]/null/Plan[tables=[Table[name=trades, connector=rep-lake, path=SCAN, dates=[DateRows[date=2026-10-08, rows=24, basis=LAYERS, built=true]], fragments=4, bytesPerRow=0]], rollup=Optional.empty, grainWords=trades.desk, grainCardinalities=[], limit=500, live=false] | ap=s_70fdad/36b05430\n" +
+            "rita by-desk usd => fp=[2026-10-08]/null/Plan[tables=[Table[name=trades, connector=rep-lake, path=SCAN, dates=[DateRows[date=2026-10-08, rows=24, basis=LAYERS, built=true]], fragments=4, bytesPerRow=0]], rollup=Optional.empty, grainWords=trades.desk, grainCardinalities=[], limit=500, live=false] | ap=s_70fdad/36b05430\n" +
+            "rita ccy day => fp=[2026-10-08]/null/Plan[tables=[Table[name=trades, connector=rep-lake, path=SCAN, dates=[DateRows[date=2026-10-08, rows=24, basis=LAYERS, built=true]], fragments=4, bytesPerRow=0]], rollup=Optional.empty, grainWords=trades.currency, grainCardinalities=[], limit=1000, live=false] | ap=s_70fdad/36b05430\n" +
+            "rita ccy usd => fp=[2026-10-08]/null/Plan[tables=[Table[name=trades, connector=rep-lake, path=SCAN, dates=[DateRows[date=2026-10-08, rows=24, basis=LAYERS, built=true]], fragments=4, bytesPerRow=0]], rollup=Optional.empty, grainWords=trades.currency, grainCardinalities=[], limit=1000, live=false] | ap=s_70fdad/36b05430\n" +
+            "rita pgrid day => fp=[2026-10-08]/null/Plan[tables=[Table[name=trades, connector=rep-lake, path=SCAN, dates=[DateRows[date=2026-10-08, rows=24, basis=LAYERS, built=true]], fragments=4, bytesPerRow=0]], rollup=Optional.empty, grainWords=trades.tradeId × trades.desk × trades.notional × trades.id, grainCardinalities=[], limit=20000, live=false] | ap=s_70fdad/36b05430\n" +
+            "rita pgrid usd => fp=[2026-10-08]/null/Plan[tables=[Table[name=trades, connector=rep-lake, path=SCAN, dates=[DateRows[date=2026-10-08, rows=24, basis=LAYERS, built=true]], fragments=4, bytesPerRow=0]], rollup=Optional.empty, grainWords=trades.tradeId × trades.desk × trades.notional × trades.id, grainCardinalities=[], limit=20000, live=false] | ap=s_70fdad/36b05430\n" +
+            "rita rows day => fp=[2026-10-08]/null/Plan[tables=[Table[name=trades, connector=rep-lake, path=SCAN, dates=[DateRows[date=2026-10-08, rows=24, basis=LAYERS, built=true]], fragments=4, bytesPerRow=0]], rollup=Optional.empty, grainWords=trades.tradeId × trades.desk, grainCardinalities=[], limit=5, live=false] | ap=s_70fdad/36b05430\n" +
+            "rita rows usd => fp=[2026-10-08]/null/Plan[tables=[Table[name=trades, connector=rep-lake, path=SCAN, dates=[DateRows[date=2026-10-08, rows=24, basis=LAYERS, built=true]], fragments=4, bytesPerRow=0]], rollup=Optional.empty, grainWords=trades.tradeId × trades.desk, grainCardinalities=[], limit=5, live=false] | ap=s_70fdad/36b05430\n" +
+            "rita top2 day => fp=[2026-10-08]/null/Plan[tables=[Table[name=trades, connector=rep-lake, path=SCAN, dates=[DateRows[date=2026-10-08, rows=24, basis=LAYERS, built=true]], fragments=4, bytesPerRow=0]], rollup=Optional.empty, grainWords=trades.desk, grainCardinalities=[], limit=500, live=false] | ap=s_70fdad/36b05430\n" +
+            "rita top2 usd => fp=[2026-10-08]/null/Plan[tables=[Table[name=trades, connector=rep-lake, path=SCAN, dates=[DateRows[date=2026-10-08, rows=24, basis=LAYERS, built=true]], fragments=4, bytesPerRow=0]], rollup=Optional.empty, grainWords=trades.desk, grainCardinalities=[], limit=500, live=false] | ap=s_70fdad/36b05430\n" +
+            "rita total day => fp=[2026-10-08]/null/Plan[tables=[Table[name=trades, connector=rep-lake, path=SCAN, dates=[DateRows[date=2026-10-08, rows=24, basis=LAYERS, built=true]], fragments=4, bytesPerRow=0]], rollup=Optional.empty, grainWords=, grainCardinalities=[], limit=500, live=false] | ap=s_70fdad/36b05430\n" +
+            "rita total usd => fp=[2026-10-08]/null/Plan[tables=[Table[name=trades, connector=rep-lake, path=SCAN, dates=[DateRows[date=2026-10-08, rows=24, basis=LAYERS, built=true]], fragments=4, bytesPerRow=0]], rollup=Optional.empty, grainWords=, grainCardinalities=[], limit=500, live=false] | ap=s_70fdad/36b05430\n";
 }

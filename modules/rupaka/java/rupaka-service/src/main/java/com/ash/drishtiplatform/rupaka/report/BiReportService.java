@@ -606,8 +606,8 @@ public final class BiReportService implements RunQuestionSource {
     @Override
     public java.util.Optional<com.ash.drishtiplatform.framework.server.analytics.host.query.Footprints.Footprint> footprint(Principal p, String id, String pageId, String visualId, JsonNode stateJson) {
         try {
-            Prepared pre = prepare(p, id, null, pageId, visualId, stateJson, OldBuilder.FOOTPRINT);
-            return datasets.footprint(p, pre.dsItem(), pre.built().query());
+            Prepared pre = prepare(p, id, null, pageId, visualId, stateJson, Route.SUTRA);
+            return datasets.footprint(p, pre.dsItem(), pre.lowered() == null ? pre.built().query() : LoweredHost.asAsked(pre.built().query(), pre.dataset(), pre.lowered().panel()));
         } catch (RuntimeException e) {
             return java.util.Optional.empty();
         }
@@ -623,7 +623,7 @@ public final class BiReportService implements RunQuestionSource {
         @Override
     public java.util.Optional<Shared> accessProfile(Principal p, String id, String pageId, String visualId, JsonNode stateJson) {
         try {
-            Prepared pre = prepare(p, id, null, pageId, visualId, stateJson, OldBuilder.ACCESS_PROFILE);
+            Prepared pre = prepare(p, id, null, pageId, visualId, stateJson, Route.SUTRA);
             if (pre.visual().type().startsWith("python") || liveOf(p, pre) != null || ViewerIdentity.dependent(pre.report().toMap(), pre.visual().wells(),
                     stateJson, String.valueOf(pre.built().query()), pre.built().highlight() == null ? null : String.valueOf(pre.built().highlight()))) {
                 return java.util.Optional.empty();
@@ -805,7 +805,7 @@ public final class BiReportService implements RunQuestionSource {
 
     /** As above for a draft held as text ({@code yaml}, an author's), else the stored report. */
     public Base base(Principal p, String id, String yaml, String pageId, String visualId, JsonNode stateJson) {
-        Prepared pre = prepare(p, id, yaml, pageId, visualId, stateJson, OldBuilder.BASE);
+        Prepared pre = prepare(p, id, yaml, pageId, visualId, stateJson, Route.SUTRA);
         return new Base(pre.dsItem(), pre.dataset(), datasetSummary(p, pre.dsItem()), pre.visual(), pre.built().query());
     }
 
@@ -834,10 +834,6 @@ public final class BiReportService implements RunQuestionSource {
 
         static final Route SUTRA = new Route(false, null);
         static final Route STATEMENT = new Route(true, null);
-
-        static Route old(OldBuilder entry) {
-            return new Route(false, entry);
-        }
     }
 
     /** What {@link #lowered} found: the visual as its Sutra's panel, or the reason the old builder serves it. */
@@ -845,10 +841,6 @@ public final class BiReportService implements RunQuestionSource {
 
     /** A visual served as the panel of its Sutra: the lowered query, the panel, what the reader did as slots, the host's time, and the reader's what-if values. */
     private record Lowered(Map<String, Object> query, com.ash.drishtiplatform.rachana.model.Panel panel, LoweredHost.Slots slots, LoweredHost.Time time, Map<String, Object> whatIf, String model, ReportState.Mark rows, Long since) {}
-
-    private Prepared prepare(Principal p, String id, String yaml, String pageId, String visualId, JsonNode stateJson, OldBuilder entry) {
-        return prepare(p, id, yaml, pageId, visualId, stateJson, Route.old(entry));
-    }
 
     private Prepared prepare(Principal p, String id, String yaml, String pageId, String visualId, JsonNode stateJson, Route route) {
         Loaded l;
