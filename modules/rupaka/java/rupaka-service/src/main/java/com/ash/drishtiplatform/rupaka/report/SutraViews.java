@@ -31,7 +31,7 @@ import java.util.Set;
 public final class SutraViews {
 
     /** The visual types served as the host kind {@code report}. */
-    public static final Set<String> REPORT_KINDS = Set.of("bar", "column", "line", "area", "combo", "pie", "donut", "funnel", "histogram", "box", "calendar", "heatmap",
+    public static final Set<String> REPORT_KINDS = Set.of("bar", "column", "line", "area", "combo", "pie", "donut", "funnel", "histogram", "calendar", "heatmap",
             "scatter", "bubble", "waterfall", "treemap", "map", "gauge");
 
     /** The bridge host kind: Rūpaka's own, drawn by the report page over the public report part. */

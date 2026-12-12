@@ -29,7 +29,7 @@ public enum OldPainter {
 
     TABLE("table"), MATRIX("matrix"), CARD("card"), MULTIROW_CARD("multirow-card"), KPI("kpi"), SLICER("slicer"), PERSPECTIVE_GRID("perspective-grid"),
     PERSPECTIVE_PIVOT("perspective-pivot"), PERSPECTIVE_CHART("perspective-chart"), PYTHON("python"), VEGA_LITE("vega-lite"), LIVE_CHART("live-chart"),
-    ENTITY_VIEW("entity-view"), TILE("tile"), TEXT("text"), IMAGE("image"), BUTTON("button"), SUNBURST("sunburst"), ICICLE("icicle"), DECOMPOSITION("decomposition");
+    ENTITY_VIEW("entity-view"), TILE("tile"), TEXT("text"), IMAGE("image"), BUTTON("button"), SUNBURST("sunburst"), ICICLE("icicle"), DECOMPOSITION("decomposition"), BOX("box");
 
     /** The word of an answer the Sutra painter draws. */
     public static final String SUTRA = "sutra";

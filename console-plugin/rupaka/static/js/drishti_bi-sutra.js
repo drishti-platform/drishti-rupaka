@@ -69,8 +69,10 @@
   if (E0 && typeof E0.registerKind === 'function') { E0.registerKind('rupaka.report', { paint: bridge }); }
 
   const draw = V.draw;
+  const NO_ANSWER = ['text', 'image', 'button'];       // OldPainter types the page draws from the visual itself: the server asks no question for them, so there is no answer to name a painter
   V.draw = function (host, spec, ctx, res) {
     const by = res && res.paintedBy;
+    if (by == null && NO_ANSWER.indexOf(spec.type) >= 0) { return draw(host, spec, ctx, res); }
     if (by === 'sutra') { return V.sutra(host, spec, ctx, res); }
     if (typeof by === 'string' && by.indexOf('old:') === 0) { return draw(host, spec, ctx, res); }
     return said(host, spec, 'The answer for "' + spec.id + '" does not say who paints it (paintedBy: ' + String(by) + ').');

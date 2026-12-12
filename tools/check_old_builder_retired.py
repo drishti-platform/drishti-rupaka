@@ -9,7 +9,9 @@ with its old painter, `paintedBy: old:<TYPE>`) is empty, and the statement band 
 exactly one caller. EXPECTED TO FAIL until the builder is retired: it lists what is left. Exit 0 pass, 1 fail."""
 from __future__ import annotations
 
+import os
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -41,9 +43,19 @@ def statement_callers() -> list[str]:
     return out
 
 
+def second_builder() -> int:
+    """Elements' check of the second chart builder (--pre-drill); Elements is DRISHTI_ELEMENTS_HOME or the sibling folder drishti-elements."""
+    home = Path(os.environ.get("DRISHTI_ELEMENTS_HOME") or Path(__file__).resolve().parents[2] / "drishti-elements")
+    script = home / "tools" / "check_second_builder_retired.py"
+    if not script.is_file():
+        print(f"FAIL: {script} not found (set DRISHTI_ELEMENTS_HOME to the Elements checkout)")
+        return 1
+    return subprocess.run([sys.executable, str(script), "--pre-drill"], check=False).returncode
+
+
 def main() -> int:
     left, callers, old = reasons(), statement_callers(), painters()
-    ok = True
+    ok = second_builder() == 0
     if old:
         ok = False
         print(f"FAIL: {len(old)} visual type(s) still painted by the old painter (paintedBy old:<TYPE>): {', '.join(old)}")
