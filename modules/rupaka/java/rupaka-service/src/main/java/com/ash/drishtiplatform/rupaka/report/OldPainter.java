@@ -29,7 +29,7 @@ public enum OldPainter {
 
     SLICER("slicer"), PERSPECTIVE_GRID("perspective-grid"),
     PERSPECTIVE_PIVOT("perspective-pivot"), PERSPECTIVE_CHART("perspective-chart"), PYTHON("python"), VEGA_LITE("vega-lite"), LIVE_CHART("live-chart"),
-    ENTITY_VIEW("entity-view"), TILE("tile"), TEXT("text"), IMAGE("image"), BUTTON("button"), DECOMPOSITION("decomposition"), BOX("box"),
+    ENTITY_VIEW("entity-view"), TILE("tile"), IMAGE("image"), BUTTON("button"), DECOMPOSITION("decomposition"), BOX("box"),
     /** Partly: a visual of these panel kinds that uses a key {@link PanelWords#UNCARRIED} lists; every other visual of the type is drawn by the Sutra painter. */
     MATRIX("matrix"), SUNBURST("sunburst"), ICICLE("icicle"),
     /** Partly: the chart visuals that use a key {@link PanelWords#UNCARRIED} lists (labels, axes, colours, a legend's look, the period, a conditional colour) or words the chart panel cannot carry. */
@@ -45,7 +45,7 @@ public enum OldPainter {
      * A type that retires is removed from the enum, from this set and from the file in the same change; nothing is ever added.
      */
     public static final Set<String> FROZEN = Set.of("MATRIX", "SLICER", "PERSPECTIVE_GRID", "PERSPECTIVE_PIVOT", "PERSPECTIVE_CHART", "PYTHON", "VEGA_LITE", "LIVE_CHART",
-            "ENTITY_VIEW", "TILE", "TEXT", "IMAGE", "BUTTON", "DECOMPOSITION", "BOX", "SUNBURST", "ICICLE", "BAR", "COLUMN", "LINE", "AREA", "COMBO", "PIE", "DONUT", "FUNNEL",
+            "ENTITY_VIEW", "TILE", "IMAGE", "BUTTON", "DECOMPOSITION", "BOX", "SUNBURST", "ICICLE", "BAR", "COLUMN", "LINE", "AREA", "COMBO", "PIE", "DONUT", "FUNNEL",
             "CALENDAR", "HEATMAP", "MAP");
 
     /** The word of an answer the Sutra painter draws. */

@@ -22,3 +22,4 @@ pages:
       - { id: by-curve,  type: bar, title: Bonds by curve, at: { x: 6, y: 2, w: 6, h: 5 }, wells: { axis: [bond.CURVE], values: [Bonds] } }
       - { id: lowest,    type: table, title: Lowest priced, at: { x: 0, y: 12, w: 12, h: 5 }, wells: { columns: [bond.ISIN, bond.RATING, bond.CURVE, Avg price] }, sort: { by: Avg price, desc: false }, limit: 8 }
       - { id: by-param, type: column, title: Bonds by the chosen field, at: { x: 0, y: 7, w: 12, h: 5 }, wells: { axis: [param.by], values: [Bonds] } }
+      - { id: note, type: text, title: About, at: { x: 6, y: 0, w: 6, h: 2 }, text: "The **board check** drives this page." }

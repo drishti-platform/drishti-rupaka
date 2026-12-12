@@ -37,7 +37,7 @@ class OldPainterBoundaryTest {
 
     /** Today's types: shrink-only. */
     private static final Set<String> TODAY = Set.of("MATRIX", "SLICER", "PERSPECTIVE_GRID", "PERSPECTIVE_PIVOT", "PERSPECTIVE_CHART", "PYTHON",
-            "VEGA_LITE", "LIVE_CHART", "ENTITY_VIEW", "TILE", "TEXT", "IMAGE", "BUTTON", "DECOMPOSITION", "BOX",
+            "VEGA_LITE", "LIVE_CHART", "ENTITY_VIEW", "TILE", "IMAGE", "BUTTON", "DECOMPOSITION", "BOX",
             "SUNBURST", "ICICLE", "BAR", "COLUMN", "LINE", "AREA", "COMBO", "PIE", "DONUT", "FUNNEL", "CALENDAR", "HEATMAP", "MAP");
 
     @Test
@@ -48,7 +48,9 @@ class OldPainterBoundaryTest {
 
     @Test
     void theSutraPainterDrawsThePanelKindsAndNothingElse() {
-        assertThat(SutraViews.REPORT_KINDS).as("there is no bridge: a type is a panel kind or old-painted").isEqualTo(SutraViews.PANEL_KINDS);
+        Set<String> drawn = new HashSet<>(SutraViews.REPORT_KINDS);
+        drawn.remove("text");                                  // a text is drawn from the report's answer, not from a visual's answer: the one static visual the painter draws
+        assertThat(drawn).as("there is no bridge: a type is a panel kind or old-painted").isEqualTo(SutraViews.PANEL_KINDS);
         assertThat(OldPainter.types()).as("the map has no panel word yet and is old-painted whole").contains("map");
     }
 

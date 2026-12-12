@@ -56,7 +56,7 @@ public final class SutraViews {
 
     /** Every visual type the Sutra painter draws. */
     public static final Set<String> REPORT_KINDS = Set.of("matrix", "table", "multirow-card", "card", "kpi", "gauge", "histogram", "waterfall", "treemap", "scatter", "bubble", "sunburst", "icicle", "bar", "column", "line",
-            "area", "combo", "pie", "donut", "funnel", "calendar", "heatmap");
+            "area", "combo", "pie", "donut", "funnel", "calendar", "heatmap", "text");
 
     private static final Set<String> ROWLESS = Set.of("metric", "gauge");
     private static final ObjectMapper JSON = new ObjectMapper();
@@ -174,6 +174,37 @@ public final class SutraViews {
         @SuppressWarnings("unchecked")
         Map<String, Object> tree = (Map<String, Object>) ViewJson.tree(built);
         return new Painted(tree, m.fields());
+    }
+
+    /**
+     * The ViewModel of a text visual (the static group: it asks no question, so it has no answer to be painted from): one {@code markdown} panel of its text, written into the page answer
+     * (the report's {@code pages[].visuals[]}) as {@code view} with {@code paintedBy: sutra}. The visual's own head carries its title.
+     */
+    public static Painted textView(Report.Visual visual) {
+        Map<String, Object> panel = new LinkedHashMap<>();
+        panel.put("id", visual.id());
+        panel.put("kind", "markdown");
+        panel.put("text", visual.text() == null ? "" : visual.text());
+        Map<String, Object> doc = new LinkedHashMap<>();
+        doc.put("rachana", Double.valueOf(ReportMigrator.LEVEL));
+        doc.put("sutra", "visual");
+        doc.put("version", 1);
+        doc.put("panels", List.of(panel));
+        Sutra compiled;
+        try {
+            compiled = RACHANA.parser().parse(JSON.writeValueAsString(doc), "visual.sutra.yaml", "rupaka");
+        } catch (com.ash.drishtiplatform.rachana.SutraException | com.fasterxml.jackson.core.JsonProcessingException e) {
+            throw new IllegalStateException("the text of the visual " + visual.id() + " does not compile: " + e.getMessage(), e);
+        }
+        ViewModel built = BUILDER.build(ViewBuilder.Request.of(new Entity(EntityRef.of("record", visual.id()), Node.of(new LinkedHashMap<String, Object>())), compiled));
+        for (ViewModel.PanelView p : built.panels()) {
+            if (p.error() != null) {
+                throw new IllegalStateException("the text of the visual " + visual.id() + " could not be bound: " + p.error());
+            }
+        }
+        @SuppressWarnings("unchecked")
+        Map<String, Object> tree = (Map<String, Object>) ViewJson.tree(built);
+        return new Painted(tree, Map.of());
     }
 
     /** The engine's grand total of the answer ({@code totals} of the level over no field), by column name; a masked measure has none. */

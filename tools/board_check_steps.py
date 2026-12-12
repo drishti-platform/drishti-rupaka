@@ -4,6 +4,7 @@
 `ok` or the word of what was missing; the run ends with the number that failed (0: the page's linked frame holds)."""
 from __future__ import annotations
 
+import os
 import re
 import time
 from pathlib import Path
@@ -27,7 +28,7 @@ BARS = """([vis, horizontal]) => {
 }"""
 
 CARD = """() => [...document.querySelectorAll('section.bi-vis-card')].map((c) => {
-  const v = c.querySelector('.dv-metric-value'), r = v ? v.getBoundingClientRect() : null, b = c.querySelector('.bi-vis-body').getBoundingClientRect();
+  const v = c.querySelector('.dv-metric-value'), r = v ? v.getBoundingClientRect() : null, b = c.getBoundingClientRect();     // the card itself: a figure pushed out of it is the blank card
   return { id: c.getAttribute('data-visual') || c.className, text: v ? v.textContent.trim() : '', inside: !!r && r.top >= b.top - 1 && r.bottom <= b.bottom + 3 };
 })"""
 
@@ -56,6 +57,17 @@ def settled(page, timeout=30000):
     page.wait_for_timeout(600)
 
 
+def table_when(page, ok):
+    """The table's rows once `ok(rows)` holds (the table answers after the cards: a live tick or a slow answer must not read as a failure), else the last rows."""
+    rows = page.evaluate(TABLE)
+    for _ in range(16):
+        if rows and ok(rows):
+            break
+        page.wait_for_timeout(500)
+        rows = page.evaluate(TABLE)
+    return rows
+
+
 def cards(page):
     return {c["id"]: c for c in page.evaluate(CARD)}
 
@@ -75,6 +87,7 @@ def run(stack, console: str, report: str, password: str, shots: Path | None, kee
         browser = p.chromium.launch()
         page = browser.new_context(viewport={"width": 1500, "height": 1000}).new_page()
         errors = []
+        page.add_init_script("delete window.SharedWorker")       # the console's live channel then runs in the tab (leader election): the shared worker hub delivers nothing under headless Chromium on the current develop (reported)
         page.on("pageerror", lambda e: errors.append(str(e)))
         login(page, console, password)
         page.goto(f"{console}/bi/r/{report}")
@@ -88,6 +101,10 @@ def run(stack, console: str, report: str, password: str, shots: Path | None, kee
 
 def explore(page, chk: Check) -> None:
     chk.step("the page's linked frame is on", page.get_attribute("#biCanvas", "data-linked") == "on")
+    # a text is a markdown panel the server wrote into the report's answer (no question is asked for it)
+    note = page.inner_text("[data-sutra=note]") if page.locator("[data-sutra=note]").count() else ""
+    chk.step("a text is drawn by the Sutra painter from the report's answer", "board check" in note and "**" not in note, note[:80])
+    chk.step("the live indicator is on after the load", page.evaluate("() => { const e = document.querySelector('.bi-live-state'); return e ? e.className + '|' + (e.textContent || '').trim() + '|' + (document.querySelector('.bi-live-time') || {}).textContent : 'no indicator'; }").split("|")[1] in ("Live", "Stale"), page.evaluate("() => (document.querySelector('.bi-live-state')||{}).className + '|' + (document.querySelector('.bi-live-state')||{}).textContent"))
     # 1. the painted figures: every card shows its figure inside its box (the blank cards), the charts draw their bars (the blank charts)
     c0 = cards(page)
     chk.step("every card shows its figure inside its box", len(c0) == 2 and all(c["text"] and c["inside"] for c in c0.values()), c0)
@@ -106,7 +123,7 @@ def explore(page, chk: Check) -> None:
     c1 = cards(page)
     n1 = int(c1["bonds"]["text"] or 0)
     chk.step("a click on a bar filters the page (the count falls)", 0 < n1 < total, (total, n1))
-    rows1 = page.evaluate(TABLE)
+    rows1 = table_when(page, lambda r: len({x[2] for x in r}) == 1)
     chk.step("the table holds only the clicked curve", bool(rows1) and len({r[2] for r in rows1}) == 1, rows1[:3])
     chk.step("the chart clicked keeps every bar (it is not filtered by itself)", len(page.evaluate(BARS, ["by-curve", True]) or []) == len(curves))
     chk.shot(page, "cross-filter")
@@ -126,7 +143,7 @@ def explore(page, chk: Check) -> None:
         page.wait_for_timeout(1200)
         settled(page)
     n2 = int(cards(page)["bonds"]["text"] or 0)
-    rows2 = page.evaluate(TABLE)
+    rows2 = table_when(page, lambda r: len({x[1] for x in r}) <= 3)
     chk.step("a brush over three columns narrows the page", 0 < n2 < total, (total, n2))
     chk.step("the table holds at most the three brushed ratings", bool(rows2) and 1 <= len({r[1] for r in rows2}) <= 3, rows2[:3])
     chk.shot(page, "brush")

@@ -286,6 +286,32 @@ public final class BiReportService implements RunQuestionSource {
 
     // ---- the API -----------------------------------------------------------------------------------------------------
 
+    /**
+     * The report as the page gets it: its model, and for each visual of the static group the painter draws from the visual alone (a text) its view and {@code paintedBy: sutra}
+     * (the page asks no question for such a visual, so the answer to the report is where its view travels).
+     */
+    @SuppressWarnings("unchecked")
+    static Map<String, Object> withStaticViews(Report report) {
+        Map<String, Object> m = report.toMap();
+        if (!(m.get("pages") instanceof List<?> pages)) {
+            return m;
+        }
+        for (int i = 0; i < pages.size() && i < report.pages().size(); i++) {
+            if (!(pages.get(i) instanceof Map<?, ?> page) || !(page.get("visuals") instanceof List<?> vs)) {
+                continue;
+            }
+            for (int j = 0; j < vs.size() && j < report.pages().get(i).visuals().size(); j++) {
+                Report.Visual v = report.pages().get(i).visuals().get(j);
+                if ("text".equals(v.type()) && vs.get(j) instanceof Map<?, ?> vm) {
+                    SutraViews.Painted painted = SutraViews.textView(v);
+                    ((Map<String, Object>) vm).put("view", painted.view());
+                    ((Map<String, Object>) vm).put("paintedBy", OldPainter.SUTRA);
+                }
+            }
+        }
+        return m;
+    }
+
     /** One report: its model, its problems and its dataset's model (tables, columns, measures, hierarchies) as this caller sees them. */
     public Map<String, Object> get(Principal p, String id) {
         Loaded l = loadItem(p, id);
@@ -307,7 +333,7 @@ public final class BiReportService implements RunQuestionSource {
         m.put("valid", ok(all));
         m.put("problems", all.stream().map(ReportParser.Problem::toMap).toList());
         if (l.parsed().report() != null) {
-            m.put("report", l.parsed().report().toMap());
+            m.put("report", withStaticViews(l.parsed().report()));
         }
         if (l.datasetItem() != null && l.dataset() != null) {
             m.put("dataset", datasetSummary(p, l.datasetItem()));
@@ -497,7 +523,7 @@ public final class BiReportService implements RunQuestionSource {
         m.put("valid", ok(problems));
         m.put("problems", problems.stream().map(ReportParser.Problem::toMap).toList());
         if (l.parsed().report() != null) {
-            m.put("report", l.parsed().report().toMap());
+            m.put("report", withStaticViews(l.parsed().report()));
         }
         return m;
     }

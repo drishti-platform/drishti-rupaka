@@ -337,4 +337,17 @@ class SutraViewsTest {
         List<Map<String, Object>> foot = (List<Map<String, Object>>) data.get("totals");
         assertEquals(List.of("1", "5", "6"), foot.stream().map(c -> String.valueOf(c.get("text"))).toList(), "the null column's total sits under its own column");
     }
+
+    @SuppressWarnings("unchecked")
+    @Test
+    void aTextVisualIsAMarkdownPanelWrittenIntoThePageAnswerNotAsked() {
+        Report.Visual text = new Report.Visual("note", "text", "About", null, Map.of(), List.of(), null, null, null, null, Map.of(), "Figures are **illustrative**.", null, null, true, null, null, null, null, null);
+        Map<String, Object> view = SutraViews.textView(text).view();
+        List<Map<String, Object>> panels = (List<Map<String, Object>>) view.get("panels");
+        assertEquals(1, panels.size());
+        assertEquals("markdown", panels.get(0).get("kind"));
+        assertEquals("Figures are **illustrative**.", ((Map<String, Object>) panels.get(0).get("data")).get("text"));
+        assertTrue(SutraViews.REPORT_KINDS.contains("text"), "the Sutra painter draws a text; it is no longer on the old painter's list");
+        assertTrue(OldPainter.of("text").isEmpty());
+    }
 }
