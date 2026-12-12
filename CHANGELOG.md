@@ -2,6 +2,7 @@
 # Changelog
 
 ## Unreleased (i10b)
+- **The canvas host saves a copy (parity row 25).** `save(path, text, {copy: true})` writes a NEW report item: in the person's private workspace for a shipped sample or an item they may not edit, else beside the item; the sample is never written.
 - **The canvas host's offer lists the model's hierarchies (parity row 4).** `offer` answers `hierarchies: [{name, levels}]` from the fields answer, for the canvas's Drill choice.
 - **The canvas host's offer carries `modelHref` (parity row 18).** The page of the model the text names (`/build/tables?kind=model&item=<id>`, the old designer's Move to the model); an implicit dataset model has none.
 - **The canvas start page (parity row 26): `/bi/studio`.** Your report drafts (every workspace where you may add items, in Elements' NavList, a click opens `/bi/studio/<item>`) and a new report on a model (Elements' Form: title, model or dataset, workspace; it posts a report item holding a first Sutra `rachana: 1.7`, `sutra:`, `version: 1`, `model:`, `page.title`, `panels: []`; compiled by Rachana's own compiler in rachana-studio/test/start_starter.test.mjs and opens it). Same item and model APIs as the old designer's start; `tools/studio_start_check.py` proves it in Chromium over a stub. The old `/bi/designer` stays.

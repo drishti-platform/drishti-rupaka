@@ -98,10 +98,11 @@
       check: function (text) { st.latest = text; return api('POST', '/studio/check', { sutra: text }); },
       preview: function (text, ctx, opts) { st.latest = text; return api('POST', '/studio/preview', { sutra: text }, opts && opts.signal); },
       save: function (path, text, opts) {
-        if (st.migrated) {                                                              // an old report is never rewritten: the Sutra is a NEW item beside it
-          return api('POST', '/workspaces/' + encodeURIComponent(st.workspace) + '/items', { kind: 'report', title: st.title, description: st.description, body: text,
-            message: 'Saved from the canvas (converted from ' + st.id + ')' }).then(function (n) {
-            st.id = n.id; st.migrated = false; st.text = text;
+        var copy = !!(opts && opts.copy), mine = copy && st.origin && (st.origin.shipped || !(st.origin.can && st.origin.can.edit));     // Save a copy of a shipped or read-only item: a NEW item in the person's own workspace
+        if (st.migrated || copy) {                                                      // an old report is never rewritten: the Sutra is a NEW item beside it
+          return api('POST', '/workspaces/' + encodeURIComponent(mine ? 'me' : st.workspace) + '/items', { kind: 'report', title: st.title, description: st.description, body: text,
+            message: 'Saved from the canvas (' + (copy ? 'a copy of ' : 'converted from ') + st.id + ')' }).then(function (n) {
+            st.id = n.id; st.migrated = false; st.text = text; st.workspace = n.workspace || st.workspace; st.origin = n;
             return { saved: n.id, path: n.id, label: n.title, version: n.etag, bytes: text.length };
           });
         }

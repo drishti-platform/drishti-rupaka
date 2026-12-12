@@ -36,6 +36,7 @@ global.fetch = async (u, o) => {
   if ((m = /^\/bi\/api\/items\/([^/]+)$/.exec(u)) && (o.method || 'GET') === 'GET') return ok(items[m[1]]);
   if (u === '/bi/api/studio/open') return ok(body.body.startsWith('report:') ? { text: 'rachana: 1.7\nsutra: converted\n', migrated: true, notes: [] } : { text: body.body, migrated: false, notes: [] });
   if (u === '/bi/api/workspaces/ws1/items') { items['new-1'] = { id: 'new-1', workspace: 'ws1', title: body.title, body: body.body, etag: 'n1' }; return ok(items['new-1'], 201); }
+  if (u === '/bi/api/workspaces/me/items') { items['new-2'] = { id: 'new-2', workspace: 'me', title: body.title, body: body.body, etag: 'm1' }; return ok(items['new-2'], 201); }
   if ((m = /^\/bi\/api\/items\/([^/]+)$/.exec(u)) && o.method === 'PUT') {
     const it = items[m[1]]; if (body.baseEtag !== it.etag) return ok({ code: 'DRS-9007', detail: 'was saved since you opened it' }, 409);
     it.body = body.body; it.etag = 'e' + (Number(it.etag.slice(1)) + 1); return ok(it); }
@@ -60,6 +61,9 @@ require(%(host)s);
   out.postsOnOpen = calls.filter(([m, u]) => m !== 'GET' && u !== '/bi/api/studio/open').length;
   const saved = await old.save('old-1', o.text + '# edited\n', { version: o.version });
   out.saveAsNew = [saved.saved, saved.path, saved.version]; out.oldUntouched = items['old-1'].body; out.newBytes = items['new-1'].body;
+  items['sample-1'] = { id: 'sample-1', workspace: 'shipped', title: 'Sample', description: 'd', body: 'rachana: 1.7\nsutra: sample\n', etag: 's1', shipped: true, can: { edit: false } };
+  const sm = H.make({ item: 'sample-1' }); const smo = await sm.open('sample-1'); const smc = await sm.save('sample-1', smo.text + '# mine\n', { version: smo.version, copy: true });
+  out.sample = [smo.readOnly, smc.path, items['sample-1'].body, items['new-2'] && items['new-2'].body, calls.filter(([m, u]) => m === 'POST' && /workspaces\/me\/items$/.test(u)).length];
   const s = H.make({ item: 'sutra-1' }); const so = await s.open('sutra-1'); out.sutra = [so.text === items['sutra-1'].body, so.migrated];
   const s2 = await s.save('sutra-1', so.text + '\r\n# crlf, no final newline', { version: so.version }); out.sutraSave = [s2.version, items['sutra-1'].body];
   try { await s.save('sutra-1', 'x', { version: so.version }); out.stale = 'saved'; } catch (e) { out.stale = e.message; }
@@ -106,6 +110,7 @@ def test_the_host_opens_converts_saves_as_a_new_item_and_keeps_the_bytes_of_a_su
     assert o["passage"] == ["ready", "read", ["trades@1"], "- bar: MTM by desk", True, True], "the port posts the passage with the draft text, its SHA-256 and the model the text names"
     assert o["passageArgs"] == ["compose", "mine", ["other"]], "what the pane sends wins over the defaults"
     assert o["passageDenied"][0] == "denied" and "rupaka:passage" in o["passageDenied"][1], "no permission is said in words, not a failed pane"
+    assert o["sample"] == [True, "new-2", "rachana: 1.7\nsutra: sample\n", "rachana: 1.7\nsutra: sample\n# mine\n", 1], "a shipped sample opens read-only; Save a copy writes a NEW item in the person's own workspace and never the sample"
     assert o["propose"] == [True, False, True, False, True, [["/bi/api/items/sutra-1/propose", {"note": "please look at the bars"}], ["/bi/api/items/sutra-2/publish", {}]]], "four eyes: the note goes to /propose where the workspace needs a review, else the item is published"
     assert o["modelHref"] == "/build/tables?kind=model&item=file:model:trades", "the offer carries the model's page: Studio's Move to the model link"
     assert o["hierarchies"] == [{"name": "Desk and book", "levels": ["trade.desk", "trade.book"]}], "the offer lists the model's hierarchies: Studio's Drill choice"
