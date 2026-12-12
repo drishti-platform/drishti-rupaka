@@ -37,7 +37,8 @@ class OldPainterBoundaryTest {
 
     /** Today's types: shrink-only. */
     private static final Set<String> TODAY = Set.of("MATRIX", "SLICER", "PERSPECTIVE_GRID", "PERSPECTIVE_PIVOT", "PERSPECTIVE_CHART", "PYTHON",
-            "VEGA_LITE", "LIVE_CHART", "ENTITY_VIEW", "TILE", "TEXT", "IMAGE", "BUTTON", "DECOMPOSITION", "BOX");
+            "VEGA_LITE", "LIVE_CHART", "ENTITY_VIEW", "TILE", "TEXT", "IMAGE", "BUTTON", "DECOMPOSITION", "BOX",
+            "GAUGE", "TABLE", "MULTIROW_CARD", "CARD", "KPI", "SUNBURST", "ICICLE");
 
     @Test
     void theListOfTypesOnlyShrinks() {
@@ -59,7 +60,9 @@ class OldPainterBoundaryTest {
         Set<String> old = OldPainter.types();
         Set<String> both = new HashSet<>(sutra);
         both.retainAll(old);
-        assertThat(both).as("a type drawn by both painters").isEmpty();
+        assertThat(both).as("a type drawn by both painters is one the panel cannot carry whole: exactly the types of PanelWords.UNCARRIED (old-painted per visual)")
+                .isEqualTo(PanelWords.UNCARRIED.keySet());
+        assertThat(PanelWords.UNCARRIED.keySet()).isSubsetOf(SutraViews.PANEL_KINDS);
         Set<String> all = new HashSet<>(VisualCatalogue.names());
         all.removeAll(sutra);
         all.removeAll(old);

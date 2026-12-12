@@ -19,6 +19,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * The words of the ordinary panel a visual is, over the rows the host answered: which answer column is the {@code label}, the {@code value}, the {@code x}, the {@code y}
@@ -29,6 +30,61 @@ import java.util.Map;
 final class PanelWords {
 
     private PanelWords() {}
+
+    /**
+     * The format keys (and wells) of a visual that {@link PanelWords} cannot carry into a panel yet, by visual type (P5 step 0; shrink-only, and the pre-drill check
+     * {@code tools/check_old_builder_retired.py} refuses unless this is empty). A visual that USES one is painted by the old painter ({@code old:<TYPE>}), so nothing is lost
+     * quietly. A name with a dot ({@code conditional.colour}) is a use of a carried key the panel cannot hold; {@code well:<name>} is a well the old draw reads.
+     */
+    static final Map<String, Set<String>> UNCARRIED = Map.of(
+            "table", Set.of("dataBars", "totals", "rules", "conditional.colour"),
+            "multirow-card", Set.of("rules", "conditional.colour"),
+            "card", Set.of("rules", "conditional.colour"),
+            "kpi", Set.of("rules", "conditional.colour", "goodWhen", "well:target", "well:axis"),
+            "sunburst", Set.of("well:colour"),
+            "icicle", Set.of("well:colour"));
+
+    /** The analytic-format keys each panel type reads (a key of {@code spec/1/analytic-format} is carried here, listed in {@link #UNCARRIED}, or in {@link #LOOK_ONLY}). */
+    static final Map<String, Set<String>> CARRIED = Map.of(
+            "table", Set.of("numberFormat", "conditional"), "multirow-card", Set.of("numberFormat", "conditional"), "card", Set.of("numberFormat", "conditional"),
+            "kpi", Set.of("numberFormat", "conditional", "goodWhen"), "waterfall", Set.of("numberFormat"), "treemap", Set.of("numberFormat"),
+            "scatter", Set.of("numberFormat"), "bubble", Set.of("numberFormat"), "sunburst", Set.of("numberFormat"), "icicle", Set.of("numberFormat"));
+
+    /** Looks the Elements painter owns (theme, frame, legend, labels); named so that a new analytic-format key cannot slip past the guard unseen. */
+    static final Set<String> LOOK_ONLY = Set.of("rowBanding", "wrap", "fontSize", "calloutSize", "showLabel", "labels", "labelStyle", "legend", "colour", "seriesColours",
+            "axisTitles", "bins", "mode", "level", "drill");
+
+    /** The uncarried keys the visual uses, in words (empty: the panel carries the visual whole). {@code rows} is the number of rows of the answer. */
+    static List<String> uncarriedUsed(Report.Visual v, int rows) {
+        Set<String> listed = UNCARRIED.get(v.type());
+        List<String> used = new ArrayList<>();
+        if (listed == null) {
+            return used;
+        }
+        Map<String, Object> f = v.format() == null ? Map.of() : v.format();
+        Map<String, List<String>> w = v.wells() == null ? Map.of() : v.wells();
+        for (String key : listed.stream().sorted().toList()) {
+            boolean in = switch (key) {
+                case "dataBars", "rules" -> f.get(key) instanceof List<?> l && !l.isEmpty();
+                case "totals" -> Boolean.TRUE.equals(f.get(key));
+                case "goodWhen" -> "lower".equals(f.get(key));
+                case "conditional.colour" -> f.get("conditional") instanceof List<?> rs && rs.stream().anyMatch(r -> r instanceof Map<?, ?> m && m.get("colour") != null
+                        && !hasToneWord(String.valueOf(m.get("colour"))));
+                case "well:axis" -> !w.getOrDefault("axis", List.of()).isEmpty() && rows >= 2;             // the old kpi's sparkline
+                case "well:target", "well:colour" -> !w.getOrDefault(key.substring(5), List.of()).isEmpty();   // the old kpi's target figure; the sunburst colour
+                default -> false;
+            };
+            if (in) {
+                used.add(key);
+            }
+        }
+        return used;
+    }
+
+    /** Whether a rule's colour has a tone word (red is bad, green ok, amber warn). */
+    static boolean hasToneWord(String hex) {
+        return Words.toneWord(hex) != null;
+    }
 
     /** The panel's words (kind and options, no id or title), the rows as objects by field name, and the field names by column name. */
     record Mapped(Map<String, Object> panel, List<Map<String, Object>> rows, Map<String, String> fields) {}
@@ -72,7 +128,6 @@ final class PanelWords {
             case "waterfall" -> words.waterfall();
             case "treemap" -> words.treemap();
             case "scatter", "bubble" -> words.scatter();
-            case "gauge" -> words.gauge();
             default -> null;
         };
         return p == null ? null : new Mapped(p, objects, field);
@@ -312,29 +367,6 @@ final class PanelWords {
             fmt(p, "xFmt", x);
             p.put("xLabel", label(x));
             p.put("yLabel", label(y));
-            return p;
-        }
-
-        Map<String, Object> gauge() {
-            String value = first("values");
-            if (value == null) {
-                return null;
-            }
-            Map<String, Object> p = new LinkedHashMap<>();
-            p.put("kind", "gauge");
-            String at = "$.rows[0].";
-            p.put("value", at + field.get(value));
-            String target = first("target");
-            Object f = v.format() == null ? null : v.format().get("max");
-            String shown = at + field.get(value);
-            if (f instanceof Number n) {
-                p.put("max", String.valueOf(n));                                                          // the report's own scale
-            } else if (target != null) {
-                p.put("max", at + field.get(target) + " * 1.25");                                         // the old dial: a quarter beyond the target
-            } else {
-                p.put("max", "if(abs(" + shown + ") * 1.25 > 1, abs(" + shown + ") * 1.25, 1)");        // the old dial: a quarter beyond the value, at least 1
-            }
-            p.put("label", label(value));                                                                  // the gauge's text is the share of its max (pct0): the figure itself is `value`
             return p;
         }
     }
