@@ -44,14 +44,14 @@ final class PanelWords {
      */
     static final Map<String, Set<String>> UNCARRIED = Map.ofEntries(
             // the chart visuals' format keys with no word of the chart panel yet (spec/1/analytic-format/chart.yaml and other-chart.yaml; the keys each type has): a look, an axis, a colour, the period
-            Map.entry("bar", Set.of("labels", "labelDensity", "labelPosition", "valueAxis", "categoryAxis", "legend", "colour", "seriesColours", "multiples", "period", "conditional", "rules")),
-            Map.entry("column", Set.of("labels", "labelDensity", "labelPosition", "valueAxis", "categoryAxis", "legend", "colour", "seriesColours", "multiples", "period", "conditional", "rules")),
-            Map.entry("line", Set.of("labels", "labelDensity", "labelPosition", "smooth", "valueAxis", "categoryAxis", "legend", "colour", "seriesColours", "multiples", "period")),
-            Map.entry("area", Set.of("labels", "labelDensity", "labelPosition", "smooth", "valueAxis", "categoryAxis", "legend", "colour", "seriesColours", "multiples", "period")),
-            Map.entry("combo", Set.of("labels", "labelDensity", "labelPosition", "smooth", "valueAxis", "categoryAxis", "legend", "colour", "seriesColours", "multiples", "period")),
-            Map.entry("pie", Set.of("labels", "labelStyle", "legend", "colour", "seriesColours")), Map.entry("donut", Set.of("labels", "labelStyle", "legend", "colour", "seriesColours")),
-            Map.entry("funnel", Set.of("labels", "labelStyle", "colour", "seriesColours")), Map.entry("heatmap", Set.of("labels", "legend", "colour")),
-            Map.entry("calendar", Set.of("labels", "colour")),
+            Map.entry("bar", Set.of("labelDensity", "labelPosition", "valueAxis", "categoryAxis", "legend", "colour", "seriesColours", "multiples", "period", "conditional", "rules")),
+            Map.entry("column", Set.of("labelDensity", "labelPosition", "valueAxis", "categoryAxis", "legend", "colour", "seriesColours", "multiples", "period", "conditional", "rules")),
+            Map.entry("line", Set.of("labelDensity", "labelPosition", "valueAxis", "categoryAxis", "legend", "colour", "seriesColours", "multiples", "period")),
+            Map.entry("area", Set.of("labelDensity", "labelPosition", "valueAxis", "categoryAxis", "legend", "colour", "seriesColours", "multiples", "period")),
+            Map.entry("combo", Set.of("labelDensity", "labelPosition", "valueAxis", "categoryAxis", "legend", "colour", "seriesColours", "multiples", "period")),
+            Map.entry("pie", Set.of("labelStyle", "legend", "colour", "seriesColours")), Map.entry("donut", Set.of("labelStyle", "legend", "colour", "seriesColours")),
+            Map.entry("funnel", Set.of("labelStyle", "colour", "seriesColours")), Map.entry("heatmap", Set.of("legend", "colour")),
+            Map.entry("calendar", Set.of("colour")),
             Map.entry("matrix", MatrixWords.UNCARRIED));
 
     /** The analytic-format keys each panel type reads (a key of {@code spec/1/analytic-format} is carried here, listed in {@link #UNCARRIED}, or in {@link #LOOK_ONLY}). */
@@ -60,11 +60,11 @@ final class PanelWords {
             Map.entry("card", Set.of("numberFormat", "conditional", "rules")), Map.entry("kpi", Set.of("numberFormat", "conditional", "rules", "goodWhen")),
             Map.entry("gauge", Set.of("numberFormat", "conditional", "rules", "min", "max")), Map.entry("histogram", Set.of("numberFormat")),
             Map.entry("waterfall", Set.of("numberFormat")), Map.entry("treemap", Set.of("numberFormat")), Map.entry("scatter", Set.of("numberFormat")),
-            Map.entry("bubble", Set.of("numberFormat")), Map.entry("sunburst", Set.of("numberFormat")), Map.entry("icicle", Set.of("numberFormat")),
-            Map.entry("bar", Set.of("numberFormat", "stacked", "percent", "axisTitles")), Map.entry("column", Set.of("numberFormat", "stacked", "percent", "axisTitles")),
-            Map.entry("line", Set.of("numberFormat", "axisTitles")), Map.entry("area", Set.of("numberFormat", "stacked", "percent", "axisTitles")),
-            Map.entry("combo", Set.of("numberFormat", "axisTitles")), Map.entry("pie", Set.of("numberFormat")), Map.entry("donut", Set.of("numberFormat")),
-            Map.entry("funnel", Set.of("numberFormat")), Map.entry("calendar", Set.of("numberFormat")), Map.entry("heatmap", Set.of("numberFormat")),
+            Map.entry("bubble", Set.of("numberFormat")), Map.entry("sunburst", Set.of("numberFormat", "colour")), Map.entry("icicle", Set.of("numberFormat", "colour")),
+            Map.entry("bar", Set.of("numberFormat", "stacked", "percent", "axisTitles", "labels")), Map.entry("column", Set.of("numberFormat", "stacked", "percent", "axisTitles", "labels")),
+            Map.entry("line", Set.of("numberFormat", "axisTitles", "labels", "smooth")), Map.entry("area", Set.of("numberFormat", "stacked", "percent", "axisTitles", "labels", "smooth")),
+            Map.entry("combo", Set.of("numberFormat", "axisTitles", "labels", "smooth")), Map.entry("pie", Set.of("numberFormat", "labels")), Map.entry("donut", Set.of("numberFormat", "labels")),
+            Map.entry("funnel", Set.of("numberFormat", "labels")), Map.entry("calendar", Set.of("numberFormat", "labels")), Map.entry("heatmap", Set.of("numberFormat", "labels")),
             Map.entry("matrix", Set.of("numberFormat", "subtotals", "rowSubtotals", "columnSubtotals", "stepped", "expandTo", "valuesOn", "dataBars", "rules", "conditional")));
 
     /** Looks the Elements painter owns (theme, frame, legend, labels); named so that a new analytic-format key cannot slip past the guard unseen. */

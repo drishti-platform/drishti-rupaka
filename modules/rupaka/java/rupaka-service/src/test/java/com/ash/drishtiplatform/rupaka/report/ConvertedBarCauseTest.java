@@ -65,7 +65,7 @@ class ConvertedBarCauseTest {
         assertThat(visual.wells().get("axis").get(0)).as("visualOf turns {param: ...} into its text").contains("param");
         assertThat(SutraViews.oldBecause(visual, ANSWER)).as("no word of the format is uncarried: not that cause").isEmpty();
         assertThat(SutraViews.panel(visual, ANSWER, List.of(), formats("signed0", "signed0"))).as("4-argument panel(): the wells do not name answer columns").isNull();
-        Map<String, Object> out = StudioPreview.undrawn(chart, StudioPreview.notDrawnBecause(visual, ANSWER));
+        Map<String, Object> out = StudioPreview.undrawn(chart, StudioPreview.notDrawnBecause(visual, chart, Map.of(), ANSWER, formats("signed0", "signed0")));
         assertThat(out.get("error").toString()).startsWith("not drawn here yet: the wells or the format shape");
         SutraViews.Painted p = SutraViews.panel(StudioPreview.visualOf(chart), chart, Map.of("breakdown", "trade.DESK", "metric", "MTM"), ANSWER, List.of(), formats("signed0", "signed0"));
         assertThat(p).as("with the parameters resolved the same panel is drawn").isNotNull();
@@ -75,7 +75,7 @@ class ConvertedBarCauseTest {
     void severalAxisFieldsAreTheWellsCause() {
         Report.Visual v = bar(Map.of("axis", List.of("trade.DESK", "MTM"), "values", List.of("NOTIONAL")));
         assertThat(SutraViews.panel(v, ANSWER, List.of(), null)).isNull();
-        assertThat(StudioPreview.notDrawnBecause(v, ANSWER)).startsWith("not drawn here yet: the wells or the format shape");
+        assertThat(StudioPreview.notDrawnBecause(v, null, Map.of(), ANSWER, null)).startsWith("not drawn here yet: the wells or the format shape");
     }
 
     @Test
@@ -84,12 +84,21 @@ class ConvertedBarCauseTest {
         assertThat(SutraViews.panel(v, ANSWER, List.of(), formats("signed0", "amount0"))).as("ChartWords: the panel has one format for its figures").isNull();
         assertThat(SutraViews.panel(v, ANSWER, List.of(), formats("signed0", "signed0"))).as("the same wells with one format are drawn").isNotNull();
         assertThat(SutraViews.oldBecause(v, ANSWER)).isEmpty();
+        assertThat(StudioPreview.notDrawnBecause(v, null, Map.of(), ANSWER, formats("signed0", "amount0"))).contains("figures have different formats");
+    }
+
+    @Test
+    void theCanvasDrawsTheParameterChartWithTheFieldTheControlNames() throws IOException {
+        Panel chart = converted("fold-fp-statement.report.yaml", "overview-chart");
+        Map<String, Object> frame = new java.util.LinkedHashMap<>();
+        Map<String, Object> drawn = StudioPreview.drawn(chart, ANSWER, formats("signed0", "signed0"), Map.of("breakdown", "trade.DESK", "metric", "MTM"), frame);
+        assertThat(drawn).as("a parameter well is resolved as the report page does").doesNotContainKey("error").containsEntry("kind", "chart");
     }
 
     @Test
     void anUncarriedWordIsNamedInTheReason() {
         Report.Visual v = new Report.Visual("b", "column", "B", null, Map.of("axis", List.of("trade.DESK"), "values", List.of("MTM")), List.of(), null, null, null, null,
                 Map.of("legend", Map.of("position", "top"), "valueAxis", Map.of("min", 0)), null, null, null, true, Map.of(), null);
-        assertThat(StudioPreview.notDrawnBecause(v, ANSWER)).isEqualTo("not drawn here yet: uses legend, valueAxis; the report page still draws it");
+        assertThat(StudioPreview.notDrawnBecause(v, null, Map.of(), ANSWER, null)).isEqualTo("not drawn here yet: uses legend, valueAxis; the report page still draws it");
     }
 }

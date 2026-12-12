@@ -248,7 +248,7 @@ class SutraViewsTest {
     @Test
     void aChartWithAWordThePanelCannotCarryIsPaintedByTheOldPainter() {
         Map<String, Object> pts = answer(List.of("trade.DESK", "MTM"), List.of(List.of("FX", 5)));
-        for (Map<String, Object> format : List.of(Map.<String, Object>of("labels", true), Map.<String, Object>of("seriesColours", Map.of("MTM", "#123456")), Map.<String, Object>of("smooth", true))) {
+        for (Map<String, Object> format : List.of(Map.<String, Object>of("labelDensity", 5), Map.<String, Object>of("seriesColours", Map.of("MTM", "#123456")), Map.<String, Object>of("legend", Map.of("position", "top")))) {
             Report.Visual v = visual("line", Map.of("axis", List.of("trade.DESK"), "values", List.of("MTM")), format);
             assertTrue(!PanelWords.uncarriedUsed(PanelWords.Source.of(v), 1).isEmpty(), format.toString());
         }

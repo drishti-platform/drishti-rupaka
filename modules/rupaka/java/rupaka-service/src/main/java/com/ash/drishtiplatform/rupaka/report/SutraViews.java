@@ -93,6 +93,17 @@ public final class SutraViews {
         return visual == null || !(answer.get("rows") instanceof List<?> rows) ? List.of() : PanelWords.uncarriedUsed(PanelWords.Source.of(visual), rows.size());
     }
 
+    /** Whether a chart's figures have different formats: the one thing of {@link ChartWords} that keeps a chart with whole wells old-painted (the panel has one format for its figures). */
+    static boolean figuresDifferInFormat(PanelWords.Source source, Map<String, Object> answer, Dataset dataset) {
+        if (!ChartWords.TYPES.contains(source.type()) || !(answer.get("columns") instanceof List<?> cols)) {
+            return false;
+        }
+        Map<String, String> formats = formats(source, cols, dataset);
+        List<String> figures = new java.util.ArrayList<>(source.wells().getOrDefault("values", List.of()));
+        figures.addAll(source.wells().getOrDefault("secondary", List.of()));
+        return figures.stream().map(f -> formats.get(f)).distinct().count() > 1;
+    }
+
     /** The tone word nearest to a hex colour of a rule ({@code ToneWords.nearest}; owner-approved 2026-12-12), or null when the text is not a hex colour or the nearest has no ViewModel tone. */
     public static String toneOf(String hex) {
         return PanelWords.toneOf(hex);
