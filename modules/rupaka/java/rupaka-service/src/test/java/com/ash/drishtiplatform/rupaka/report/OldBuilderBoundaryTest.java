@@ -36,7 +36,7 @@ import org.junit.jupiter.api.Test;
 class OldBuilderBoundaryTest {
 
     /** Today's reasons: shrink-only. */
-    private static final Set<String> TODAY = Set.of("ROWS", "SINCE", "DATASET", "VISUAL_DATASET", "PYTHON", "QUERY_ROWS", "ARROW", "FOOTPRINT", "ACCESS_PROFILE", "MIGRATION_REFUSED", "BASE");
+    private static final Set<String> TODAY = Set.of("SINCE", "DATASET", "VISUAL_DATASET", "PYTHON", "FOOTPRINT", "ACCESS_PROFILE", "MIGRATION_REFUSED", "BASE");
 
     private static final Path MAIN = Path.of("src/main/java/com/ash/drishtiplatform/rupaka");
 

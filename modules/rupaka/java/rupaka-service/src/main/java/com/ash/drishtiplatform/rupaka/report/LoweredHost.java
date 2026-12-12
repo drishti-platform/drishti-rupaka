@@ -298,6 +298,121 @@ public final class LoweredHost {
                 shown, marked, asked, new Fit(limit, period, total, totalMore, levels));
     }
 
+    // ---- the rows: behind a mark, read whole for a file, as an Arrow stream ----------------------------------------------------
+
+    /**
+     * What a caller wants of {@link #rows}. {@code table} true: the rows of the table behind the visual (every column of the first table it reads, no grouping), under the
+     * query's filters and the drill-down path, and {@code mark} (null: all of them); {@code limit} is the reader's own (null: {@link BiReportProperties#showRows}). {@code table}
+     * false: the visual's own query, as it stands ({@code limit} null) or read whole up to {@code limit} rows.
+     */
+    public record Want(boolean table, ReportState.Mark mark, Integer limit) {
+
+        /** The visual's own query as it stands (the Arrow stream of a visual). */
+        public static final Want AS_IS = new Want(false, null, null);
+
+        /** The rows of the table behind the visual, of the mark when it names one. */
+        public static Want behind(ReportState.Mark mark, Integer limit) {
+            return new Want(true, mark, limit);
+        }
+
+        /** The visual's own query read whole, up to {@code limit} rows (a table or a matrix for a file). */
+        public static Want whole(int limit) {
+            return new Want(false, null, limit);
+        }
+    }
+
+    /** The rows: the engine's result, the model query that was asked and, when the query's order was left out for a measure the reader may not see, the words that say so. */
+    public record Rows(QueryResult result, Map<String, Object> mq, String unsorted) {}
+
+    /**
+     * The one way a lowered query is read as rows (the rows behind a mark, {@code queryRows}, the Arrow stream, the non-statement exports): the query filled exactly as
+     * {@link #ask} fills it, then asked as the bound reader (their row rules, their masks). A query sorted by a measure masked for the reader is asked again without its order
+     * and says so ({@link Rows#unsorted}): its order would tell the masked figures.
+     */
+    @SuppressWarnings("unchecked")
+    public static Rows rows(MqService service, MqBound bound, Dataset ds, Map<String, Object> lowered, Panel panel, Slots slots, BiReportProperties props, Time time,
+            java.util.function.UnaryOperator<Map<String, Object>> finish, Want want) {
+        Map<String, Object> mq = finish.apply(query(lowered, ds, panel, slots, props, time, new ArrayList<>()));
+        if (want.table()) {
+            behind(mq, ds, props, want);
+        } else {
+            if (want.limit() != null) {
+                mq.put("limit", want.limit());
+            }
+            if (panel != null && "perspective".equals(group(panel))) {
+                keyed(mq, ds);
+            }
+        }
+        MqService.Answer a;
+        String unsorted = null;
+        try {
+            a = service.ask(bound, parse(mq), false);
+        } catch (com.ash.drishtiplatform.framework.server.bi.mq.MqException e) {
+            if (!(mq.get("sort") instanceof List<?> sort) || sort.isEmpty() || e.getMessage() == null || !e.getMessage().contains("cannot be sorted on")) {
+                throw e;
+            }
+            mq.put("sort", new ArrayList<>());                                                       // QA2-18: drawn in the query's own order, never no rows at all
+            a = service.ask(bound, parse(mq), false);
+            unsorted = "Not sorted: " + e.getMessage().replaceFirst("^DRS-\\d+ ", "").replace(": it cannot be sorted on", "") + ", and its order would tell the masked figures.";
+        }
+        return new Rows(a.result(), mq, unsorted);
+    }
+
+    /**
+     * A Perspective visual's rows are the table's own and carry the key Perspective updates them by: the table's {@code id} and, for a live table, {@code updateSeq} (what a
+     * client asks "changed since" by), after the fields the visual names.
+     */
+    @SuppressWarnings("unchecked")
+    private static void keyed(Map<String, Object> mq, Dataset ds) {
+        List<String> fields = (List<String>) ((Map<String, Object>) mq.get("select")).get("fields");
+        Resolver resolver = new Resolver(ds);
+        String table = fields.stream().map(f -> VisualQueries.tableOf(resolver, f)).filter(t -> t != null).findFirst().orElse(null);
+        if (table == null) {
+            return;
+        }
+        if (!fields.contains(table + "." + Dataset.ID)) {
+            fields.add(table + "." + Dataset.ID);
+        }
+        if (ds.tables().get(table).isLive() && !fields.contains(table + "." + Dataset.SEQ)) {
+            fields.add(table + "." + Dataset.SEQ);
+        }
+    }
+
+    /** The query as the rows of the table behind it: every column of its table, no measure, ordered by the row id, the drill-down path and the mark as filters. */
+    @SuppressWarnings("unchecked")
+    private static void behind(Map<String, Object> mq, Dataset ds, BiReportProperties props, Want want) {
+        Map<String, Object> select = (Map<String, Object>) mq.get("select");
+        List<String> fields = (List<String>) select.get("fields");
+        List<String> cols = VisualQueries.rowColumns(ds, fields, (List<String>) select.get("measures"));
+        List<Object> where = new ArrayList<>((List<Object>) mq.get("where"));
+        if (mq.get("drill") instanceof Map<?, ?> d && !((List<?>) d.get("path")).isEmpty()) {          // the path narrows by the level each step went through
+            List<String> levels = ds.hierarchies().get(String.valueOf(d.get("hierarchy")));
+            int start = levels == null ? -1 : fields.stream().mapToInt(levels::indexOf).filter(i -> i >= 0).findFirst().orElse(-1);
+            if (start < 0) {
+                throw new IllegalArgumentException("the query groups by no level of '" + d.get("hierarchy") + "', so it has no hierarchy to drill down");
+            }
+            List<Object> path = (List<Object>) d.get("path");
+            for (int i = 0; i < path.size() && start + i < levels.size(); i++) {
+                where.add(filter(levels.get(start + i), "eq", List.of(path.get(i))));
+            }
+        }
+        if (want.mark() != null && want.mark().field() != null && !want.mark().values().isEmpty()) {
+            where.add(filter(want.mark().field(), "in", want.mark().values()));
+        }
+        select.put("fields", cols);
+        select.put("measures", new ArrayList<>());
+        mq.put("where", where);
+        mq.put("having", new ArrayList<>());
+        mq.remove("drill");
+        mq.remove("totals");
+        mq.put("shape", "rows");
+        Map<String, Object> id = new LinkedHashMap<>();
+        id.put("by", cols.get(0));
+        id.put("desc", false);
+        mq.put("sort", new ArrayList<>(List.of(id)));
+        mq.put("limit", Math.min(props.showRows(), want.limit() != null ? want.limit() : props.showRows()));
+    }
+
     private static com.ash.drishtiplatform.framework.server.bi.mq.ModelQuery parse(Map<String, Object> mq) {
         return MqParser.parse(JSON.valueToTree(mq));
     }
