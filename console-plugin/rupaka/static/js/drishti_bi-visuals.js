@@ -61,7 +61,7 @@
 
   /** The map helper of drishti-chart's geo part, over the vendored shapes (an embedded report names where they are: B.mapsBase). */
   function geo() {
-    const E = window.Drishti.elements, P = E && E.chart_geo;
+    const E = window.Drishti.elements, P = E && E.maps;   // drishti-maps' global (docs/api/drishti-maps.md; the part was called chart_geo before the 3.7 split)
     return P ? P.geoHelper({ base: B.mapsBase || E.kernel.staticUrl('vendor/echarts/maps/') }) : null;
   }
 

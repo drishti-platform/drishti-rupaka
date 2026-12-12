@@ -92,6 +92,10 @@ def run(stack, console: str, report: str, password: str, shots: Path | None, kee
         page.goto(f"{console}/bi/r/{report}")
         settled(page)
         explore(page, chk)
+        cards_and_star(page, chk)
+        map_shapes(page, chk)
+        matrix_header(page, chk)
+        phone(page, chk)
         chk.step("no script error on the page", not errors, errors[:3])
         browser.close()
     print(f"[board-check] {len(chk.failed)} missing" + (": " + "; ".join(chk.failed) if chk.failed else ""), flush=True)
@@ -200,3 +204,65 @@ def explore(page, chk: Check) -> None:
     page.wait_for_function("(b) => document.querySelector('.bi-live-time').textContent !== b", arg=before, timeout=20000)
     chk.step("the live stamp moves on its own", True)
     chk.step("the figure still stands after the ticks", int(cards(page)["bonds"]["text"] or 0) == total)
+
+
+# the title of every visual, measured: width and lines as the person sees them (a title squeezed to a character a line is the 390 px defect)
+TITLES = """() => [...document.querySelectorAll('section.bi-vis .bi-vis-title')].map((t) => {
+  const r = t.getBoundingClientRect(), lh = parseFloat(getComputedStyle(t).lineHeight) || 18;
+  return { id: t.closest('section.bi-vis').getAttribute('data-visual') || t.textContent, text: t.textContent.trim(), w: Math.round(r.width), lines: Math.round(r.height / lh) };
+})"""
+
+
+def cards_and_star(page, chk: Check) -> None:
+    """The report's mark card (a tap on a bar of a visual that names a tooltip page) and its star menu (the bookmarks): both are Elements' views overlays, drawn through the views_core handle."""
+    page.locator("[data-sutra=tip-bars]").scroll_into_view_if_needed()          # BARS reads page pixels as the window sees them: the chart must be in view
+    page.wait_for_timeout(500)
+    bars = sorted(page.evaluate(BARS, ["tip-bars", True]) or [], key=lambda b: b["y"])
+    chk.step("the bar chart that names a tooltip page draws its bars", len(bars) >= 3, len(bars))
+    if bars:
+        page.mouse.click(bars[0]["x"], bars[0]["y"])
+        page.wait_for_selector("[data-card]", timeout=15000)
+        page.wait_for_function("() => { const c = document.querySelector('[data-card]'); return !!c && /\\d/.test(c.textContent) && !c.querySelector('.dv-loading'); }", timeout=15000)
+        card = page.inner_text("[data-card]")
+        chk.step("a tap on a bar opens the mark card with the tooltip page's figure", "Bonds" in card and any(ch.isdigit() for ch in card), card[:120])
+        chk.shot(page, "mark-card")
+        page.keyboard.press("Escape")
+        page.wait_for_timeout(500)
+        chk.step("Escape closes the mark card", page.locator("[data-card]").count() == 0)
+    page.click("[data-bookmarks]")
+    page.wait_for_selector(".dv-star-menu", timeout=10000)
+    menu = page.inner_text(".dv-star-menu")
+    chk.step("the star opens the bookmarks menu", "Everything" in menu, menu[:80])
+    chk.shot(page, "star-menu")
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(300)
+
+
+def matrix_header(page, chk: Check) -> None:
+    """A matrix names its row and column fields in its header by their label (RATING, CURVE), not by the field name of the whole column (bond_RATING)."""
+    page.locator("[data-sutra=rc-matrix]").scroll_into_view_if_needed()
+    page.wait_for_selector("[data-sutra=rc-matrix] thead th", timeout=15000)
+    heads = [t.strip() for t in page.locator("[data-sutra=rc-matrix] thead th").all_inner_texts() if t.strip()]
+    chk.step("the matrix header says RATING and CURVE, not bond_RATING and bond_CURVE", "RATING" in heads and "CURVE" in heads and not any("bond_" in t for t in heads), heads[:4])
+
+
+def map_shapes(page, chk: Check) -> None:
+    """The map visual's helper, as the page makes it (drishtiBi.visuals.env): present, and its world shapes (the vendored map files) load: the panel says "The map data did not load." when either fails."""
+    got = page.evaluate("""async () => { const env = window.drishtiBi.visuals.env(document.body, { type: 'map' }, {}); if (!env.geo) { return 'no map helper (the maps library is not where the page looks)'; }
+      try { const w = await env.geo.world(); return w && w.shapes ? 'ok' : 'world shapes empty'; } catch (e) { return 'world did not load: ' + e; } }""")
+    chk.step("the map helper loads the world shapes", got == "ok", got)
+
+
+def phone(page, chk: Check) -> None:
+    """At 390 px: no title is squeezed to a character a line, and the page does not scroll sideways."""
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.wait_for_timeout(1500)
+    page.evaluate("""() => document.querySelectorAll('section.bi-vis .bi-vis-tools').forEach((t) => { for (let i = 0; i < 4; i++) {      /* the extra tools of a drill-down bar (up, down, expand, next level) and a long title: what squeezed the title */
+      const b = document.createElement('button'); b.className = 'bi-vis-btn'; b.textContent = '+'; t.appendChild(b); } })""")
+    page.evaluate("() => document.querySelectorAll('.bi-vis-title').forEach((t) => { t.textContent = 'MTM by desk (click a bar to filter the page)'; })")
+    titles = page.evaluate(TITLES)
+    bad = [t for t in titles if t["text"] and (t["w"] < 60 or t["lines"] > 3)]
+    chk.step("at 390 px every visual's title keeps a readable width", bool(titles) and not bad, bad[:3])
+    chk.step("at 390 px the page does not scroll sideways", page.evaluate("() => document.documentElement.scrollWidth <= window.innerWidth + 1"))
+    chk.shot(page, "phone-390")
+    page.set_viewport_size({"width": 1500, "height": 1000})

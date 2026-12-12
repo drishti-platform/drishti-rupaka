@@ -180,7 +180,10 @@ final class PanelWords {
         List<String> names = new ArrayList<>();
         for (Object c : cols) {
             String n = c instanceof Map<?, ?> m ? String.valueOf(m.get("name")) : String.valueOf(c);
-            String f = fieldName(n);
+            // a matrix names its row and column fields in its header: they go by the label a table column carries (the column name after its table, as Words.label gives it), not by the
+            // field name of the whole column (trade_CURRENCY); the field names stay a unique key of the row, and the page reads them back through the field map
+            boolean head = "matrix".equals(v.type()) && (v.wells().getOrDefault("rows", List.of()).contains(n) || v.wells().getOrDefault("columns", List.of()).contains(n));
+            String f = fieldName(head && n.lastIndexOf('.') >= 0 && n.lastIndexOf('.') < n.length() - 1 ? n.substring(n.lastIndexOf('.') + 1) : n);
             String base = f;
             for (int i = 2; field.containsValue(f); i++) {
                 f = base + "_" + i;

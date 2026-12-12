@@ -24,7 +24,7 @@
 (function () {
   'use strict';
   const B = window.drishtiBi;
-  const views = () => window.Drishti && window.Drishti.elements && window.Drishti.elements.views;
+  const views = () => window.Drishti && window.Drishti.elements && window.Drishti.elements.views_core;   // drishti-views-core's own global (docs/api/drishti-views-core.md), as drishti_bi-sutra.js reads it; the page loads the libraries one by one, never the views bundle
 
   /**
    * @param o { reportId, page(id) (the report's page), stateFor(spec) (the state a visual is asked under), drill(pageId, field, value) (opens the drill-through page),
