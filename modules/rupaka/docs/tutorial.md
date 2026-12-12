@@ -54,7 +54,16 @@ The command line has no canvas command. The conversion of a file without the UI 
 java -cp <rupaka-service classpath> com.ash.drishtiplatform.rupaka.report.migrate.MigrateReportCli --check FILE
 ```
 
-<!-- shot: studio-start-page, studio-properties, studio-passage-plan -->
+![Studio's start page](img/studio-start-page.jpg)
 
-Screenshots for this part (not yet taken): the start page (step 1); Properties of a card (step 10); the Plan and a Question (step 11); the canvas in arrangement B with a selected panel (step 3); the Advanced text with the highlighted lines (step 3); a field dropped on a panel (step 8); the Problems dock (step 9); the converted-report banner (step 1).
+*Step 1: the start page.*
+
+![Properties of a selected card](img/studio-properties.jpg)
+
+*Step 10: Properties of a card.*
+
+![The Passage pane and its Plan](img/studio-passage-plan.jpg)
+
+*Step 11: the Plan.*
+
 

@@ -82,7 +82,9 @@ Open a report in the canvas from its page in the designer (**Open in the canvas*
 
 `/bi/studio` is where the canvas starts. It lists **your drafts**: the reports of every workspace where you may add items, in one list; a click opens the report in the canvas (`/bi/studio/<item>`). **New report** asks for a title, the model or dataset it reads and the workspace, files a first Sutra with no panels on that model (`rachana: 1.7`, `version: 1`, `model:`, an empty page) and opens it. The report designer (`/bi/designer`) stays beside it.
 
-<!-- shot: studio-start-page -->
+![Studio's start page: the person's report drafts and the form for a new report on a model](img/studio-start-page.jpg)
+
+*The start page: your drafts on the left, a new report on a model on the right.*
 
 ### The panes and the three layouts
 
@@ -134,13 +136,17 @@ Properties edits whatever is selected, and every change is one step like the edi
 
 **Measures** lists the report's own measures. **Try it** checks and previews a measure on a copy of the text; nothing is written until you add it. A name the model already has is refused (`DRS-9154`); a report measure worth keeping goes into the model: **Move to the model** opens the model's page (`/build/tables?kind=model&item=<id>`) where the measure is defined once for every report.
 
-<!-- shot: studio-properties -->
+![Studio with a card selected and its Properties](img/studio-properties.jpg)
+
+*Properties of a selected card.*
 
 ### Describing a board in words
 
 In **Passage** write one line per panel in the strict form and press **Compose**. The page reads the lines against **the names you may see** (a masked or hidden field is not on offer, so it cannot be named) and answers a **Plan** (each row bound, inferred with a **Confirm** button, or a question) and **Questions** (a name that matches nothing or two things has up to three candidates, never a guess). Answering and confirming write the panels as one step you can undo. A panel you changed on the canvas after the passage made it asks, when the passage is composed again, whether to **keep mine** or **take the passage**. The words and the codes (`RMK-808`, `RMK-810`, `RMK-813`, `RMK-814`) are in the Rachana guide (*Writing Sutras*, Rachana Studio, *The passage pane*), and the route is `POST /api/v1/bi/studio/passage` (the framework's API reference, *Rupaka Studio routes*).
 
-<!-- shot: studio-passage -->
+![The Passage pane with its Plan](img/studio-passage-plan.jpg)
+
+*The Passage pane and its Plan.*
 
 ### Saving, copies and review
 
@@ -156,7 +162,25 @@ A published report is a page of panels painted by Elements from the server's ans
 - **Tooltip cards and bookmarks.** A tap or Enter on a mark whose visual names a tooltip page opens one card with that page's visuals asked with the mark carried; **Drill through** opens the target page with the mark's field. The report's bookmarks are one star menu in its header.
 - **The matrix.** A matrix visual (rows, columns, values, subtotals and totals) is drawn by the page's matrix painter from the server's figures. A Sutra written by hand may also use the pivot panel's matrix words (`values`, `across`, `agg: none` with `totalsFrom`, `stepped`, `valuesOn`, `rowSubtotals`, `columnSubtotals`; the Rachana key reference), where the server works every figure out.
 
-<!-- shot: report-page-marks -->
+![A report page after a click on a bar: the chip trade.DESK DESK-RATES and the cards re-asked](img/report-cross-filter.jpg)
+
+*A click on a bar filters the rest of the page; the chip says so and its x removes it.*
+
+![A table limited to eight rows of 58 with Show all beside the count](img/report-first-n.jpg)
+
+*A table with `limit: 8`: "first 8 of 58" and Show all.*
+
+![A matrix of desks by currency](img/report-matrix.jpg)
+
+*The matrix: desks down, currencies across, the server's figures in the cells.*
+
+![The tooltip card of a mark: two cards of the Desk card page, Drill through and Close](img/report-tooltip-card.jpg)
+
+*A click on a mark opens its tooltip page as a card, with Drill through when the panel names a page.*
+
+![The star menu listing the bookmarks FX desk only and Rates desk only](img/report-star-menu.jpg)
+
+*The star opens the report's bookmarks.*
 
 ## AI
 
