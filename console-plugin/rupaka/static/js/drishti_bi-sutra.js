@@ -15,7 +15,7 @@
  */
 (function (g) { g.Drishti = g.Drishti || {}; })(typeof window !== 'undefined' ? window : globalThis); /* one namespace for everything the console puts on window (tools/dev/asset_prefix.py) */
 /* The report page's Sutra painter (i10b painter fold). The server decides who paints a visual: its answer carries `paintedBy` (`sutra`, or `old:<TYPE>` from the one
-   shrink-only list OldPainter), and this page obeys. `sutra`: the answer carries `view`, the ViewModel panel the server built from the same answer (SutraViews), and
+   shrink-only list OldPainter), and this page obeys. `sutra`: the answer carries `view`, the ViewModel Rachana's ViewBuilder bound over the same rows (SutraViews: one panel, its datasets), and
    Drishti Elements' views painter draws it; a click on a mark or a brush is handed back to the page as the report's selection (onMark, onBrush). `old:<TYPE>`: the
    page's own painter, as before. Anything else (no `paintedBy`, `sutra` with no `view`, the views library not loaded) is an error said in words on the visual, never
    a quiet fall-back to the old painter.
@@ -52,9 +52,11 @@
     const box = B.h('div', { class: 'bi-sutra', 'data-sutra': spec.id });
     host.appendChild(box);
     pages[String(spec.id)] = ctx;
-    const handle = E.paint(box, { panels: [res.view] }, { complete: true, header: 'none', controls: false, shadow: false, validate: 'off', density: 'compact' });
-    handle.on('point', (d) => { if (ctx.onMark && d && d.panel === String(spec.id)) { ctx.onMark({ visual: spec.id, field: d.field, value: d.value, label: d.label }); } });
-    handle.on('select', (d) => { if (ctx.onBrush && d && d.panel === String(spec.id)) { ctx.onBrush({ visual: spec.id, field: d.field, values: d.values, range: d.range === true }); } });
+    const names = {};                           // the field of the view's rows -> the answer's column name (viewFields: column -> field)
+    Object.keys(res.viewFields || {}).forEach((c) => { names[res.viewFields[c]] = c; });
+    const handle = E.paint(box, res.view, { complete: true, header: 'none', controls: false, shadow: false, validate: 'off', density: 'compact' });
+    handle.on('point', (d) => { if (ctx.onMark && d && d.panel === String(spec.id)) { ctx.onMark({ visual: spec.id, field: names[d.field] || d.field, value: d.value, label: d.label }); } });
+    handle.on('select', (d) => { if (ctx.onBrush && d && d.panel === String(spec.id)) { ctx.onBrush({ visual: spec.id, field: names[d.field] || d.field, values: d.values, range: d.range === true }); } });
     return { dispose() { delete pages[String(spec.id)]; handle.dispose(); }, resize() {} };
   };
 

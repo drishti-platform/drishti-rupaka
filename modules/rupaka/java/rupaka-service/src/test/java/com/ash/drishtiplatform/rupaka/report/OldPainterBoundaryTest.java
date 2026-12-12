@@ -36,8 +36,8 @@ import org.junit.jupiter.api.Test;
 class OldPainterBoundaryTest {
 
     /** Today's types: shrink-only. */
-    private static final Set<String> TODAY = Set.of("TABLE", "MATRIX", "CARD", "MULTIROW_CARD", "KPI", "SLICER", "PERSPECTIVE_GRID", "PERSPECTIVE_PIVOT", "PERSPECTIVE_CHART", "PYTHON",
-            "VEGA_LITE", "LIVE_CHART", "ENTITY_VIEW", "TILE", "TEXT", "IMAGE", "BUTTON", "SUNBURST", "ICICLE", "DECOMPOSITION", "BOX");
+    private static final Set<String> TODAY = Set.of("MATRIX", "SLICER", "PERSPECTIVE_GRID", "PERSPECTIVE_PIVOT", "PERSPECTIVE_CHART", "PYTHON",
+            "VEGA_LITE", "LIVE_CHART", "ENTITY_VIEW", "TILE", "TEXT", "IMAGE", "BUTTON", "DECOMPOSITION", "BOX");
 
     @Test
     void theListOfTypesOnlyShrinks() {
@@ -60,10 +60,10 @@ class OldPainterBoundaryTest {
 
     @Test
     void theAnswerNamesThePainterAndAnUnlistedTypeIsAnErrorInWords() {
-        Report.Visual table = new Report.Visual("t", "table", "T", null, java.util.Map.of(), java.util.List.of(), null, null, null, null, java.util.Map.of(), null, null, null, true, null,
+        Report.Visual table = new Report.Visual("t", "matrix", "T", null, java.util.Map.of(), java.util.List.of(), null, null, null, null, java.util.Map.of(), null, null, null, true, null,
                 null, null, null, null);
-        assertThat(SutraViews.paintedBy(table, null)).isEqualTo("old:TABLE");
-        assertThat(SutraViews.paintedBy(table, java.util.Map.of("kind", "host"))).isEqualTo("sutra");
+        assertThat(SutraViews.paintedBy(table, null)).isEqualTo("old:MATRIX");
+        assertThat(SutraViews.paintedBy(table, new SutraViews.Painted(java.util.Map.of(), java.util.Map.of()))).isEqualTo("sutra");
         Report.Visual odd = new Report.Visual("o", "no-such-type", "O", null, java.util.Map.of(), java.util.List.of(), null, null, null, null, java.util.Map.of(), null, null, null, true,
                 null, null, null, null, null);
         org.junit.jupiter.api.Assertions.assertThrows(IllegalStateException.class, () -> SutraViews.paintedBy(odd, null));

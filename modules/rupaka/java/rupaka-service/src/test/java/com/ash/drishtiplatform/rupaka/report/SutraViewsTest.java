@@ -17,38 +17,96 @@ package com.ash.drishtiplatform.rupaka.report;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-/** A visual served as the Elements painter's host panel: the answer unchanged, the marks the first axis's values, nothing for a kind the painter does not draw yet. */
+/** A visual served as the ViewModel Rachana's ViewBuilder binds over the rows of the answer (the server's Cell.text, no formatter here), or as the bridge's host panel. */
 class SutraViewsTest {
 
-    private static Report.Visual visual(String type) {
-        return new Report.Visual("v1", type, "P&L", null, Map.of("axis", List.of("desk"), "values", List.of("pnl")), List.of(), null, null, null, null, Map.of(), null, null, null,
-                true, null, null, null, null, null);
+    private static Report.Visual visual(String type, Map<String, List<String>> wells, Map<String, Object> format) {
+        return new Report.Visual("v1", type, "P&L", null, wells, List.of(), null, null, null, null, format, null, null, null, true, null, null, null, null, null);
     }
 
-    private static final Map<String, Object> ANSWER = Map.of("columns", List.of(Map.of("name", "desk"), Map.of("name", "pnl")),
-            "rows", List.of(List.of("FX", 10), List.of("Rates", -4), List.of("FX", 3)), "meta", Map.of());
+    private static Map<String, Object> answer(List<String> names, List<List<Object>> rows) {
+        return Map.of("columns", names.stream().map(n -> (Object) Map.of("name", n, "type", "string")).toList(), "rows", rows, "meta", Map.of());
+    }
+
+    private static final Map<String, Object> DESKS = answer(List.of("trade.DESK", "MTM"), List.of(List.of("FX", 1209000.4), List.of("Rates", -4500), List.of("Credit", 3)));
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> panel(SutraViews.Painted p) {
+        return ((List<Map<String, Object>>) p.view().get("panels")).get(0);
+    }
 
     @SuppressWarnings("unchecked")
     @Test
-    void aChartIsAHostPanelHoldingTheAnswerAndTheDistinctAxisValuesAsMarks() {
-        Map<String, Object> p = SutraViews.panel(visual("combo"), ANSWER, List.of("FX"));
-        assertEquals("host", p.get("kind"));
-        Map<String, Object> data = (Map<String, Object>) p.get("data");
+    void aTableCarriesTheServersCellTextOfRachanasFormats() {
+        Report.Visual v = visual("table", Map.of("columns", List.of("trade.DESK", "MTM")), Map.of("conditional", List.of(Map.of("measure", "MTM", "op", "lt", "value", 0, "colour", "#b3261e"))));
+        com.ash.drishtiplatform.framework.server.bi.dataset.Dataset.Measure m = new com.ash.drishtiplatform.framework.server.bi.dataset.Dataset.Measure("MTM", "sum(x)", "signed0", null, null, List.of(), List.of());
+        SutraViews.Painted p = SutraViews.panel(v, DESKS, List.of(), new com.ash.drishtiplatform.framework.server.bi.dataset.Dataset("d", 1, "d", null, false, "duckdb", Map.of(), List.of(), Map.of("MTM", m),
+                Map.of(), null, List.of(), null, null, null, List.of(), null));
+        Map<String, Object> panel = panel(p);
+        assertEquals("table", panel.get("kind"));
+        Map<String, Object> data = (Map<String, Object>) panel.get("data");
+        List<List<Map<String, Object>>> rows = ((List<Map<String, Object>>) data.get("rows")).stream().map(r -> (List<Map<String, Object>>) r.get("cells")).toList();
+        assertEquals("+1,209,000", rows.get(0).get(1).get("text"));
+        assertEquals("−4,500", rows.get(1).get(1).get("text").toString().replace('-', '−'));
+        assertEquals("bad", rows.get(1).get(1).get("tone"));
+        assertEquals("FX", rows.get(0).get(0).get("text"));
+        assertEquals("trade_DESK", p.fields().get("trade.DESK"));
+    }
+
+    @SuppressWarnings("unchecked")
+    @Test
+    void aCardAndAKpiAreMetricsOfTheFirstAndTheLastRow() {
+        Map<String, Object> card = panel(SutraViews.panel(visual("card", Map.of("values", List.of("MTM")), Map.of()), DESKS, List.of(), null));
+        assertEquals("metric", card.get("kind"));
+        assertEquals("1209000.4", ((Map<String, Object>) ((Map<String, Object>) card.get("data")).get("value")).get("text"));
+        Map<String, Object> kpi = panel(SutraViews.panel(visual("kpi", Map.of("values", List.of("MTM")), Map.of()), DESKS, List.of(), null));
+        assertEquals("3", ((Map<String, Object>) ((Map<String, Object>) kpi.get("data")).get("value")).get("text"));
+    }
+
+    @Test
+    void theOtherKindsBindFromTheirWells() {
+        Map<String, Object> deskPnl = DESKS;
+        for (String type : List.of("waterfall", "treemap", "multirow-card")) {
+            SutraViews.Painted p = SutraViews.panel(visual(type, Map.of("axis", List.of("trade.DESK"), "values", List.of("MTM")), Map.of()), deskPnl, List.of(), null);
+            assertTrue(p != null && panel(p).get("data") != null, type);
+        }
+        Map<String, Object> pts = answer(List.of("a", "b", "c"), List.of(List.of(1, 2.5, "x"), List.of(2, 3.5, "y")));
+        assertEquals("scatter", panel(SutraViews.panel(visual("scatter", Map.of("x", List.of("a"), "y", List.of("b"), "legend", List.of("c")), Map.of()), pts, List.of(), null)).get("kind"));
+        assertEquals("gauge", panel(SutraViews.panel(visual("gauge", Map.of("values", List.of("a"), "target", List.of("b")), Map.of()), pts, List.of(), null)).get("kind"));
+    }
+
+    @SuppressWarnings("unchecked")
+    @Test
+    void aSunburstIsATreeOfTheLevelsRowsAndTheLeafRows() {
+        Map<String, Object> leaves = answer(List.of("trade.DESK", "trade.BOOK", "MTM"), List.of(List.of("FX", "spot", 5), List.of("FX", "fwd", 7), List.of("Rates", "swap", 9)));
+        Map<String, Object> withLevels = new java.util.LinkedHashMap<>(leaves);
+        withLevels.put("levels", List.of(answer(List.of("trade.DESK", "MTM"), List.of(List.of("FX", 12), List.of("Rates", 9)))));
+        SutraViews.Painted p = SutraViews.panel(visual("sunburst", Map.of("axis", List.of("trade.DESK", "trade.BOOK"), "values", List.of("MTM")), Map.of()), withLevels, List.of(), null);
+        Map<String, Object> data = (Map<String, Object>) panel(p).get("data");
+        assertEquals("sunburst", data.get("mode"));
+        assertEquals(6, ((List<?>) ((Map<String, Object>) ((Map<String, Object>) p.view().get("datasets")).values().iterator().next()).get("values")).size());   // root, 2 desks, 3 books
+    }
+
+    @SuppressWarnings("unchecked")
+    @Test
+    void aChartTheViewModelHasNoPanelForTravelsAsTheBridgeHostPanel() {
+        SutraViews.Painted p = SutraViews.panel(visual("combo", Map.of("axis", List.of("trade.DESK"), "values", List.of("MTM")), Map.of()), DESKS, List.of("FX"), null);
+        Map<String, Object> data = (Map<String, Object>) panel(p).get("data");
         assertEquals("rupaka.report", data.get("kind"));
         Map<String, Object> o = (Map<String, Object>) data.get("options");
-        assertEquals(ANSWER.get("rows"), ((Map<String, Object>) o.get("answer")).get("rows"));
-        assertEquals(List.of(Map.of("value", "FX"), Map.of("value", "Rates")), o.get("marks"));
-        assertEquals(Map.of("visual", "v1", "values", List.of("FX")), o.get("selected"));
+        assertEquals(DESKS.get("rows"), ((Map<String, Object>) o.get("answer")).get("rows"));
+        assertEquals(List.of(Map.of("value", "FX"), Map.of("value", "Rates"), Map.of("value", "Credit")), o.get("marks"));
     }
 
     @Test
     void aKindThePainterDoesNotDrawYetHasNoView() {
-        assertNull(SutraViews.panel(visual("table"), ANSWER, List.of()));
-        assertNull(SutraViews.panel(visual("column"), Map.of("columns", List.of()), List.of()));
+        assertNull(SutraViews.panel(visual("matrix", Map.of(), Map.of()), DESKS, List.of(), null));
+        assertNull(SutraViews.panel(visual("column", Map.of(), Map.of()), Map.of("columns", List.of()), List.of(), null));
     }
 }
