@@ -548,7 +548,7 @@ These are the **targets**, to be confirmed by the owner at P0 (open question Q3)
 
 ### 7.5 Streamed Arrow to a virtual grid
 
-The grid (`drishti-grid` in Elements) is virtual: it asks for a window and the server answers a window.
+The grid (`drishti-grid-view` in Elements) is virtual: it asks for a window and the server answers a window.
 
 ```mermaid
 sequenceDiagram
