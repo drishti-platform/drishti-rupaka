@@ -17,6 +17,7 @@
 /* The StudioHost (port 1) of Rūpaka for Rachana Studio's canvas (Drishti.rachanaStudio.startStudio(root, host)). It holds no logic of the data: the server computes. It speaks
    - the item API for open and save: GET /bi/api/items/{id} (the body and its etag), PUT /bi/api/items/{id} with `baseEtag` (the version token: a stale one is the server's own
      refusal in words) and POST /bi/api/workspaces/{ws}/items for a NEW item;
+   - GET /bi/api/studio/visuals and /studio/format-schemas (the Properties' picker and Format pane);
    - POST /bi/api/studio/open (an item's body for the canvas: a Sutra as the same bytes, an old report converted by the report migrator in block style: a LOAD, never a write),
      /studio/check (the server's compiler on the posted text) and /studio/preview (the posted draft text, never stored, answered as the published path answers: a ViewModel with its marks);
    - GET /bi/model-api/fields?ref= for the Fields pane (the model as the person sees it: masked fields marked, personal tables marked);
@@ -37,6 +38,12 @@
         if (!r.ok) { var e = new Error((d.code ? d.code + ' ' : '') + (d.detail || d.message || r.statusText)); e.status = r.status; e.code = d.code; throw e; }
         return d;
       });
+    });
+  }
+  /** SHA-256 of the UTF-8 text, lower-case hex (the passage route's textDigest). */
+  function sha256(text) {
+    return g.crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)).then(function (b) {
+      return Array.prototype.map.call(new Uint8Array(b), function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
     });
   }
   var api = function (m, p, b, s) { return call(m, '/bi/api' + p, b, s); };
@@ -77,6 +84,8 @@
         });
       },
       suggest: function (fields) { return api('POST', '/studio/suggest', { fields: fields }); },
+      visuals: function () { return api('GET', '/studio/visuals'); },                       // the picker's visuals and the wells each takes (the migrator's one table)
+      formatSchemas: function () { return api('GET', '/studio/format-schemas'); },             // the Format pane is generated from these (the visual families, resolved)
       check: function (text) { st.latest = text; return api('POST', '/studio/check', { sutra: text }); },
       preview: function (text, ctx, opts) { st.latest = text; return api('POST', '/studio/preview', { sutra: text }, opts && opts.signal); },
       save: function (path, text, opts) {
@@ -97,7 +106,20 @@
           var poll = setInterval(function () { if (!D.addData.element()) { clearInterval(poll); resolve({ added: added }); } }, 300);
         });
       },
-      passage: function () { return Promise.resolve({ state: 'none', words: 'Describing a page in words arrives with the GenAI release; until then, write in the Advanced text.' }); }
+      /* The strict passage pipeline (no model): op = read | compose | answer | describe; args = {passage, text?, textDigest?, name?, take?, takeIds?, answers?, confirm?, panel?}. The text and the
+         model default to the draft the host holds. A person without rupaka:passage is told so in words (state "denied"), never a failed pane. */
+      passage: function (op, args) {
+        var a = args || {}, body = { op: op, text: a.text !== undefined ? a.text : (st.latest || st.text || '') }, ref = modelOf(body.text);
+        Object.keys(a).forEach(function (k) { if (k !== 'text') { body[k] = a[k]; } });
+        if (ref && !body.models) { body.models = [ref]; }
+        return sha256(body.text).then(function (d) {
+          if (!body.textDigest) { body.textDigest = d; }                               // the digest of the text as held: the server refuses a text that moved on
+          return api('POST', '/studio/passage', body);
+        }).catch(function (e) {
+          if (e && e.status === 403) { return { state: 'denied', words: 'Describing a page in words needs the permission rupaka:passage; ask an administrator.' }; }
+          throw e;
+        });
+      }
     };
     return host;
   }

@@ -149,6 +149,24 @@ public class RupakaConfiguration {
         return new com.ash.drishtiplatform.rupaka.report.SutraAsk(catalog, mq, datasets, props);
     }
 
+    /** The strict passage pipeline of the canvas ({@code POST /api/v1/bi/studio/passage}): the Offer as the caller, then the engine; no model is involved. */
+    @Bean
+    public com.ash.drishtiplatform.rupaka.passage.PassageService passageService(BiService bi, com.ash.drishtiplatform.framework.server.bi.mq.ModelCatalog catalog,
+            com.ash.drishtiplatform.rupaka.theme.ThemeService themes) {
+        return new com.ash.drishtiplatform.rupaka.passage.PassageService(bi, new com.ash.drishtiplatform.rupaka.passage.OfferSource(
+                new com.ash.drishtiplatform.rupaka.passage.OfferSource.Models() {
+                    @Override
+                    public java.util.List<java.util.Map<String, Object>> list(com.ash.drishtiplatform.api.kernel.security.Principal p) {
+                        return catalog.list(p);
+                    }
+
+                    @Override
+                    public java.util.Map<String, Object> describe(com.ash.drishtiplatform.api.kernel.security.Principal p, String ref) {
+                        return catalog.describe(p, ref);
+                    }
+                }, themes::list), new com.ash.drishtiplatform.rupaka.passage.StrictReadEngine());
+    }
+
     @Bean
     public com.ash.drishtiplatform.rupaka.python.PythonFrames pythonFrames(com.ash.drishtiplatform.framework.server.bi.mq.ModelCatalog catalog, com.ash.drishtiplatform.framework.server.analytics.host.mq.MqService mq,
             BiReportService reports) {

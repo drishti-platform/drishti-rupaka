@@ -41,6 +41,9 @@ global.fetch = async (u, o) => {
     it.body = body.body; it.etag = 'e' + (Number(it.etag.slice(1)) + 1); return ok(it); }
   if (u === '/bi/api/studio/preview') return ok({ viewModel: { panels: [{ id: 'p', srcLine: 3 }] }, marks: [] });
   if (u === '/bi/api/studio/check') return ok({ problems: [] });
+  if (u === '/bi/api/studio/visuals') return ok({ visuals: [{ id: 'card', label: 'Card', panel: { kind: 'metric' }, wells: ['values', 'target'] }] });
+  if (u === '/bi/api/studio/format-schemas') return ok({ types: { card: 'card' }, families: { card: { types: ['card'], order: [], properties: {} } } });
+  if (u === '/bi/api/studio/passage') return global.__deny ? ok({ code: 'DRS-1403', detail: 'no' }, 403) : ok({ state: 'ready', echo: body });
   if (u.startsWith('/bi/model-api/fields?ref=') && global.__fail) return ok({ detail: 'gone' }, 500);
   if (u.startsWith('/bi/model-api/fields?ref=')) return ok({ tables: [{ name: 'trade', title: 'Trade', columns: [{ name: 'desk', type: 'string' }, { name: 'cpty', type: 'string', masked: true }, { name: 'mtm', type: 'decimal', role: 'measure' }] }], measures: [{ name: 'MTM' }] });
   return ok({ detail: 'no route ' + u }, 404);
@@ -61,8 +64,14 @@ require(%(host)s);
   const ac = new AbortController(); await s.preview('rachana: 1.7\nmodel: trades@1\n', { path: 'sutra-1' }, { signal: ac.signal });
   out.previewSignal = calls.filter(([, u]) => u === '/bi/api/studio/preview').map((c) => c[3]);
   const f = await s.offer({ path: 'sutra-1' }); out.offer = f.tables.map((t) => [t.name, t.columns.map((c) => [c.name, c.masked, c.role].join('/'))]);
+  const vis = await s.visuals(), fmt = await s.formatSchemas(); out.visuals = [vis.visuals[0].id, vis.visuals[0].wells]; out.formats = [fmt.types.card, Object.keys(fmt.families)];
+  out.methods = ['visuals', 'formatSchemas', 'suggest', 'check', 'preview'].filter((m) => typeof s[m] === 'function');
   const none = await H.make({ item: 'x' }).offer({}); out.noModel = [none.tables.length, none.words];
   global.__fail = true; const lost = await s.offer({ path: 'sutra-1' }); out.fields = lost.tables.length;
+  global.__fail = false;
+  const pr = await s.passage('read', { passage: '- bar: MTM by desk' }); out.passage = [pr.state, pr.echo.op, pr.echo.models, pr.echo.passage, pr.echo.text === 'rachana: 1.7\nmodel: trades@1\n', /^[0-9a-f]{64}$/.test(pr.echo.textDigest)];
+  const pc = await s.passage('compose', { passage: 'p', text: 'mine', models: ['other'] }); out.passageArgs = [pc.echo.op, pc.echo.text, pc.echo.models];
+  global.__deny = true; const pd = await s.passage('read', { passage: 'p' }); out.passageDenied = [pd.state, pd.words];
   console.log(JSON.stringify(out));
 })();
 """
@@ -84,8 +93,12 @@ def test_the_host_opens_converts_saves_as_a_new_item_and_keeps_the_bytes_of_a_su
     assert o["sutraSave"] == ["e2", "rachana: 1.7\r\nsutra: a\r\nmodel: trades@1\r\n# crlf, no final newline"]
     assert "DRS-9007" in o["stale"], "the item's etag is the version: a stale one is refused in the server's words"
     assert o["previewSignal"] == [True]
+    assert o["visuals"] == ["card", ["values", "target"]] and o["formats"] == ["card", ["card"]] and o["methods"] == ["visuals", "formatSchemas", "suggest", "check", "preview"], "the picker and the Format pane have their two calls"
     assert o["noModel"][0] == 0 and "names no model" in o["noModel"][1], "a text with no model says why there are no fields, in words"
     assert o["fields"] == 0
+    assert o["passage"] == ["ready", "read", ["trades@1"], "- bar: MTM by desk", True, True], "the port posts the passage with the draft text, its SHA-256 and the model the text names"
+    assert o["passageArgs"] == ["compose", "mine", ["other"]], "what the pane sends wins over the defaults"
+    assert o["passageDenied"][0] == "denied" and "rupaka:passage" in o["passageDenied"][1], "no permission is said in words, not a failed pane"
     assert o["offer"] == [["trade", ["desk/false/dimension", "cpty/true/dimension", "mtm/false/measure"]], ["Measures", ["MTM/false/measure"]]]
 
 

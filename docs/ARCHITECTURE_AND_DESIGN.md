@@ -901,7 +901,7 @@ Rūpaka is granted **per user or role** like any module. Three layers, all exist
 |---|---|
 | `rupaka:view` | open boards shared with or published to the person |
 | `rupaka:author` | create and edit boards, models-as-consumer, use fragments and approved functions |
-| `rupaka:passage` | use the passage and AI features (also needs the site's AI on) |
+| `rupaka:passage` | use the passage (the strict form needs no model; the AI features also need the site's AI on) |
 | `rupaka:upload` | upload personal data (section 11) |
 | `rupaka:share` | share boards and data (section 12); `rupaka:share-external` for sharing outside the person's group |
 | `rupaka:publish` | propose a board for publication |
