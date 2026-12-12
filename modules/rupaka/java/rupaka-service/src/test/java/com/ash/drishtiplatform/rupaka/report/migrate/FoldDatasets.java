@@ -96,6 +96,39 @@ final class FoldDatasets {
         return all.get(0);
     }
 
+    /** A published table item of the given declared name, as the catalogue lists it. */
+    static com.ash.drishtiplatform.framework.identity.bi.BiStore.Item item(String name) {
+        java.time.Instant t = java.time.Instant.EPOCH;
+        return new com.ash.drishtiplatform.framework.identity.bi.BiStore.Item("file:table:" + name, "w", "table", name, "", "o", List.of(), "", "published", 1, "", "", List.of(), List.of(), List.of(), "", t, t, t, "o", t, "o");
+    }
+
+    /** The implicit model of a table as the model layer makes it: the one-table dataset and the view a reader is bound to. */
+    record Home(Dataset flat, com.ash.drishtiplatform.framework.server.bi.mq.ModelView view) {}
+
+    /**
+     * The implicit model of the table {@code name} (a report's {@code dataset:}), for a report in {@code near}: as {@code ImplicitModels} makes it when read. Null when the table is not
+     * in the corpus or does not parse (a table that extends another is not made here).
+     */
+    Home implicit(String name, Path near) {
+        Path file = pick(tables, name, near);
+        if (file == null) {
+            return null;
+        }
+        try {
+            var r = Tables.tableDef(Files.readString(file, StandardCharsets.UTF_8));
+            if (!r.ok() || r.dataset().extendsRef() != null) {
+                return null;
+            }
+            var im = com.ash.drishtiplatform.framework.server.bi.layer.ImplicitModels.of(com.ash.drishtiplatform.framework.server.bi.layer.ResolvedDataset.of(r.dataset()), k -> java.util.Optional.empty());
+            var flat = com.ash.drishtiplatform.framework.server.bi.layer.Flattener.flatten(im.model(), im.datasets());
+            String key = "m:" + im.model().name();
+            return new Home(flat.dataset(), new com.ash.drishtiplatform.framework.server.bi.mq.ModelView(key, com.ash.drishtiplatform.framework.server.analytics.host.query.Layers.key(key), "h1", im.model(),
+                    flat.dataset(), im.datasets(), flat.unbuilt(), false));
+        } catch (IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
+
     /** The texts of a model and of the tables it reads (null model: not found, and why). */
     record Texts(String model, List<String> tables, String why) {}
 

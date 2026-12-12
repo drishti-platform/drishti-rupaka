@@ -32,11 +32,17 @@ import java.util.Map;
 public record Migration(String sutraName, String yaml, Map<String, Object> item, List<Finding> notes, List<Finding> refusals, Ids ids) {
 
     /**
-     * The new ids of the old names, by the report's own page id: the Sutra's page id, each visual's panel id and each slicer's control id (both by the visual's report id); {@code slicerFilters} are the slicers' own filters by control id (Sutra filter form), which the host applies to the control's list of values.
+     * The new ids of the old names, by the report's own page id: the Sutra's page id, each visual's panel id and each slicer's control id (both by the visual's report id); {@code slicerFilters} are the slicers' own filters by control id (Sutra filter form), which the host applies to the control's list of values; {@code slicerModels} are the models of the slicers that name a dataset of their own, by control id ({@code table:<name>}): the model that
+     * lists the control's values (a control that is not here reads the report's model).
      */
     public record Ids(Map<String, String> pages, Map<String, Map<String, String>> panels, Map<String, Map<String, String>> controls,
-            Map<String, List<Object>> slicerFilters) {
-        public static final Ids NONE = new Ids(Map.of(), Map.of(), Map.of(), Map.of());
+            Map<String, List<Object>> slicerFilters, Map<String, String> slicerModels) {
+        public static final Ids NONE = new Ids(Map.of(), Map.of(), Map.of(), Map.of(), Map.of());
+
+        /** Ids without the slicers' own models. */
+        public Ids(Map<String, String> pages, Map<String, Map<String, String>> panels, Map<String, Map<String, String>> controls, Map<String, List<Object>> slicerFilters) {
+            this(pages, panels, controls, slicerFilters, Map.of());
+        }
 
         /** Ids without slicer filters. */
         public Ids(Map<String, String> pages, Map<String, Map<String, String>> panels, Map<String, Map<String, String>> controls) {

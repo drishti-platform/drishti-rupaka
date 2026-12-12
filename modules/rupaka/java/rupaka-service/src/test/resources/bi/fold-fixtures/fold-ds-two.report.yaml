@@ -1,0 +1,32 @@
+# Project Drishti · Any data. Any domain. One grammar.
+#
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+# All rights reserved.
+#
+# PROPRIETARY AND CONFIDENTIAL.
+#
+# This file is the confidential and proprietary property of Ashutosh Sinha.
+# Unauthorised copying, use, modification, distribution or disclosure of this
+# file, via any medium, is strictly prohibited except with the express prior
+# written permission of the copyright holder.
+#
+# See the LICENSE file in the root of this repository for the full terms.
+# Two tables in one report, the dataset-bound proof's second fixture: the report reads fold.fp_trade; the sector slicer and the donut name fold.fp_exposure with
+# dataset:. links: says fp_exposure.DESK and fp_trade.DESK mean the same, so a desk chosen on the slicer filters the trade visuals, and a click on a bar of the
+# trade chart (a desk) filters the donut. A field with no link (SECTOR) reaches nothing of the other table.
+rachana: 1
+report: fold-ds-two
+title: Fold proof, two tables
+dataset: fold.fp_trade
+links:
+  - fields: [fp_exposure.DESK, fp_trade.DESK]
+pages:
+  - id: overview
+    title: Overview
+    visuals:
+      - { id: trades,   type: card,   title: Trades,   at: { x: 0, y: 0, w: 3, h: 2 }, wells: { values: [Count of fp_trade] } }
+      - { id: mtm,      type: card,   title: MTM,      at: { x: 3, y: 0, w: 3, h: 2 }, wells: { values: [Sum of MTM] } }
+      - { id: desk,     type: slicer, title: Desk (exposure), dataset: fold.fp_exposure, at: { x: 6, y: 0, w: 3, h: 2 }, wells: { field: [fp_exposure.DESK] }, format: { mode: dropdown } }
+      - { id: by-desk,  type: bar,    title: MTM by desk, at: { x: 0, y: 2, w: 6, h: 5 }, wells: { axis: [fp_trade.DESK], values: [Sum of MTM] } }
+      - { id: by-sector, type: donut, title: Exposure by sector, dataset: fold.fp_exposure, at: { x: 6, y: 2, w: 6, h: 5 }, wells: { axis: [fp_exposure.SECTOR], values: [Sum of EE_PEAK] } }
+      - { id: table,    type: table,  title: Exposure by counterparty, dataset: fold.fp_exposure, at: { x: 0, y: 7, w: 12, h: 5 }, wells: { columns: [fp_exposure.COUNTERPARTY, fp_exposure.DESK, Sum of EE_PEAK] } }

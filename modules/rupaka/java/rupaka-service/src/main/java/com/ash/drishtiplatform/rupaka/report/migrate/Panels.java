@@ -91,7 +91,7 @@ final class Panels {
         }
         String ds = str(v.get("dataset"));
         if (!ds.isBlank()) {
-            p.put("model", "table:" + ds);
+            p.put("model", "table:" + m.tableName(ds));
         }
         put(p, "alt", str(v.get("alt")));
         if (v.get("format") instanceof Map<?, ?> f && !f.isEmpty()) {
