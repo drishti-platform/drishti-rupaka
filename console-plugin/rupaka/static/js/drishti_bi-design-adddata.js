@@ -28,7 +28,6 @@
     if (!btn || !list) { return; }
     const admin = btn.getAttribute('data-admin') === 'yes';
     const refOf = (t) => 'dataset:' + (t.scope === 'shared' ? '' : 'personal:') + t.name;
-    const url = (p) => (typeof W.drishti_url === 'function' ? W.drishti_url(p) : p);
     let tables = [];
 
     const inPane = (t) => D.extraEntries().some((e) => e.ref === refOf(t) || e.id === refOf(t));
@@ -44,7 +43,7 @@
       });
     }
     function load() {
-      return W.fetch(url('/data/mine/api/tables'), { credentials: 'same-origin', headers: { Accept: 'application/json' } })
+      return W.fetch(drishti_url('/data/mine/api/tables'), { credentials: 'same-origin', headers: { Accept: 'application/json' } })
         .then((r) => (r.ok ? r.json() : { tables: [] })).then((r) => { tables = r.tables || []; draw(); }).catch(() => { tables = []; draw(); });
     }
     function use(t) {
