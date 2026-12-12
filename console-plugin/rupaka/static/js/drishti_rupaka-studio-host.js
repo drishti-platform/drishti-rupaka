@@ -57,7 +57,9 @@
       }) };
     });
     if ((f.measures || []).length) { tables.push({ name: 'Measures', label: 'Measures', declared: true, columns: f.measures.map(function (m) { return { name: m.name, type: 'decimal', masked: false, role: 'measure' }; }) }); }
-    return { tables: tables };
+    var hs = f.hierarchies, hierarchies = Array.isArray(hs) ? hs.map(function (x) { return { name: x.name || x.id, levels: (x.levels || []).map(function (l) { return l.field || l; }) }; })
+      : hs && typeof hs === 'object' ? Object.keys(hs).map(function (n) { return { name: n, levels: hs[n] }; }) : [];
+    return { tables: tables, hierarchies: hierarchies };
   }
 
   /** The host for one item: `make({item: <id of the report item>})`. */

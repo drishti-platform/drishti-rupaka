@@ -47,7 +47,7 @@ global.fetch = async (u, o) => {
   if (u === '/bi/api/studio/passage') return global.__deny ? ok({ code: 'DRS-1403', detail: 'no' }, 403) : ok({ state: 'ready', echo: body });
   if (u === '/bi/model-api/datasets') return ok({ models: [{ kind: 'model', name: 'trades', id: 'file:model:trades' }, { kind: 'compat', name: 'old', id: 'x' }] });
   if (u.startsWith('/bi/model-api/fields?ref=') && global.__fail) return ok({ detail: 'gone' }, 500);
-  if (u.startsWith('/bi/model-api/fields?ref=')) return ok({ tables: [{ name: 'trade', title: 'Trade', columns: [{ name: 'desk', type: 'string' }, { name: 'cpty', type: 'string', masked: true }, { name: 'mtm', type: 'decimal', role: 'measure' }] }], measures: [{ name: 'MTM' }] });
+  if (u.startsWith('/bi/model-api/fields?ref=')) return ok({ tables: [{ name: 'trade', title: 'Trade', columns: [{ name: 'desk', type: 'string' }, { name: 'cpty', type: 'string', masked: true }, { name: 'mtm', type: 'decimal', role: 'measure' }] }], measures: [{ name: 'MTM' }], hierarchies: { 'Desk and book': ['trade.desk', 'trade.book'] } });
   return ok({ detail: 'no route ' + u }, 404);
 };
 require(%(host)s);
@@ -66,7 +66,7 @@ require(%(host)s);
   const ac = new AbortController(); await s.preview('rachana: 1.7\nmodel: trades@1\n', { path: 'sutra-1' }, { signal: ac.signal });
   out.previewSignal = calls.filter(([, u]) => u === '/bi/api/studio/preview').map((c) => c[3]);
   const f = await s.offer({ path: 'sutra-1' }); out.offer = f.tables.map((t) => [t.name, t.columns.map((c) => [c.name, c.masked, c.role].join('/'))]);
-  out.modelHref = f.modelHref;
+  out.modelHref = f.modelHref; out.hierarchies = f.hierarchies;
   const vis = await s.visuals(), fmt = await s.formatSchemas(); out.visuals = [vis.visuals[0].id, vis.visuals[0].wells]; out.formats = [fmt.types.card, Object.keys(fmt.families)];
   out.methods = ['visuals', 'formatSchemas', 'suggest', 'check', 'preview'].filter((m) => typeof s[m] === 'function');
   const none = await H.make({ item: 'x' }).offer({}); out.noModel = [none.tables.length, none.words];
@@ -108,6 +108,7 @@ def test_the_host_opens_converts_saves_as_a_new_item_and_keeps_the_bytes_of_a_su
     assert o["passageDenied"][0] == "denied" and "rupaka:passage" in o["passageDenied"][1], "no permission is said in words, not a failed pane"
     assert o["propose"] == [True, False, True, False, True, [["/bi/api/items/sutra-1/propose", {"note": "please look at the bars"}], ["/bi/api/items/sutra-2/publish", {}]]], "four eyes: the note goes to /propose where the workspace needs a review, else the item is published"
     assert o["modelHref"] == "/build/tables?kind=model&item=file:model:trades", "the offer carries the model's page: Studio's Move to the model link"
+    assert o["hierarchies"] == [{"name": "Desk and book", "levels": ["trade.desk", "trade.book"]}], "the offer lists the model's hierarchies: Studio's Drill choice"
     assert o["offer"] == [["trade", ["desk/false/dimension", "cpty/true/dimension", "mtm/false/measure"]], ["Measures", ["MTM/false/measure"]]]
 
 
