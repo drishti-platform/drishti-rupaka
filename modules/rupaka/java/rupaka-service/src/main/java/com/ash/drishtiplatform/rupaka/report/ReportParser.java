@@ -112,6 +112,10 @@ public final class ReportParser {
             out.add(error(INVALID, "", "a report is a YAML mapping (key: value) with at least `report:`, `dataset:` and `pages:`"));
             return new Result(null, out);
         }
+        if (StudioOpen.isSutra(yaml)) {
+            out.add(error(INVALID, "sutra", "this is a Sutra, made in the canvas (Rachana Studio): the report page and the old designer read Rachana 1 and 2 reports; open it in the canvas (its Open in the canvas link, /bi/studio/<item>)"));
+            return new Result(null, out);
+        }
         root.fieldNames().forEachRemaining(k -> {
             if (!TOP.contains(k)) {
                 out.add(new Problem("warning", INVALID, k, "unknown key '" + k + "' is ignored"));
