@@ -135,6 +135,13 @@ public class RupakaConfiguration {
         return new com.ash.drishtiplatform.rupaka.python.PythonItems(bi, props);
     }
 
+    /** The answers of a Sutra's panels as the caller: the one path a standalone Rupaka host asks (LoweredHost behind {@code POST /api/v1/bi/sutra/ask}). */
+    @Bean
+    public com.ash.drishtiplatform.rupaka.report.SutraAsk sutraAsk(com.ash.drishtiplatform.framework.server.bi.mq.ModelCatalog catalog,
+            com.ash.drishtiplatform.framework.server.analytics.host.mq.MqService mq, DatasetService datasets, BiReportProperties props) {
+        return new com.ash.drishtiplatform.rupaka.report.SutraAsk(catalog, mq, datasets, props);
+    }
+
     @Bean
     public com.ash.drishtiplatform.rupaka.python.PythonFrames pythonFrames(com.ash.drishtiplatform.framework.server.bi.mq.ModelCatalog catalog, com.ash.drishtiplatform.framework.server.analytics.host.mq.MqService mq,
             BiReportService reports) {

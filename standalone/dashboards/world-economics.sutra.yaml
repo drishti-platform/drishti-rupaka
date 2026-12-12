@@ -1,0 +1,156 @@
+# Project Drishti · Any data. Any domain. One grammar.
+#
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+# All rights reserved.
+#
+# PROPRIETARY AND CONFIDENTIAL.
+#
+# This file is the confidential and proprietary property of Ashutosh Sinha.
+# Unauthorised copying, use, modification, distribution or disclosure of this
+# file, via any medium, is strictly prohibited except with the express prior
+# written permission of the copyright holder.
+#
+# See the LICENSE file in the root of this repository for the full terms.
+
+rachana: 1.7
+sutra: world-economics
+version: 1
+description: "Output, growth and prices around the world: a map you can drill from the world to a country and its regions, cards for the totals, and a table of the economies. Real World Bank data through the world-economy pack."
+page:
+  title: World economics
+notes: |-
+  SAMPLE REPORT 7: "World economics". The first map you can drill: shade the world by GDP per capita, click a country to filter the rest of the page and open its
+  regions (the breadcrumb "World > Australia" goes back). `location` holds ISO 3166-1 alpha-3 codes; a field of ISO 3166-2 codes (AU-NSW) shades regions, and
+  `format: { level: AUS }` opens the map at a country. The shapes are Natural Earth, shipped with the console: nothing is fetched from outside.
+  The data is World Bank (CC BY 4.0), through the world-economy pack. Reference: docs/guides/bi/README.md (the map), docs/guides/bi/README.md.
+
+  Migrated from the report file 'world-economics' by the Rūpaka report migrator (analytic profile, level 1.7).
+  MIG-003 theme.palette: the palette 'default' is not written: the Elements series tokens of the host's theme are the default colours
+  MIG-005 pages[0]: the slicers [region, income] are controls of the Sutra now; the places they had on the grid are not carried (controls sit in the strip)
+model: "world-economics@1"
+selection: single
+interact: filter
+controls:
+  - id: region
+    kind: multi-select
+    label: Region
+    field: economies.REGION_NAME
+    style: dropdown
+    scope: report
+  - id: income
+    kind: multi-select
+    label: Income group
+    field: economies.INCOME_NAME
+    style: dropdown
+    scope: report
+pages:
+  - id: world
+    title: World
+    layout:
+      grid: placed
+    panels:
+      - id: world-economies
+        kind: metric
+        title: Economies
+        at:
+          x: 0
+          "y": 0
+          w: 3
+          h: 2
+        wells:
+          values:
+            - Economies
+      - id: world-gdp
+        kind: metric
+        title: GDP (USD bn)
+        at:
+          x: 3
+          "y": 0
+          w: 3
+          h: 2
+        wells:
+          values:
+            - GDP (USD bn)
+      - id: world-pop
+        kind: metric
+        title: Population (m)
+        at:
+          x: 6
+          "y": 0
+          w: 3
+          h: 2
+        wells:
+          values:
+            - Population (m)
+      - id: world-growth
+        kind: metric
+        title: Average growth
+        at:
+          x: 9
+          "y": 0
+          w: 3
+          h: 2
+        wells:
+          values:
+            - Average growth
+      - id: world-gdp-map
+        kind: map
+        title: "GDP per capita (USD): click a country to filter and to open its regions"
+        at:
+          x: 0
+          "y": 4
+          w: 8
+          h: 8
+        wells:
+          location:
+            - economies.ISO3
+          values:
+            - GDP per capita (USD)
+        alt: "World map shading each economy by its GDP per capita; a click filters the page and opens the country's regions"
+        format:
+          drill: true
+      - id: world-top-gdp
+        kind: chart
+        type: bar
+        horizontal: true
+        title: Largest economies (GDP, USD bn)
+        at:
+          x: 8
+          "y": 4
+          w: 4
+          h: 8
+        wells:
+          axis:
+            - economies.NAME
+          values:
+            - GDP (USD bn)
+        filters:
+          - field: economies.NAME
+            op: top
+            "n": 10
+            by: GDP (USD bn)
+            dir: desc
+        alt: Bars of GDP for the ten largest economies
+        format:
+          labels: true
+      - id: world-table
+        kind: table
+        title: The economies
+        at:
+          x: 0
+          "y": 12
+          w: 12
+          h: 8
+        wells:
+          columns:
+            - economies.NAME
+            - economies.REGION_NAME
+            - GDP (USD bn)
+            - GDP per capita (USD)
+            - Average growth
+            - Average inflation
+            - Average unemployment
+        sort:
+          by: GDP (USD bn)
+          desc: true
+        limit: 250

@@ -1,0 +1,6 @@
+# Project Drishti · Any data. Any domain. One grammar.
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. PROPRIETARY AND CONFIDENTIAL. See the LICENSE file.
+# What the rupaka module adds to the personal API tokens' declarations (KERNEL_AND_MODULES.md section 19.8).
+module: rupaka
+read-posts:
+  - /api/v1/bi/sutra/ask      # the answers of a Sutra's panels as the caller (a standalone Rupaka host reads Drishti through it); reads, changes nothing
