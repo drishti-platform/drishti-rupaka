@@ -548,7 +548,7 @@ These are the **targets**, to be confirmed by the owner at P0 (open question Q3)
 
 ### 7.5 Streamed Arrow to a virtual grid
 
-The grid (`drishti-grid` in Elements) is virtual: it asks for a window and the server answers a window.
+The grid (`drishti-grid-view` in Elements) is virtual: it asks for a window and the server answers a window.
 
 ```mermaid
 sequenceDiagram
@@ -851,7 +851,7 @@ publisher: { name: ..., id: ... }
 licence: { feature: rupaka }
 kernel: ">=1.0 <2.0"                 # the frozen API 1.0 range
 rachana: ">=1.7"                     # the level that carries the analytic profile
-elements: ">=3.9 <4"
+elements: ">=4.0 <5"
 requires: [ analytics, drishti_ai ]  # the Analytics and AI products as modules or libraries
 requires-optional: [ lake_access ]
 java:   { jars: [rupaka-server.jar], entry: com.ash.drishti.rupaka.RupakaModule }

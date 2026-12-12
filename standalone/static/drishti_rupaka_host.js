@@ -52,7 +52,7 @@
     const cols = ans.columns.map((c, i) => ({ id: 'c' + i, field: 'c' + i, header: c.name, width: 150, type: c.type === 'decimal' || c.type === 'integer' || c.type === 'long' ? 'number' : 'text' }));
     const rows = ans.rows.map((r) => Object.fromEntries(r.map((v, i) => ['c' + i, v])));
     host.dataset.rows = String(rows.length);
-    const G = E().grid;
+    const G = E().grid_view;
     if (G && G.Grid) { host.classList.add('rh-grid'); new G.Grid(host, { columns: cols, rows, layout: 'panel', density: 'compact', chrome: false, getRowId: (r, i) => String(i) }); return; }
     const t = h('table', 'rh-table'); const hd = h('tr'); ans.columns.forEach((c) => hd.append(h('th', '', c.name))); t.append(hd);
     ans.rows.slice(0, 500).forEach((r) => { const tr = h('tr'); r.forEach((v) => tr.append(h('td', '', fmt(v)))); t.append(tr); }); host.append(t);
@@ -97,7 +97,7 @@
       const host = h('div', 'rh-control-host'); wrap.append(host); box.append(wrap);
       const kind = c.kind || 'dropdown';
       if (kind.indexOf('date') >= 0) {
-        const D = pick(['inputs_dates', 'inputs'], 'DatePicker');
+        const D = pick(['inputs_dates'], 'DatePicker');
         const changed = (v) => { state.date = v || null; relist(null); onChange(); };
         if (D) { const w = new D(host, { value: state.date || undefined, label: c.label }); w.on('change', (e) => changed(e && e.value)); }
         else { const i = document.createElement('input'); i.type = 'date'; i.setAttribute('aria-label', c.label); i.addEventListener('change', () => changed(i.value)); host.append(i); }
@@ -113,12 +113,12 @@
           const kept = (state.controls[c.id] || []).filter((v) => d.values.indexOf(v) >= 0);
           if (kept.length !== (state.controls[c.id] || []).length) { if (kept.length) { state.controls[c.id] = kept; } else { delete state.controls[c.id]; } onChange(); }
           if (multi) {
-            const M = pick(['inputs_core', 'inputs'], 'MultiSelect');
+            const M = pick(['inputs_core'], 'MultiSelect');
             if (M) { const w = new M(host, { options, value: kept, label: c.label, placeholder: 'All' }); w.on('change', () => set(w.getValue())); return; }
             const sel = document.createElement('select'); sel.multiple = true; sel.setAttribute('aria-label', c.label);
             options.forEach((o) => sel.append(new Option(o.label, o.value, false, kept.indexOf(o.value) >= 0))); sel.addEventListener('change', () => set(Array.from(sel.selectedOptions).map((x) => x.value))); host.append(sel); return;
           }
-          const S = pick(['inputs_core', 'inputs'], 'Select');
+          const S = pick(['inputs_core'], 'Select');
           if (S) { const w = new S(host, { options, value: kept.length ? kept[0] : undefined, label: c.label, placeholder: 'All' }); w.on('change', (e) => set(e && e.value !== undefined && e.value !== null && e.value !== '' ? [e.value] : [])); return; }
           const sel = document.createElement('select'); sel.setAttribute('aria-label', c.label); sel.append(new Option('All', ''));
           options.forEach((o) => sel.append(new Option(o.label, o.value, false, kept.indexOf(o.value) >= 0))); sel.addEventListener('change', () => set(sel.value === '' ? [] : [sel.value])); host.append(sel);

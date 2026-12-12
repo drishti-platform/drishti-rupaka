@@ -12,3 +12,45 @@ Sign in as a user who holds `rupaka:author` (the development administrator does)
 7. Open **Promotion (test to live)** and propose it. *You should see* it wait for a steward's decision.
 
 If a step shows nothing, check **Admin -> Modules** (`rupaka` on) and that your user holds `rupaka:author`.
+
+## Part 2: edit a board in the canvas
+
+Ten minutes, with the board from Part 1 (or the Banking desk board) and `rupaka:author`. Every step shows what to click and what to type; the Sutra text you should see is under each.
+
+1. In the designer open your board and choose **Open in the canvas** (address `/bi/studio/<item>`). *You should see* the canvas in arrangement B: Fields on the left, the Passage pane (it says in words that composing from a description is not there yet), the page, and Properties on the right. If the board was an old report, a banner says it was converted and lists the notes; nothing is saved yet.
+2. In the header choose arrangement **A**, then **B** again. *You should see* the same panes: tabs for Passage and Page in A, side by side in B. **F6** moves the focus pane by pane.
+3. Click a panel on the page. *You should see* its mark on the page, its facts in Properties, and, after switching **Advanced** on, its lines highlighted in the text:
+
+   ```yaml
+   panels:
+     - id: world-economies
+       kind: metric
+       title: Economies
+       at:
+         x: 0
+         "y": 0
+         w: 3
+         h: 2
+       wells:
+         values:
+           - Economies
+   ```
+
+   (The lines are those of a migrated sample board, `standalone/dashboards/world-economics.sutra.yaml`; your board's panel shows its own.)
+
+4. With the page focused press **Alt+Down**, then **Ctrl+Z**. *You should see* the panel move one place later and come back; the text is the same bytes as before. The same two steps are the **Later** button and the header's Undo.
+5. Press **Alt+Right** twice and **Alt+Shift+Down** once. *You should see* the panel two columns wider and one row taller, snapped to the grid, and the panels it covers pushed down. In Advanced only the panel's own lines changed.
+6. Press **Ctrl+D**. *You should see* a copy right after the panel with an id of its own (`<id>-copy`) and the copy selected. Press **Delete**: the copy goes and the next panel is selected.
+7. Open **Add a panel** and choose **Metric**. *You should see* a new panel at the end of the page, selected, with the title *Figure*.
+8. In **Fields** open a table, drag a **measure** onto an empty part of the page. *You should see* a card with the measure in its `values` well. Drag a **dimension** onto that card. *You should see* the card become a bar (the server's suggestion for one dimension and a measure) with both in its wells. (Keyboard: select the field in the tree and press **Enter**.)
+9. Open **Advanced**, break a key (type `kindd: table`). *You should see* the Problems dock name the problem with its code; the page keeps the last good board and says why. Press **Ctrl+Z** to undo the typing.
+10. Press **Save**. For an old report *you should see* a new item in the same workspace named from the report, and the canvas carries on with it; the old report is unchanged. For a Sutra item the save is in place, and if a colleague saved it since you opened it the canvas says so and does not overwrite.
+
+The command line has no canvas command. The conversion of a file without the UI is the migrator's, which prints the Sutra and its notes:
+
+```
+java -cp <rupaka-service classpath> com.ash.drishtiplatform.rupaka.report.migrate.MigrateReportCli --check FILE
+```
+
+Screenshots for this part (not yet taken): the canvas in arrangement B with a selected panel (step 3); the Advanced text with the highlighted lines (step 3); a field dropped on a panel (step 8); the Problems dock (step 9); the converted-report banner (step 1).
+

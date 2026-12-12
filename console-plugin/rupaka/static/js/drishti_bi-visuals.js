@@ -62,7 +62,7 @@
   /** The map helper of drishti-chart's geo part, over the vendored shapes (an embedded report names where they are: B.mapsBase). */
   function geo() {
     const E = window.Drishti.elements, P = E && E.chart_geo;
-    return P ? P.geoHelper({ base: B.mapsBase || E.core.staticUrl('vendor/echarts/maps/') }) : null;
+    return P ? P.geoHelper({ base: B.mapsBase || E.kernel.staticUrl('vendor/echarts/maps/') }) : null;
   }
 
   /** The report's adapter for drishti-chart's report part: the context, its formats and conditional colours, the class names the style sheet knows. */
