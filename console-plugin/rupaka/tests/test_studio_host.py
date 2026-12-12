@@ -38,7 +38,8 @@ global.fetch = async (u, o) => {
   if (u === '/bi/api/workspaces/ws1/items') { items['new-1'] = { id: 'new-1', workspace: 'ws1', title: body.title, body: body.body, etag: 'n1' }; return ok(items['new-1'], 201); }
   if (u === '/bi/api/workspaces/me/items') { items['new-2'] = { id: 'new-2', workspace: 'me', title: body.title, body: body.body, etag: 'm1' }; return ok(items['new-2'], 201); }
   if ((m = /^\/bi\/api\/items\/([^/]+)$/.exec(u)) && o.method === 'PUT') {
-    const it = items[m[1]]; if (body.baseEtag !== it.etag) return ok({ code: 'DRS-9007', detail: 'was saved since you opened it' }, 409);
+    const it = items[m[1]]; if (it.status === 'proposed') return ok({ code: 'DRS-9004', detail: 'proposed for review: it is frozen' }, 409);
+    if (body.baseEtag !== it.etag) return ok({ code: 'DRS-9007', detail: 'was saved since you opened it' }, 409);
     it.body = body.body; it.etag = 'e' + (Number(it.etag.slice(1)) + 1); return ok(it); }
   if ((m = /^\/bi\/api\/items\/([^/]+)\/(propose|publish)$/.exec(u)) && o.method === 'POST') return ok({ id: m[1], status: m[2] === 'propose' ? 'proposed' : 'published' });
   if (u === '/bi/api/studio/preview') return ok({ viewModel: { panels: [{ id: 'p', srcLine: 3 }] }, marks: [] });
@@ -89,6 +90,9 @@ require(%(host)s);
   out.create = [mk.path, mk.label, items[mk.path].body, items[mk.path].workspace, th.href, bo.href, tb.href, xx.words];
   const pa = await s.propose('sutra-1', 'x', 'please look at the bars'); const pb = await H.make({ item: 'sutra-2' }).propose('sutra-2', 'x', 'n');
   out.propose = [o1.reviewRequired, o2.reviewRequired, pa.proposed, pb.proposed, pb.published, calls.filter(([m, u]) => m === 'POST' && /\/(propose|publish)$/.test(u)).map((c) => [c[1], c[2]])];
+  items['sutra-3'] = { id: 'sutra-3', workspace: 'ws1', title: 'Waiting', body: 'rachana: 1.7\nsutra: c\n', etag: 'e1', can: { edit: true }, status: 'proposed' };
+  const o3 = await H.make({ item: 'sutra-3' }).open('sutra-3'); let refused = ''; try { await H.make({ item: 'sutra-3' }).save('sutra-3', 'x', { version: 'e1' }); } catch (e) { refused = String(e.message || e); }
+  out.reopen = [o1.proposed, o3.proposed, /frozen/.test(refused)];
   console.log(JSON.stringify(out));
 })();
 """
@@ -118,6 +122,7 @@ def test_the_host_opens_converts_saves_as_a_new_item_and_keeps_the_bytes_of_a_su
     assert o["passageArgs"] == ["compose", "mine", ["other"]], "what the pane sends wins over the defaults"
     assert o["passageDenied"][0] == "denied" and "rupaka:passage" in o["passageDenied"][1], "no permission is said in words, not a failed pane"
     assert o["sample"] == [True, "new-2", "rachana: 1.7\nsutra: sample\n", "rachana: 1.7\nsutra: sample\n# mine\n", 1], "a shipped sample opens read-only; Save a copy writes a NEW item in the person's own workspace and never the sample"
+    assert o["reopen"] == [False, True, True], "open answers proposed from the item's status; a save of a proposed item is refused by the server (DRS-9004), not by the button"
     assert o["propose"] == [True, False, True, False, True, [["/bi/api/items/sutra-1/propose", {"note": "please look at the bars"}], ["/bi/api/items/sutra-2/publish", {}]]], "four eyes: the note goes to /propose where the workspace needs a review, else the item is published"
     assert o["modelHref"] == "/build/tables?kind=model&item=file:model:trades", "the offer carries the model's page: Studio's Move to the model link"
     assert o["hierarchies"] == [{"name": "Desk and book", "levels": ["trade.desk", "trade.book"]}], "the offer lists the model's hierarchies: Studio's Drill choice"
