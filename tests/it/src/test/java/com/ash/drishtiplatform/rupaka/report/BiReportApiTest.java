@@ -165,6 +165,30 @@ class BiReportApiTest {
                           - { id: rows, type: table, title: Trades, at: { x: 0, y: 2, w: 12, h: 4 }, wells: { columns: [trades.tradeId, trades.desk, Notional] } }
                           - { id: bymtm, type: table, title: By MTM, at: { x: 0, y: 6, w: 12, h: 4 }, wells: { columns: [trades.tradeId, trades.mtm] }, sort: { by: trades.mtm, desc: true } }
                     """);
+            Files.writeString(reports.resolve("tooltip-drill.report.yaml"), """
+                    report: tooltip-drill
+                    title: Tooltip and drill
+                    model: lake-report@1
+                    pages:
+                      - id: main
+                        title: Main
+                        visuals:
+                          - { id: by-desk, type: bar, title: Notional by desk, at: { x: 0, y: 0, w: 8, h: 4 }, wells: { axis: [trades.desk], values: [Notional] }, tooltip: tip,
+                              drillthrough: { page: detail, field: trades.desk } }
+                      - id: tip
+                        title: Desk tooltip
+                        tooltip: true
+                        visuals:
+                          - { id: tip-notional, type: card, title: Notional, at: { x: 0, y: 0, w: 6, h: 2 }, wells: { values: [Notional] } }
+                          - { id: tip-trades, type: card, title: Trades, at: { x: 6, y: 0, w: 6, h: 2 }, wells: { values: [Trades] } }
+                      - id: detail
+                        title: Trades of a desk
+                        drillthrough: { fields: [trades.desk] }
+                        visuals:
+                          - { id: rows, type: table, title: Trades, at: { x: 0, y: 0, w: 12, h: 4 }, wells: { columns: [trades.tradeId, trades.desk, Notional] } }
+                    bookmarks:
+                      - { name: Desk B only, page: detail, filters: [{ field: trades.desk, op: in, values: [DESK-B] }] }
+                    """);
             Files.writeString(reports.resolve("painter-kinds.report.yaml"), """
                     report: painter-kinds
                     title: Painter kinds
@@ -951,6 +975,41 @@ class BiReportApiTest {
         assertThat(n.path("servedBy").asText()).isEqualTo("sutra");
         assertThat(one(n)).isEqualTo(24);
         assertThat(byFirst(askDs("ds-pack", rita(), "by-desk", "{}"), 1)).containsEntry("DESK-A", 8.0).hasSize(3);
+    }
+
+    /** E5-3: the tooltip page of a mark, the drill-through and the bookmarks, as the page host reads them; every figure of the tooltip page is the server's. */
+    @Test @Order(26)
+    void aMarksTooltipPageIsAnsweredByTheServerAndTheDrillThroughCarriesItsField() throws Exception {
+        String report = "file:report:tooltip-drill";
+        JsonNode r = ok(call("GET", "/api/v1/bi/reports/" + report, rita(), null));
+        assertThat(r.path("valid").asBoolean()).as(r.path("problems").toString()).isTrue();
+        JsonNode pages = r.path("report").path("pages");
+        assertThat(pages.get(0).path("visuals").get(0).path("tooltip").asText()).isEqualTo("tip");
+        assertThat(pages.get(0).path("visuals").get(0).path("drillthrough").path("page").asText()).isEqualTo("detail");
+        assertThat(pages.get(0).path("visuals").get(0).path("drillthrough").path("field").asText()).isEqualTo("trades.desk");
+        assertThat(pages.get(1).path("tooltip").asBoolean()).isTrue();
+        assertThat(pages.get(2).path("drillthrough").path("fields").get(0).asText()).isEqualTo("trades.desk");
+        assertThat(r.path("report").path("bookmarks").get(0).path("name").asText()).isEqualTo("Desk B only");
+        // the tooltip page's cards under the mark: the numbers are the engine's, one set per mark, and the answer is a ViewModel panel the painter draws
+        for (String desk : List.of("DESK-A", "DESK-B", "DESK-C")) {
+            int k = desk.charAt(desk.length() - 1) - 'A';
+            String state = "{\"dates\":{\"from\":\"2026-10-08\",\"to\":\"2026-10-08\"},\"carry\":[{\"field\":\"trades.desk\",\"values\":[\"" + desk + "\"]}]}";
+            JsonNode n = ok(call("POST", "/api/v1/bi/reports/" + report + "/query", rita(), "{\"page\":\"tip\",\"visual\":\"tip-notional\",\"state\":" + state + "}"));
+            assertThat(n.path("paintedBy").asText()).as(desk).isEqualTo("sutra");
+            assertThat(one(n)).as(desk).isEqualTo(notional(i -> i % 3 == k, 1));
+            JsonNode panel = n.path("view").path("panels").get(0);
+            assertThat(panel.path("kind").asText()).isEqualTo("metric");
+            assertThat(panel.path("error").isMissingNode() || panel.path("error").isNull()).as(panel.path("error").toString()).isTrue();
+            JsonNode t = ok(call("POST", "/api/v1/bi/reports/" + report + "/query", rita(), "{\"page\":\"tip\",\"visual\":\"tip-trades\",\"state\":" + state + "}"));
+            assertThat(one(t)).as(desk + " trades").isEqualTo(8.0);
+        }
+        // the drill-through page, opened with the mark's field carried: only that desk's rows, and the reader's own rows rules still apply
+        String carried = "{\"dates\":{\"from\":\"2026-10-08\",\"to\":\"2026-10-08\"},\"carry\":[{\"field\":\"trades.desk\",\"values\":[\"DESK-B\"]}]}";
+        JsonNode rows = ok(call("POST", "/api/v1/bi/reports/" + report + "/query", rita(), "{\"page\":\"detail\",\"visual\":\"rows\",\"state\":" + carried + "}"));
+        assertThat(rows.path("rows")).hasSize(8);
+        rows.path("rows").forEach(x -> assertThat(x.toString()).contains("DESK-B"));
+        JsonNode hers = ok(call("POST", "/api/v1/bi/reports/" + report + "/query", hana(), "{\"page\":\"tip\",\"visual\":\"tip-notional\",\"state\":" + carried + "}"));
+        assertThat(hers.path("rows").size() == 0 || hers.path("rows").get(0).get(0).isNull() || hers.path("rows").get(0).get(0).asDouble() == 0.0).as("a desk head asks desk B: nothing of hers: " + hers.path("rows")).isTrue();
     }
 
     List<String> listedAs(String report, String slicer, String state) throws Exception {

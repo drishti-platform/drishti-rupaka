@@ -185,11 +185,10 @@ h3.bi-text { font-size: var(--d-fs-17_6); }
 .bi-slicer-tile { min-height: 2.2rem; padding: var(--d-sp-4) var(--d-sp-12); border: 1px solid var(--d-border); border-radius: var(--d-radius-6); background: var(--d-surface); color: var(--d-ink); font: inherit; cursor: pointer; }
 .bi-slicer-tile[aria-pressed="true"] { background: var(--d-fill); border-color: var(--d-fill); color: var(--d-on-fill); }
 .bi-slicer-tile:focus-visible { outline: 2px solid var(--d-link); outline-offset: 2px; }
-.bi-tip-pop { position: fixed; z-index: var(--d-z-overlay); width: 380px; max-width: calc(100vw - 16px); background: var(--d-surface); color: var(--d-ink); border: 1px solid var(--d-border); border-radius: var(--d-radius-8);
-  box-shadow: var(--d-elev-sheet); padding: var(--d-sp-7_2); }
-.bi-tip-head { margin: 0 0 var(--d-sp-5_6); font-size: var(--d-fs-12_8); }
-.bi-tip-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--d-sp-4); }
-.bi-tip-grid .bi-vis { min-height: 0; overflow: hidden; }
+/* the tooltip card and the star are Drishti Elements' (markCard, starMenu); the host box holds nothing visible, and the star's menu opens under its button */
+.bi-tip-host { position: static; }
+.bi-star-wrap { position: relative; display: inline-flex; }
+.bi-star-wrap .dv-menu { inset-inline-start: auto; inset-inline-end: 0; }
 @media (pointer: coarse) { .bi-slicer-tile, .bi-mx-btn { min-height: 44px; min-width: 44px; } }
 /* A report over personal data (core/personal_data.py): the owner's mark, and the refusal for anyone else, in words. */
 .bi-personal { border: 1px solid var(--d-border); border-radius: var(--d-radius); padding: var(--d-sp-9_6) var(--d-sp-12_8); background: var(--d-surface); }

@@ -90,7 +90,6 @@
     return {
       index: idxOf(spec), palette, t: tokens, interactive: true, selected: sel || null, rolling, entity: true, selections: state.selections, theme,
       onMark: (mark) => selectMark(spec, mark), onBrush: (b) => selectRange(spec, b), navigate: (a) => navigate(a),
-      onHover: spec.tooltip && tips ? (mark, at) => tips.hover(spec, mark, at) : null, onHoverEnd: spec.tooltip && tips ? () => tips.end() : null,
       slicer: spec.type === 'slicer' ? { value: state.slicers[spec.id] == null ? null : state.slicers[spec.id], onChange: (v) => { setSlicer(spec, v); refreshAll(spec.id); } } : null
     };
   }
@@ -381,6 +380,7 @@
       state.selections.push({ visual: spec.id, field, values: [mark.value], label: mark.label });
     }
     live.textContent = (state.selections.find((s) => s.visual === spec.id) ? 'Selected ' + mark.label : 'Cleared ' + mark.label) + '.';
+    if (spec.tooltip && tips) { if (state.selections.find((s) => s.visual === spec.id)) { tips.open(spec, mark); } else { tips.close(); } }          // a tap or Enter on a mark opens its tooltip page as a card (Elements' markCard)
     pageOf(pageId).visuals.forEach((v) => { if (v.id !== spec.id) { load(v); } else { refreshButtons(v); draw(v.id); } });
     syncChips();
   }
@@ -560,10 +560,7 @@
     mode.addEventListener('change', () => { state.mode = mode.value; if (state.selections.length) { refreshAll(null); } });
     q('[data-reset]').addEventListener('click', reset);
     q('[data-back]').addEventListener('click', () => { window.history.back(); });
-    const bm = q('[data-bookmarks]');
-    bm.component.setOptions(bm.component.options.concat((rep.report.bookmarks || []).map((x) => ({ value: x.name, label: x.name }))), '');   // drishti-inputs' Select: Choose one, then each bookmark
-    q('[data-bookmarks-wrap]').hidden = !(rep.report.bookmarks || []).length;
-    bm.addEventListener('change', () => { if (bm.value) { applyBookmark(bm.value); bm.value = ''; } });
+    q('[data-bookmarks-wrap]').hidden = !(rep.report.bookmarks || []).length;          // the star: its menu is wired with the tooltip host (tips.star)
     window.addEventListener('popstate', () => { const m = window.location.pathname.split('/bi/r/' + B.id2path(reportId))[1]; const p = m ? decodeURIComponent(m.replace(/^\//, '')) : rep.report.pages[0].id; if (pageOf(p)) { go(p, readCarry(), false); } });
     if (window.matchMedia) {                                              // crossing the phone or tablet width swaps between the report's device layout and the grid
       [B.phone.MAX, B.phone.TABLET_MAX].forEach((px) => window.matchMedia('(max-width: ' + px + 'px)').addEventListener('change', () => {
@@ -623,7 +620,8 @@
     const carry = readCarry();
     // a tooltip page is asked under the choices of the page it is drawn over: that page's slicers and the report-wide ones, not another page's
     const tipState = (spec) => { const st = stateFor(spec), here = pageOf(pageId), own = {}; Object.keys(st.slicers || {}).forEach((k) => { const sl = rep.report.pages.map((p) => p.visuals.find((x) => x.id === k && x.type === 'slicer')).find(Boolean); if (here.visuals.some((x) => x.id === k) || (sl && (sl.format || {}).scope === 'report')) { own[k] = st.slicers[k]; } }); return Object.assign(st, { slicers: own }); };
-    tips = B.tooltips ? B.tooltips({ reportId, page: pageOf, stateFor: tipState, ctxFor: (v) => ctxFor(v) }) : null;
+    tips = B.tooltips ? B.tooltips({ reportId, page: pageOf, stateFor: tipState, drill: (pg, field, value) => go(pg, state.carry.concat([{ field, values: [value] }])), apply: (name) => applyBookmark(name) }) : null;
+    if (tips) { tips.star(q('[data-bookmarks]'), rep.report.bookmarks || []); }
     const boardPages = () => rep.report.pages.filter((p) => p.layout === 'board' && !p.drillthrough && !p.tooltip).map((p) => p.id);
     board = boardPages().length && B.reportBoard ? B.reportBoard({ canvas, rep, tokens, time: () => state.time, pages: boardPages, current: () => pageId, go: (id) => go(id, []),
       watchPaused: () => !!(watch && watch.paused()), togglePause: () => { if (watch) { if (watch.paused()) { watch.resume(); } else { watch.pause(); } if (indicator) { indicator.draw(); } } } }) : null;
