@@ -66,4 +66,12 @@ java -cp <rupaka-service classpath> com.ash.drishtiplatform.rupaka.report.migrat
 
 *Step 11: the Plan.*
 
+## Part 3: how the report page hosts a panel
 
+Ten minutes, with the Banking report *Trades overview* (or any report with a field parameter and a text) opened from the Reports list.
+
+1. Open the report. *You should see* the page of panels, the control strip above it and, on a report whose model has a live table, the badge of a panel being asked again when the table changes.
+2. Pick another field in a field parameter control. *You should see* only the panels that read that control redraw; the other panels keep their answer.
+3. Click a bar. *You should see* a chip for the selection and the panels the report links asked again; clearing the chip asks them again.
+4. Open the same report in the canvas (`/bi/studio/<item>`). *You should see* the same panels. A panel whose wells hold a field parameter, or that uses a word the Sutra painter does not carry, is not drawn in the preview and its note says why (for example "not drawn here yet: uses legend; the report page still draws it"); the report page draws it.
+5. Select a text panel. *You should see* its words in Properties and, in Advanced, a `markdown` panel in the text.

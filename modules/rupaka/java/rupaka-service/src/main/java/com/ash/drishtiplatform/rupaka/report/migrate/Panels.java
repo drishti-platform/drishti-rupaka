@@ -130,8 +130,9 @@ final class Panels {
 
     /**
      * A rule's colour is a tone in a Sutra (owner-approved 2026-12-12: the ViewModel carries no hex colour): every hex colour of the conditional formatting is shown as the nearest tone
-     * word of the theme ({@code ToneWords.nearest}), and each is a note that names the colour written, so the change is never silent. A gradient is the table's colour scale
-     * ({@code heat}); a card has none. An icon rule is the icon of its level, and a tone for the glyphs that look alike (traffic, flags); a card draws no icon.
+     * word of the theme ({@code ToneWords.nearest}), and each is a note that names the colour written, so the change is never silent. A gradient is the colour scale
+     * ({@code heat}) of a table column and of a matrix with one figure; a card has none. An icon rule is the icon of its level (a table column's, a matrix figure's, a card's {@code valueIcon}),
+     * and a tone for the glyphs that look alike (traffic, flags).
      */
     private static void colours(ReportMigrator m, String type, Map<?, ?> f, String at) {
         if (f.get("conditional") instanceof List<?> rules) {
@@ -163,10 +164,10 @@ final class Panels {
                     }
                 }
                 case "gradient" -> m.addNote("MIG-003", where, "the colour scale (" + str(r.get("min")) + (r.get("mid") == null ? "" : ", " + str(r.get("mid"))) + ", " + str(r.get("max")) + ") "
-                        + ("table".equals(type) ? "is the theme's colour scale (heat): the server writes where each figure lies between the column's smallest and largest"
+                        + (Set.of("table", "matrix").contains(type) ? "is the theme's colour scale (heat): the server writes where each figure lies between the column's smallest and largest"
                         : "has no form on a '" + type + "' visual and is not drawn"));
-                case "icons" -> m.addNote("MIG-003", where, "the icon rule (" + str(r.get("icons")) + ") is the icon of its level"
-                        + ("table".equals(type) ? "" : ", not drawn on a '" + type + "' visual (the glyphs that look alike, traffic and flags, give a tone)") + "; the icon's colour is the theme's");
+                case "icons" -> m.addNote("MIG-003", where, "the icon rule (" + str(r.get("icons")) + ") is the icon of its level (" + ("card".equals(type) || "kpi".equals(type)
+                        ? "beside the figure: the metric's valueIcon" : "in the cell") + "); the icon's colour is the theme's");
                 default -> { }
             }
         }

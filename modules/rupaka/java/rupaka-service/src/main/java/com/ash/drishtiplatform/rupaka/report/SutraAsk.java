@@ -228,7 +228,7 @@ public final class SutraAsk {
     }
 
     /** An answer with the dataset it was read from (the formats of its measures, for the painter's words). */
-    record Asked(Map<String, Object> answer, Dataset dataset) {}
+    record Asked(Map<String, Object> answer, Dataset dataset, Map<String, String> params) {}
 
     @SuppressWarnings("unchecked")
     private Asked asked(Principal who, Sutra s, Map<String, Object> lowered, Panel panel, Map<String, List<Object>> controls, String date) {
@@ -236,8 +236,8 @@ public final class SutraAsk {
         MqBound bound = catalog.bind(who, String.valueOf(mqBody.get("model")));
         Dataset ds = bound.view().flat();
         Map<String, ModelDef.Parameter> parameters = bound.view().def().calculation() == null ? Map.of() : bound.view().def().calculation().parameters();
-        LoweredHost.Slots slots = new LoweredHost.Slots(controls, Map.of(), List.of(), Map.of(),
-                LoweredHost.params(LoweredHost.parameterControls(s), parameters == null ? Map.of() : parameters, Map.of()));
+        Map<String, String> fieldParams = LoweredHost.params(LoweredHost.parameterControls(s), parameters == null ? Map.of() : parameters, Map.of());   // the parameters' defaults: the canvas has no reader's pick
+        LoweredHost.Slots slots = new LoweredHost.Slots(controls, Map.of(), List.of(), Map.of(), fieldParams);
         LoweredHost.Time time = new LoweredHost.Time(datasets::currentDate, datasets.calendar(), d -> datasets.alignedDate(ds, d), null, null);
         if (date != null && !date.isBlank()) {
             time = time.asking(date, date);
@@ -255,7 +255,7 @@ public final class SutraAsk {
         marks.put("notes", a.marks().notes());
         out.put("marks", marks);
         out.put("mq", LoweredHost.query(lowered, ds, panel, slots, props, time));
-        return new Asked(out, ds);
+        return new Asked(out, ds, fieldParams);
     }
 
     /**
@@ -283,7 +283,7 @@ public final class SutraAsk {
                     long started = System.nanoTime();
                     Asked a = asked(who, s, q, panel, controls, date);
                     long ms = (System.nanoTime() - started) / 1_000_000L;     // the time of the question: the canvas shows it beside the rows, and says PERF over a second
-                    shown = StudioPreview.drawn(panel, a.answer(), a.dataset(), frame);
+                    shown = StudioPreview.drawn(panel, a.answer(), a.dataset(), a.params(), frame);
                     Map<String, Object> mark = StudioPreview.timed(StudioPreview.marks(panel.id(), a.answer()), a.answer(), ms);
                     marks.add(mark);
                 }

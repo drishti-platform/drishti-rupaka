@@ -36,6 +36,7 @@ final class ChartWords {
 
     private static final Set<String> HIGHLIGHT = Set.of("bar", "column", "line", "area", "combo");
     private static final Set<String> SELECTED = Set.of("bar", "column", "combo", "pie", "donut", "funnel");
+    private static final Set<String> SMOOTH = Set.of("line", "area", "combo");
     private static final Set<String> STACKS = Set.of("bar", "column", "area");
 
     private ChartWords() {}
@@ -110,6 +111,12 @@ final class ChartWords {
         }
         if (fmt != null) {
             p.put("fmt", fmt);
+        }
+        if (Boolean.TRUE.equals(format.get("labels"))) {
+            p.put("labels", true);                           // each mark shows its figure (Rachana 1.7, K6); the painter owns where
+        }
+        if (Boolean.TRUE.equals(format.get("smooth")) && SMOOTH.contains(type)) {
+            p.put("smooth", true);                           // the line series are curved (Rachana 1.7, K7)
         }
         keyed(p, "highlight", HIGHLIGHT.contains(type) && !extras.highlightRows().isEmpty(), field, names, objects, rows, extras, axis.get(0), legend, values.get(0));
         keyed(p, "selected", SELECTED.contains(type) && !extras.selected().isEmpty(), field, names, objects, rows, extras, axis.get(0), legend, values.get(0));

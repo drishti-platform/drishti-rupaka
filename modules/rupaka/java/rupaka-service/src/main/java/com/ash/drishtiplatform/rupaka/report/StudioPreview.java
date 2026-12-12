@@ -71,11 +71,11 @@ final class StudioPreview {
     }
 
     /** One painted panel of an answered panel: the ViewModel panel {@link SutraViews#panel} builds, or a panel with an {@code error} in words when the type is not drawn here. */
-    static Map<String, Object> drawn(Panel panel, Map<String, Object> answer, Dataset dataset, Map<String, Object> frame) {
+    static Map<String, Object> drawn(Panel panel, Map<String, Object> answer, Dataset dataset, Map<String, String> params, Map<String, Object> frame) {
         Report.Visual visual = visualOf(panel);
-        SutraViews.Painted painted = visual == null ? null : SutraViews.panel(visual, answer, List.of(), dataset);
+        SutraViews.Painted painted = visual == null ? null : SutraViews.panel(visual, panel, params, answer, List.of(), dataset);      // as the report page: a {param} well is the field the control names
         if (painted == null || !(painted.view().get("panels") instanceof List<?> l) || l.isEmpty() || !(l.get(0) instanceof Map<?, ?> m)) {
-            return undrawn(panel, visual == null ? "the canvas does not draw " + panel.kind().id() + " panels here yet" : notDrawnBecause(visual, answer));
+            return undrawn(panel, visual == null ? "the canvas does not draw " + panel.kind().id() + " panels here yet" : notDrawnBecause(visual, panel, params, answer, dataset));
         }
         painted.view().forEach((k, v) -> {
             if (!"panels".equals(k)) {
@@ -91,9 +91,12 @@ final class StudioPreview {
      * Why a panel with wells has no painted view, in words: the words of its format the panel cannot carry yet ({@link SutraViews#oldBecause}), as {@code not drawn here yet: uses labels,
      * legend; the report page still draws it}; when it uses none, the shape of its wells or of its figures' formats ({@link ChartWords}).
      */
-    static String notDrawnBecause(Report.Visual visual, Map<String, Object> answer) {
-        List<String> used = SutraViews.oldBecause(visual, answer);
-        String reason = used.isEmpty() ? "the wells or the format shape of this " + visual.type() + " are not carried by the panel" : "uses " + String.join(", ", used);
+    static String notDrawnBecause(Report.Visual visual, Panel panel, Map<String, String> params, Map<String, Object> answer, Dataset dataset) {
+        PanelWords.Source source = PanelWords.Source.of(visual, panel, params);
+        List<String> used = answer.get("rows") instanceof List<?> rows ? PanelWords.uncarriedUsed(source, rows.size()) : List.of();
+        String reason = !used.isEmpty() ? "uses " + String.join(", ", used)
+                : SutraViews.figuresDifferInFormat(source, answer, dataset) ? "its figures have different formats (a chart panel has one format for its figures)"
+                : "the wells or the format shape of this " + visual.type() + " are not carried by the panel";
         return "not drawn here yet: " + reason + "; the report page still draws it";
     }
 
