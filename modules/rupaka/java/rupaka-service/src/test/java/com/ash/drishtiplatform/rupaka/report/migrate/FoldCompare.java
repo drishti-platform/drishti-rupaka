@@ -275,12 +275,22 @@ final class FoldCompare {
     }
 
     /** The tests of the Sutra as the Check runner's own parser reads them ({@link ExpectedValue#parse}): the same records as the old report's, or the tests differ. */
-    private static List<ExpectedValue> testsOf(Object tests) {
+    private List<ExpectedValue> testsOf(Object tests) {
         if (!(tests instanceof List<?> l) || l.isEmpty()) {
             return List.of();
         }
+        List<Object> asOld = new ArrayList<>();
+        for (Object o : l) {                                            // the Sutra's word is panel; the old parser's is visual, so the panel is read back as the visual it came from
+            if (o instanceof Map<?, ?> m && m.get("panel") != null) {
+                Map<String, Object> t = new java.util.LinkedHashMap<>();
+                m.forEach((k, v) -> t.put("panel".equals(k) ? "visual" : String.valueOf(k), "panel".equals(k) ? visualOf(String.valueOf(v)) : v));
+                asOld.add(t);
+            } else {
+                asOld.add(o);
+            }
+        }
         List<ExpectedValue.Problem> problems = new ArrayList<>();
-        List<ExpectedValue> out = ExpectedValue.parse(JSON.valueToTree(l), "tests", true, problems);
+        List<ExpectedValue> out = ExpectedValue.parse(JSON.valueToTree(asOld), "tests", true, problems);
         return problems.isEmpty() ? out : List.of();
     }
 
@@ -367,6 +377,17 @@ final class FoldCompare {
 
     private Panel panelModel(String id) {
         return Lowering.flatten(sutra.panels()).stream().filter(p -> p.id().equals(id)).findFirst().orElse(null);
+    }
+
+    private String visualOf(String panel) {
+        for (Report.Page p : old.pages()) {
+            for (Report.Visual v : p.visuals()) {
+                if (panelId(p.id(), v.id()).equals(panel)) {
+                    return v.id();
+                }
+            }
+        }
+        return panel;
     }
 
     private String panelId(String oldPage, String visual) {

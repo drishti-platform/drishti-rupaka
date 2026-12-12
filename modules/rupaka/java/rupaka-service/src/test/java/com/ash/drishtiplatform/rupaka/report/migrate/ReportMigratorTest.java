@@ -76,6 +76,24 @@ class ReportMigratorTest {
         return fs.stream().anyMatch(f -> f.code().equals(code));
     }
 
+    // ---- tests: a test of a visual names the panel the visual became --------------------------------------------------
+
+    @Test
+    void testsNameThePanelNotTheVisual() throws Exception {
+        String tests = "tests:\n  - { name: Revenue, visual: rev, expect: 8 }\n  - { name: Total, measure: Revenue, expect: 8 }\n"
+                + "  - { name: Gone, visual: nowhere, row: { sales.region: east }, filters: [{ field: sales.region, op: in, values: [east] }], date: \"2026-10-09\", expect: [1, 2], tolerance: '0.5%', role: reader }\n";
+        Migration m = clean(report(tests, ONE_PAGE));
+        List<?> out = (List<?>) read(m.yaml()).get("tests");
+        assertThat(out).hasSize(3);
+        @SuppressWarnings("unchecked") Map<String, Object> first = (Map<String, Object>) out.get(0);
+        assertThat(first).doesNotContainKey("visual").containsEntry("panel", m.ids().panels().get("overview").get("rev")).containsEntry("name", "Revenue").containsEntry("expect", 8);
+        assertThat(first.keySet()).containsExactly("name", "panel", "expect");                  // the author's order is kept
+        @SuppressWarnings("unchecked") Map<String, Object> measure = (Map<String, Object>) out.get(1);
+        assertThat(measure).containsEntry("measure", "Revenue").doesNotContainKey("panel");
+        @SuppressWarnings("unchecked") Map<String, Object> gone = (Map<String, Object>) out.get(2);
+        assertThat(gone).containsEntry("panel", "nowhere").containsKeys("row", "filters", "date", "tolerance", "role");   // an unknown visual keeps its id: the Sutra's check names it
+    }
+
     // ---- M1 names ----------------------------------------------------------------------------------------------------
 
     @Test
