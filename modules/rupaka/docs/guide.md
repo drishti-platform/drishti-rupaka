@@ -39,6 +39,12 @@ java -cp <rupaka-service classpath> com.ash.drishtiplatform.rupaka.report.migrat
 
 It writes `<name>.sutra.yaml` and `<name>.item.yaml` into DIR (`--check` writes nothing; without `--out` it prints one Sutra). Every change it made is a note in the Sutra's `notes:` and on standard error; a report it cannot migrate is refused in words (`MIG-101` to `MIG-106`) and gives no Sutra.
 
+## The canvas
+
+Open a report in the canvas from its page in the designer (**Open in the canvas**, address `/bi/studio/<item>`). The canvas is Rachana Studio (fields on the left, the page, the properties, and the Sutra text under **Advanced**); the old designer stays one click away. What you see is always the server's: the page is the posted draft asked as you (your row rules and masks) and painted by the same words as a published report, the Check is the server's compiler, and clicking a panel selects the item of the Sutra that made it.
+
+A report written as the old report YAML is converted when you open it (nothing is written by opening), and a note says so. **Save** writes the Sutra as a **new** item in the same workspace; the old report stays as it was. A report that is already a Sutra is saved in place, byte for byte, and if someone saved it since you opened it the save is refused and says so. A panel the canvas cannot draw yet (a panel without wells, a kind the painter does not carry) says why under the page and in the Advanced text it is unchanged.
+
 ## AI
 
 Passage-to-board needs a model provider (**Admin -> AI**, the framework's `drishti-ai`). With none configured every AI feature is off and everything else works.

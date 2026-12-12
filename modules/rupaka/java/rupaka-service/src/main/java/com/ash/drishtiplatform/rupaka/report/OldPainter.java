@@ -30,10 +30,8 @@ public enum OldPainter {
     MATRIX("matrix"), SLICER("slicer"), PERSPECTIVE_GRID("perspective-grid"),
     PERSPECTIVE_PIVOT("perspective-pivot"), PERSPECTIVE_CHART("perspective-chart"), PYTHON("python"), VEGA_LITE("vega-lite"), LIVE_CHART("live-chart"),
     ENTITY_VIEW("entity-view"), TILE("tile"), TEXT("text"), IMAGE("image"), BUTTON("button"), DECOMPOSITION("decomposition"), BOX("box"),
-    /** The gauge: the ViewModel dial loses the value's format and the minimum (P5 step 0); it returns with the gauge keys. */
-    GAUGE("gauge"),
-    /** Partly: a visual of these panel kinds that uses a key {@link PanelWords#UNCARRIED} lists (P5 step 0); every other visual of the type is drawn by the Sutra painter. */
-    TABLE("table"), MULTIROW_CARD("multirow-card"), CARD("card"), KPI("kpi"), SUNBURST("sunburst"), ICICLE("icicle");
+    /** Partly: a visual of these panel kinds that uses a key {@link PanelWords#UNCARRIED} lists; every other visual of the type is drawn by the Sutra painter. */
+    SUNBURST("sunburst"), ICICLE("icicle");
 
     /** The word of an answer the Sutra painter draws. */
     public static final String SUTRA = "sutra";

@@ -96,13 +96,8 @@ final class Panels {
         put(p, "alt", str(v.get("alt")));
         if (v.get("format") instanceof Map<?, ?> f && !f.isEmpty()) {
             p.put("format", f);
-            if (f.get("conditional") instanceof List<?> rules && Set.of("table", "multirow-card", "card", "kpi").contains(type)) {
-                for (int i = 0; i < rules.size(); i++) {
-                    if (rules.get(i) instanceof Map<?, ?> r && r.get("colour") != null && !com.ash.drishtiplatform.rupaka.report.SutraViews.hasToneWord(String.valueOf(r.get("colour")))) {
-                        m.addNote("MIG-003", at + ".format.conditional[" + i + "].colour", "the colour " + r.get("colour") + " has no tone word (bad, ok, warn): the rule is kept in the panel's format, "
-                                + "and the visual stays on the old painter until a tone word is chosen");
-                    }
-                }
+            if (Set.of("table", "multirow-card", "card", "kpi").contains(type)) {
+                colours(m, type, f, at + ".format");
             }
         }
         switch (type) {
@@ -126,6 +121,60 @@ final class Panels {
             leftovers(m, v, at, "image".equals(type) ? "" : "src", "from", "alert");
         }
         return p;
+    }
+
+    /**
+     * A rule's colour is a tone in a Sutra (owner-approved 2026-12-12: the ViewModel carries no hex colour): every hex colour of the conditional formatting is shown as the nearest tone
+     * word of the theme ({@code ToneWords.nearest}), and each is a note that names the colour written, so the change is never silent. A gradient is the table's colour scale
+     * ({@code heat}); a card has none. An icon rule is the icon of its level, and a tone for the glyphs that look alike (traffic, flags); a card draws no icon.
+     */
+    private static void colours(ReportMigrator m, String type, Map<?, ?> f, String at) {
+        if (f.get("conditional") instanceof List<?> rules) {
+            for (int i = 0; i < rules.size(); i++) {
+                if (rules.get(i) instanceof Map<?, ?> r && r.get("colour") != null) {
+                    tone(m, at + ".conditional[" + i + "].colour", String.valueOf(r.get("colour")));
+                }
+            }
+        }
+        if (!(f.get("rules") instanceof List<?> rules)) {
+            return;
+        }
+        for (int i = 0; i < rules.size(); i++) {
+            if (!(rules.get(i) instanceof Map<?, ?> r)) {
+                continue;
+            }
+            String where = at + ".rules[" + i + "]";
+            switch (str(r.get("type"))) {
+                case "rule" -> {
+                    for (String k : List.of("colour", "background")) {
+                        if (r.get(k) != null) {
+                            tone(m, where + "." + k, str(r.get(k)));
+                        }
+                    }
+                }
+                case "values" -> {
+                    if (r.get("colours") instanceof Map<?, ?> cs) {
+                        cs.forEach((value, hex) -> tone(m, where + ".colours." + value, str(hex)));
+                    }
+                }
+                case "gradient" -> m.addNote("MIG-003", where, "the colour scale (" + str(r.get("min")) + (r.get("mid") == null ? "" : ", " + str(r.get("mid"))) + ", " + str(r.get("max")) + ") "
+                        + ("table".equals(type) ? "is the theme's colour scale (heat): the server writes where each figure lies between the column's smallest and largest"
+                        : "has no form on a '" + type + "' visual and is not drawn"));
+                case "icons" -> m.addNote("MIG-003", where, "the icon rule (" + str(r.get("icons")) + ") is the icon of its level"
+                        + ("table".equals(type) ? "" : ", not drawn on a '" + type + "' visual (the glyphs that look alike, traffic and flags, give a tone)") + "; the icon's colour is the theme's");
+                default -> { }
+            }
+        }
+    }
+
+    /** The note of one hex colour of a rule: it is shown as the nearest tone word of the theme (or none, when the nearest tone is a grey the ViewModel has no word for). */
+    private static void tone(ReportMigrator m, String at, String hex) {
+        if (!hex.matches("#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})")) {
+            return;
+        }
+        String word = com.ash.drishtiplatform.rupaka.report.SutraViews.toneOf(hex);
+        m.addNote("MIG-003", at, "the colour " + hex + " is shown as " + (word == null ? "no tone (its nearest tone of the theme is a grey the ViewModel has no word for)" : "the tone '" + word + "'")
+                + " (the nearest tone of the theme: a rule's colour is a tone word in a Sutra)");
     }
 
     /** A key the target kind has nowhere to put is never dropped silently: it is a note. */
@@ -156,13 +205,14 @@ final class Panels {
             if (entries.isEmpty()) {
                 continue;
             }
+            if (k != null && "kpi".equals(type) && "axis".equals(w)) {
+                m.addNote("MIG-001", at + ".wells.axis", "the kpi's axis (the series of its sparkline) has no form in a metric panel yet and is dropped: the figure is drawn without the line");
+                continue;
+            }
             if (k != null && !k.wells().contains(w)) {
                 m.addRefusal("MIG-105", at + ".wells." + w, "the visual '" + type + "' is a " + k.kind() + " panel in a Sutra, which takes the wells " + k.wells() + ", not '" + w + "'");
             }
-            if (k == null && entries.stream().anyMatch(e -> FieldParams.isParam(str(e)))) {
-                m.addRefusal("MIG-107", at + ".wells." + w, "a field parameter in the wells of the host kind rupaka." + type + " has no form in a Sutra: the host kind's own query reads its wells as written");
-            }
-            out.put(w, k == null ? entries : params(m, entries, at + ".wells." + w));
+            out.put(w, params(m, entries, at + ".wells." + w));                     // a host kind's wells take { param } as a panel's do (SPEC 2.14.6)
         }
         in.keySet().stream().filter(w -> !WELLS.contains(w) && !"field".equals(w)).forEach(w -> m.addNote("MIG-001", at + ".wells." + w, "'" + w + "' is not a well and is dropped"));
         return out;
@@ -189,19 +239,26 @@ final class Panels {
 
     private static void sortAndLimit(ReportMigrator m, Map<String, Object> v, Map<String, Object> p, boolean wells, String at) {
         Object s = v.get("sort");
-        if (s != null && wells && FieldParams.isParam(s instanceof Map<?, ?> sm ? str(sm.get("by")) : str(s).trim().split("\\s+")[0])) {
-            m.addRefusal("MIG-107", at + ".sort", "a sort by a field parameter ('" + (s instanceof Map<?, ?> sm ? str(sm.get("by")) : str(s)) + "') has no form in a Sutra: a sort names a field or a measure, "
-                    + "and a well takes { param: <control id> } only; sort by the field the parameter's default names, or by a measure");
-        } else if (s != null && wells) {
+        if (s != null && wells) {
             Map<String, Object> sort = new LinkedHashMap<>();
+            String by;
+            boolean desc;
             if (s instanceof Map<?, ?> sm) {
-                sort.put("by", str(sm.get("by")));
-                sort.put("desc", Boolean.TRUE.equals(sm.get("desc")));
+                by = str(sm.get("by"));
+                desc = Boolean.TRUE.equals(sm.get("desc"));
             } else {
                 String[] bits = str(s).trim().split("\\s+(?=(asc|desc)$)", 2);
-                sort.put("by", bits[0]);
-                sort.put("desc", bits.length > 1 && bits[1].equalsIgnoreCase("desc"));
+                by = bits[0];
+                desc = bits.length > 1 && bits[1].equalsIgnoreCase("desc");
             }
+            if (FieldParams.isParam(by)) {                                         // level 1.7: a sort's by may be { param: <control id> }, the form a well takes
+                Map<String, Object> ref = new LinkedHashMap<>();
+                ref.put("param", m.paramControl(by.substring(FieldParams.PREFIX.length())));
+                sort.put("by", ref);
+            } else {
+                sort.put("by", by);
+            }
+            sort.put("desc", desc);
             p.put("sort", sort);
         } else if (s != null) {
             m.addNote("MIG-001", at + ".sort", "sort is dropped: the visual has no wells to order");

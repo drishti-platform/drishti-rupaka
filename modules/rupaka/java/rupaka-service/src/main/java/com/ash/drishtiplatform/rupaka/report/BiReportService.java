@@ -109,7 +109,7 @@ public final class BiReportService implements RunQuestionSource {
         return out;
     }
 
-    /** How many answers each way of serving has given since start: {@code sutra}, {@code statement} and one count per {@code old:<reason>} ({@link OldBuilder}). */
+    /** How many answers each way of serving has given since start: {@code sutra}, {@code statement} and one count per {@code old:<reason>} ({@link OldBuilder}, none left). */
     public Map<String, Long> servedCounts() {
         Map<String, Long> out = new java.util.TreeMap<>();
         servedCount.forEach((k, v) -> out.put(k, v.sum()));
@@ -559,7 +559,7 @@ public final class BiReportService implements RunQuestionSource {
 
     /**
      * One visual of a statement's band, asked by the old query builder: a statement stays on its own runner (owner decision 9). The only caller that asks the old builder by
-     * choice; every other way in names a reason ({@link OldBuilder}) or is served as the Sutra.
+     * choice; every other way in is served as the Sutra.
      */
     public Map<String, Object> queryStatementBand(Principal p, String id, String yaml, String pageId, String visualId, JsonNode stateJson) {
         return query(p, id, yaml, pageId, visualId, stateJson, false, Route.STATEMENT);
@@ -850,15 +850,12 @@ public final class BiReportService implements RunQuestionSource {
     /** One visual ready to ask: {@code visual} with any field parameter's choice in place ({@code resolved} when one was), and the dataset item it asks. */
     private record Prepared(Report report, Report.Visual visual, BiStore.Item dsItem, Dataset dataset, VisualQueries.Built built, boolean resolved, Lowered lowered, String servedBy) {}
 
-    /** How one visual is to be served: as its Sutra's panel, as a statement's band by the old builder, or by the old builder for the named reason of the entry that asks. */
-    private record Route(boolean statement, OldBuilder entry) {
+    /** How one visual is to be served: as its Sutra's panel, or as a statement's band by the old builder (the one way left that asks it). */
+    private record Route(boolean statement) {
 
-        static final Route SUTRA = new Route(false, null);
-        static final Route STATEMENT = new Route(true, null);
+        static final Route SUTRA = new Route(false);
+        static final Route STATEMENT = new Route(true);
     }
-
-    /** What {@link #lowered} found: the visual as its Sutra's panel, or the reason the old builder serves it. */
-    private record Attempt(Prepared prepared, OldBuilder old) {}
 
     /** A visual served as the panel of its Sutra: the lowered query, the panel, what the reader did as slots, the host's time, and the reader's what-if values. */
     private record Lowered(Map<String, Object> query, com.ash.drishtiplatform.rachana.model.Panel panel, LoweredHost.Slots slots, LoweredHost.Time time, Map<String, Object> whatIf, String model, ReportState.Mark rows, Long since) {}
@@ -894,25 +891,20 @@ public final class BiReportService implements RunQuestionSource {
                 d -> datasets.alignedDate(own.dataset(), d));                  // the report's as-of rule (2.6.7 patch): per-table, aligned, a date or a name
         Report.Visual drawn = FieldParams.resolve(visual, l.params(), state.params());     // the reader's field-parameter choices (2.6.0)
         BiStore.Item dsItem = DatasetService.withParams(own.item(), state.params());        // and their what-if values, as MQ v2 params
-        String servedBy = route.statement() ? OldBuilder.STATEMENT : route.entry() == null ? null : route.entry().served();
-        if (!route.statement() && route.entry() == null) {
-            Attempt attempt = lowered(l, report, page, drawn, visual, asked, own, dsItem);
-            if (attempt.prepared() != null) {
-                return attempt.prepared();
-            }
-            servedBy = attempt.old().served();
+        if (!route.statement()) {
+            return lowered(l, report, page, drawn, visual, asked, own, dsItem);
         }
         VisualQueries.Built built = VisualQueries.build(report, page, drawn, state, own.dataset(), props, (field, n, by, desc, context, from, to) -> top(p, dsItem, field, n, by, desc, context, from, to),
                 l.sets());
-        return new Prepared(report, drawn, dsItem, own.dataset(), built, drawn != visual, null, servedBy);
+        return new Prepared(report, drawn, dsItem, own.dataset(), built, drawn != visual, null, OldBuilder.STATEMENT);
     }
 
     /**
-     * The visual as the panel of the report's Sutra, or the reason ({@link OldBuilder}) the old builder serves it today. Any other cause is an error: a report that does not
-     * migrate or compile, a service whose model layer was never wired, a visual with no lowered query. {@code asked} is the reader's state before the report's as-of rule: the
+     * The visual as the panel of the report's Sutra. Any cause that stops it is an error in words, never a fall-back to the old builder: a report the migrator refuses, one that does not
+     * compile, a service whose model layer was never wired, a visual with no lowered query. {@code asked} is the reader's state before the report's as-of rule: the
      * host works that rule out itself.
      */
-    private Attempt lowered(Loaded l, Report report, Report.Page page, Report.Visual drawn, Report.Visual visual, ReportState asked, DatasetSet.Entry own, BiStore.Item dsItem) {
+    private Prepared lowered(Loaded l, Report report, Report.Page page, Report.Visual drawn, Report.Visual visual, ReportState asked, DatasetSet.Entry own, BiStore.Item dsItem) {
         if (catalog == null || mq == null) {
             throw new IllegalStateException("the report service serves no Sutra: BiReportService.serving(catalog, mq) was never called");
         }
@@ -920,7 +912,7 @@ public final class BiReportService implements RunQuestionSource {
         if (plan.isEmpty()) {
             String refused = l.text() == null ? null : SutraPlans.refusal(l.text(), l.tables());
             if (refused != null) {
-                return new Attempt(null, OldBuilder.MIGRATION_REFUSED);                      // the migrator names what it refuses, in words; the old builder serves it until that has a form
+                throw new DrishtiException(ErrorCode.REPORT_DATASET, "the report cannot be served: the migrator refuses it (" + refused + ")");   // in the migrator's words
             }
             throw new DrishtiException(ErrorCode.REPORT_DATASET, "the report migrates to a Sutra that does not compile, so it cannot be served: " + SutraPlans.compileError(l.text(), l.tables()));
         }
@@ -954,7 +946,7 @@ public final class BiReportService implements RunQuestionSource {
             throw new DrishtiException(ErrorCode.REPORT_STATE, e.getMessage());
         }
         Lowered lw = new Lowered(query, panel, slots, time, DatasetService.paramsOf(dsItem), dsItem.id(), asked.rows(), asked.since());
-        return new Attempt(new Prepared(report, drawn, dsItem, own.dataset(), new VisualQueries.Built(SutraPlans.describing(filled), null, List.of()), drawn != visual, lw, OldBuilder.SUTRA), null);
+        return new Prepared(report, drawn, dsItem, own.dataset(), new VisualQueries.Built(SutraPlans.describing(filled), null, List.of()), drawn != visual, lw, OldBuilder.SUTRA);
     }
 
     /** The host's answer for a visual served as a Sutra's panel, as {@code who} (their row rules, their masks). */
@@ -1053,7 +1045,7 @@ public final class BiReportService implements RunQuestionSource {
         if (live != null) {
             out.put("live", live);
         }
-        SutraViews.Painted view = SutraViews.panel(pre.visual(), out, java.util.List.of(), pre.dataset());
+        SutraViews.Painted view = SutraViews.panel(pre.visual(), pre.lowered().panel(), pre.lowered().slots().params(), out, java.util.List.of(), pre.dataset());
         if (view != null) {
             out.put("view", view.view());           // the ViewModel Rachana's ViewBuilder bound over the rows above (SutraViews); the answer above is unchanged
             out.put("viewFields", view.fields());   // the field of the view's rows by the answer's column name

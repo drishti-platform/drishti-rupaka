@@ -206,6 +206,7 @@ class BiReportApiTest {
                           - { id: treemap, type: treemap, title: Treemap, at: { x: 0, y: 6, w: 4, h: 4 }, wells: { axis: [trades.desk], values: [Notional] } }
                           - { id: gauge, type: gauge, title: Gauge, at: { x: 4, y: 6, w: 4, h: 4 }, wells: { values: [Notional] } }
                           - { id: sun, type: sunburst, title: Sunburst, at: { x: 8, y: 6, w: 4, h: 4 }, wells: { axis: [trades.desk, trades.book], values: [Notional] } }
+                          - { id: bars, type: table, title: Bars, at: { x: 0, y: 10, w: 6, h: 4 }, wells: { columns: [trades.desk, Notional] }, format: { dataBars: [Notional], totals: true } }
                     """);
             Files.writeString(reports.resolve("live-report.report.yaml"), """
                     report: live-report
@@ -678,12 +679,24 @@ class BiReportApiTest {
         }
     }
 
-    /** P5 step 0: the gauge is the old painter's again (the ViewModel dial loses the value's format and the minimum); the answer says so and carries no ViewModel. */
+    /** P5 step 2: data bars and the engine's totals are the table's own words (Cell.bar, totalFrom), not a reason for the old painter. */
     @Test @Order(11)
-    void theGaugeIsPaintedByTheOldPainter() throws Exception {
+    void aTableWithDataBarsAndTotalsIsTheViewModelsToo() throws Exception {
+        JsonNode a = ok(call("POST", "/api/v1/bi/reports/file:report:painter-kinds/query", rita(), "{\"page\":\"main\",\"visual\":\"bars\",\"state\":{\"dates\":{\"from\":\"2026-10-08\",\"to\":\"2026-10-08\"}}}"));
+        assertThat(a.path("paintedBy").asText()).isEqualTo("sutra");
+        JsonNode table = a.path("view").path("panels").get(0).path("data");
+        assertThat(table.path("rows").get(0).path("cells").get(1).path("bar").isNumber()).as("the data bar").isTrue();
+        assertThat(table.path("total").path("cells").get(1).path("text").asText()).as("the engine's total of Notional, as the old page footed it").isNotBlank();
+    }
+
+    /** P5 step 2: the gauge is the ViewModel's dial (language 1.7: min, show, tone), printing the value in the measure's format. */
+    @Test @Order(11)
+    void theGaugeIsTheViewModelDialOfTheAnswersFirstRow() throws Exception {
         JsonNode a = ok(call("POST", "/api/v1/bi/reports/file:report:painter-kinds/query", rita(), "{\"page\":\"main\",\"visual\":\"gauge\",\"state\":{\"dates\":{\"from\":\"2026-10-08\",\"to\":\"2026-10-08\"}}}"));
-        assertThat(a.path("paintedBy").asText()).isEqualTo("old:GAUGE");
-        assertThat(a.path("view").isMissingNode() || a.path("view").isNull()).isTrue();
+        assertThat(a.path("paintedBy").asText()).isEqualTo("sutra");
+        JsonNode dial = a.path("view").path("panels").get(0);
+        assertThat(dial.path("kind").asText()).isEqualTo("gauge");
+        assertThat(dial.path("data").path("tone").asText()).as("the old dial was one colour: the painter's own thresholds stay off").isEqualTo("link");
     }
 
     /** P2: a card and a table are painted from the ViewModel Rachana binds over the answer's rows: the cell text is the server's, and the rows are the answer's. */
@@ -1312,5 +1325,81 @@ class BiReportApiTest {
         }
         soft.assertThat(ask(LAKE, rita(), "by-desk", "{}").path("marks").has("staleSince")).as("a report over a source that is not behind").isFalse();
         soft.assertAll();
+    }
+    // ---- the canvas's host (StudioHost port 1): /api/v1/bi/studio/{check,preview,open} and the item API as its store -------------------------------
+
+    JsonNode studio(String op, String who, String text) throws Exception {
+        return ok(call("POST", "/api/v1/bi/studio/" + op, who, json.createObjectNode().put("sutra", text).put("date", "2026-10-08")));
+    }
+
+    static int lineOf(String text, String needle) {
+        List<String> lines = text.lines().toList();
+        for (int i = 0; i < lines.size(); i++) {
+            if (lines.get(i).contains(needle)) {
+                return i + 1;
+            }
+        }
+        throw new AssertionError(needle);
+    }
+
+    static JsonNode vmPanel(JsonNode answer, String id) {
+        for (JsonNode p : answer.path("viewModel").path("panels")) {
+            if (p.path("id").asText().equals(id)) {
+                return p;
+            }
+        }
+        throw new AssertionError("no panel " + id + " in " + answer);
+    }
+
+    @Test @Order(101)
+    void theCanvasPreviewIsThePostedDraftAnsweredAsThePublishedAnswerWithTheSourceLineOfEachPanel() throws Exception {
+        JsonNode p = studio("preview", rita(), ASK_SUTRA);
+        JsonNode asked = ask(personal("rita", "bi-risk"), null, "2026-10-08");
+        assertThat(p.path("viewModel").path("panels")).as("one painted panel per panel of the Sutra, the note too").hasSize(3);
+        assertThat(vmPanel(p, "by-desk").path("srcLine").asInt()).as("the line of the item that made the panel").isEqualTo(lineOf(ASK_SUTRA, "id: by-desk"));
+        assertThat(vmPanel(p, "total").path("srcLine").asInt()).isEqualTo(lineOf(ASK_SUTRA, "id: total"));
+        assertThat(vmPanel(p, "total").has("error")).as("a metric of wells is painted").isFalse();
+        assertThat(vmPanel(p, "note").path("error").asText()).as("a panel that is not drawn is said in words, not left out").contains("no wells");
+        assertThat(vmPanel(p, "note").path("srcLine").asInt()).isEqualTo(lineOf(ASK_SUTRA, "id: note"));
+        JsonNode shown = vmPanel(p, "by-desk").path("data").path("options").path("answer");
+        assertThat(shown.path("rows")).as("the rows of the draft are the published answer's: the same function asked them").isEqualTo(panel(asked, "by-desk").path("rows"));
+        assertThat(p.path("marks")).as("the marks of the answers, per panel").isNotEmpty();
+        JsonNode mine = studio("preview", hana(), ASK_SUTRA);
+        assertThat(byFirst(vmPanel(mine, "by-desk").path("data").path("options").path("answer"), 1)).as("a desk head sees her desk in a draft too: the preview is as the person").containsOnlyKeys("DESK-A");
+    }
+
+    @Test @Order(102)
+    void theCanvasChecksWithTheServersCompilerAndOpensAnOldReportConvertedInBlockStyleWithoutWritingIt() throws Exception {
+        assertThat(studio("check", rita(), ASK_SUTRA).path("problems")).isEmpty();
+        JsonNode bad = studio("check", rita(), ASK_SUTRA.replace("kind: chart", "kind: nonesuch"));
+        assertThat(bad.path("problems")).isNotEmpty();
+        assertThat(bad.path("problems").get(0).path("range").path("start").path("line").asInt()).isPositive();
+        JsonNode old = ok(call("GET", "/api/v1/bi/items/" + REPORT, rita(), null));
+        String oldBody = old.path("body").asText();
+        JsonNode opened = ok(call("POST", "/api/v1/bi/studio/open", rita(), json.createObjectNode().put("body", oldBody)));
+        assertThat(opened.path("migrated").asBoolean()).isTrue();
+        String text = opened.path("text").asText();
+        assertThat(text).contains("\nrachana: 1.7\n");
+        assertThat(studio("check", rita(), text).path("problems")).as("the converted report compiles with the server's compiler").isEmpty();
+        assertThat(studio("preview", rita(), text).path("viewModel").path("panels")).as("and previews with real data").isNotEmpty().allSatisfy(x -> assertThat(x.path("srcLine").asInt()).isPositive());
+        assertThat(ok(call("GET", "/api/v1/bi/items/" + REPORT, rita(), null)).path("body").asText()).as("opening converted nothing in place").isEqualTo(oldBody);
+        JsonNode same = ok(call("POST", "/api/v1/bi/studio/open", rita(), json.createObjectNode().put("body", ASK_SUTRA)));
+        assertThat(same.path("migrated").asBoolean()).isFalse();
+        assertThat(same.path("text").asText()).as("a Sutra opens as the same bytes").isEqualTo(ASK_SUTRA);
+    }
+
+    @Test @Order(103)
+    void aSutraSavedThroughTheItemApiIsTheSameBytesBackAndItsEtagIsTheVersionAStaleOneIsRefused() throws Exception {
+        JsonNode made = ok(call("POST", "/api/v1/bi/workspaces/me/items", wes(), json.createObjectNode().put("kind", "report").put("title", "Canvas draft").put("body", ASK_SUTRA)));
+        String id = made.path("id").asText(), etag = made.path("etag").asText();
+        assertThat(ok(call("GET", "/api/v1/bi/items/" + id, wes(), null)).path("body").asText()).as("bytes in = bytes out").isEqualTo(ASK_SUTRA);
+        String edited = ASK_SUTRA.replace("title: Notional by desk", "title: By desk").replace("\n", "\r\n") + "# no final newline";     // CRLF and an unterminated last line survive a save
+        JsonNode saved = ok(call("PUT", "/api/v1/bi/items/" + id, wes(), json.createObjectNode().put("body", edited).put("baseEtag", etag)));
+        assertThat(saved.path("body").asText()).isEqualTo(edited);
+        assertThat(saved.path("etag").asText()).as("the version moves with the save").isNotEqualTo(etag);
+        refused(call("PUT", "/api/v1/bi/items/" + id, wes(), json.createObjectNode().put("body", ASK_SUTRA).put("baseEtag", etag)), 409, "DRS-9007");
+        assertThat(ok(call("GET", "/api/v1/bi/items/" + id, wes(), null)).path("body").asText()).as("the refused save wrote nothing").isEqualTo(edited);
+        call("GET", "/api/v1/bi/reports/" + id, wes(), null).andExpect(status().isOk()).andExpect(jsonPath("$.valid").value(false)).andExpect(jsonPath("$.problems[0].code").value("DRS-9030"))
+                .andExpect(jsonPath("$.problems[0].message").value(org.hamcrest.Matchers.containsString("open it in the canvas")));     // the report page says so in words, never a parser error about unknown keys
     }
 }
