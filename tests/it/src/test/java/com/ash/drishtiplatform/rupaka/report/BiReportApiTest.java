@@ -182,6 +182,7 @@ class BiReportApiTest {
                           - { id: treemap, type: treemap, title: Treemap, at: { x: 0, y: 6, w: 4, h: 4 }, wells: { axis: [trades.desk], values: [Notional] } }
                           - { id: gauge, type: gauge, title: Gauge, at: { x: 4, y: 6, w: 4, h: 4 }, wells: { values: [Notional] } }
                           - { id: sun, type: sunburst, title: Sunburst, at: { x: 8, y: 6, w: 4, h: 4 }, wells: { axis: [trades.desk, trades.book], values: [Notional] } }
+                          - { id: bars, type: table, title: Bars, at: { x: 0, y: 10, w: 6, h: 4 }, wells: { columns: [trades.desk, Notional] }, format: { dataBars: [Notional], totals: true } }
                     """);
             Files.writeString(reports.resolve("live-report.report.yaml"), """
                     report: live-report
@@ -654,12 +655,24 @@ class BiReportApiTest {
         }
     }
 
-    /** P5 step 0: the gauge is the old painter's again (the ViewModel dial loses the value's format and the minimum); the answer says so and carries no ViewModel. */
+    /** P5 step 2: data bars and the engine's totals are the table's own words (Cell.bar, totalFrom), not a reason for the old painter. */
     @Test @Order(11)
-    void theGaugeIsPaintedByTheOldPainter() throws Exception {
+    void aTableWithDataBarsAndTotalsIsTheViewModelsToo() throws Exception {
+        JsonNode a = ok(call("POST", "/api/v1/bi/reports/file:report:painter-kinds/query", rita(), "{\"page\":\"main\",\"visual\":\"bars\",\"state\":{\"dates\":{\"from\":\"2026-10-08\",\"to\":\"2026-10-08\"}}}"));
+        assertThat(a.path("paintedBy").asText()).isEqualTo("sutra");
+        JsonNode table = a.path("view").path("panels").get(0).path("data");
+        assertThat(table.path("rows").get(0).path("cells").get(1).path("bar").isNumber()).as("the data bar").isTrue();
+        assertThat(table.path("total").path("cells").get(1).path("text").asText()).as("the engine's total of Notional, as the old page footed it").isNotBlank();
+    }
+
+    /** P5 step 2: the gauge is the ViewModel's dial (language 1.7: min, show, tone), printing the value in the measure's format. */
+    @Test @Order(11)
+    void theGaugeIsTheViewModelDialOfTheAnswersFirstRow() throws Exception {
         JsonNode a = ok(call("POST", "/api/v1/bi/reports/file:report:painter-kinds/query", rita(), "{\"page\":\"main\",\"visual\":\"gauge\",\"state\":{\"dates\":{\"from\":\"2026-10-08\",\"to\":\"2026-10-08\"}}}"));
-        assertThat(a.path("paintedBy").asText()).isEqualTo("old:GAUGE");
-        assertThat(a.path("view").isMissingNode() || a.path("view").isNull()).isTrue();
+        assertThat(a.path("paintedBy").asText()).isEqualTo("sutra");
+        JsonNode dial = a.path("view").path("panels").get(0);
+        assertThat(dial.path("kind").asText()).isEqualTo("gauge");
+        assertThat(dial.path("data").path("tone").asText()).as("the old dial was one colour: the painter's own thresholds stay off").isEqualTo("link");
     }
 
     /** P2: a card and a table are painted from the ViewModel Rachana binds over the answer's rows: the cell text is the server's, and the rows are the answer's. */

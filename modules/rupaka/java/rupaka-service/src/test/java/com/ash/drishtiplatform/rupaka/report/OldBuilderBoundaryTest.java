@@ -35,8 +35,8 @@ import org.junit.jupiter.api.Test;
 @Tag("kernel")
 class OldBuilderBoundaryTest {
 
-    /** Today's reasons: shrink-only. */
-    private static final Set<String> TODAY = Set.of("MIGRATION_REFUSED");
+    /** Today's reasons: shrink-only. None is left: the last, MIGRATION_REFUSED, went with the sort by a field parameter (level 1.7, P5 step 2). */
+    private static final Set<String> TODAY = Set.of();
 
     private static final Path MAIN = Path.of("src/main/java/com/ash/drishtiplatform/rupaka");
 
@@ -44,6 +44,13 @@ class OldBuilderBoundaryTest {
     void theListOfReasonsOnlyShrinks() {
         Set<String> now = Arrays.stream(OldBuilder.values()).map(Enum::name).collect(Collectors.toSet());
         assertThat(TODAY).as("a reason that is no more is removed from this list too; a new one is never added").containsAll(now);
+        assertThat(now).as("the pre-drill check wants it empty").isEmpty();
+    }
+
+    @Test
+    void aReportTheMigratorRefusesIsAnErrorInWordsNotAFallBackToTheOldBuilder() throws IOException {
+        String service = Files.readString(MAIN.resolve("report/BiReportService.java"));
+        assertThat(service).contains("the migrator refuses it (").doesNotContain("OldBuilder.MIGRATION");
     }
 
     @Test
