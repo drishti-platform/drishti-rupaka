@@ -122,6 +122,13 @@ public final class ExpectedValueRunner {
         this.datasetTests = t;
     }
 
+    private volatile com.ash.drishtiplatform.rupaka.report.SutraAsk sutra;
+
+    /** The Sutra route: a report item whose body is a Sutra (saved from the canvas) has its tests run through it (set by the configuration). */
+    public void sutra(com.ash.drishtiplatform.rupaka.report.SutraAsk s) {
+        this.sutra = s;
+    }
+
     public ExpectedValueRunner(BiService bi, DatasetService datasets, BiReportService reports, AuditLog audit) {
         this.bi = bi;
         this.datasets = datasets;
@@ -196,6 +203,9 @@ public final class ExpectedValueRunner {
             }
             return out;
         }
+        if (com.ash.drishtiplatform.rupaka.report.SutraAsk.isSutra(body)) {
+            return sutraTests(p, body, chosen);
+        }
         ReportParser.Result r = ReportParser.parse(body);
         Report report = r.report();
         if (report == null) {
@@ -205,6 +215,76 @@ public final class ExpectedValueRunner {
             out.add(reportTest(p, item, report, draftText ? body : null, t, chosen));
         }
         return out;
+    }
+
+    // ---- the tests of a Sutra ----------------------------------------------------------------------------------------
+
+    /**
+     * The {@code tests:} of a Sutra (language 1.7): the old words, with {@code panel} where an old report said {@code visual}. A panel test is that panel answered through the
+     * Sutra route as the role; a measure test is asked of the Sutra's model. The outcomes are the report's own ({@link Outcome}), so the endpoint and the publish gate speak the
+     * same words for both forms.
+     */
+    private List<Outcome> sutraTests(Principal p, String body, String chosen) {
+        com.ash.drishtiplatform.rupaka.report.SutraAsk ask = sutra;
+        if (ask == null) {
+            throw new DrishtiException(ErrorCode.REPORT_STATE, "this server serves no Sutra, so the tests of a Sutra cannot be run");
+        }
+        Object raw = com.ash.drishtiplatform.rupaka.report.SutraAsk.testsOf(body);
+        if (!(raw instanceof List<?> list) || list.isEmpty()) {
+            return List.of();
+        }
+        List<ExpectedValue.Problem> problems = new ArrayList<>();
+        List<ExpectedValue> parsed = parseSutraTests(list, problems);
+        if (!problems.isEmpty()) {
+            throw new DrishtiException(ErrorCode.REPORT_INVALID, "the Sutra's tests have errors: " + problems.get(0).path() + ": " + problems.get(0).message().replace("visual", "panel"));
+        }
+        List<Outcome> out = new ArrayList<>();
+        for (ExpectedValue t : parsed) {
+            out.add(sutraTest(p, ask, body, t, chosen));
+        }
+        return out;
+    }
+
+    /**
+     * The {@code tests:} of a Sutra as {@link ExpectedValue}s: the Sutra's {@code panel} is read as the record's {@code visual} (the same key, the word the framework's parser knows),
+     * so the record's {@code visual()} holds a panel id.
+     */
+    public static List<ExpectedValue> parseSutraTests(List<?> list, List<ExpectedValue.Problem> problems) {
+        var tree = JSON.createArrayNode();
+        for (Object o : list) {
+            ObjectNode n = JSON.valueToTree(o);
+            if (n.has("panel")) {
+                n.set("visual", n.remove("panel"));
+            }
+            tree.add(n);
+        }
+        return ExpectedValue.parse(tree, "tests", true, problems);
+    }
+
+    private Outcome sutraTest(Principal p, com.ash.drishtiplatform.rupaka.report.SutraAsk ask, String body, ExpectedValue t, String chosen) {
+        String role = roleOf(t, chosen);
+        String kind = t.visual() != null ? "panel" : "measure";
+        String target = t.visual() != null ? t.visual() : t.measure();
+        try {
+            Principal as = as(p, role);
+            if (t.visual() == null) {
+                String model = ask.modelOf(body);
+                if (model == null) {
+                    throw new DrishtiException(ErrorCode.REPORT_STATE, "the Sutra names no model, so a measure test has nothing to ask");
+                }
+                ModelQuery q = new ModelQuery(t.by(), List.of(t.measure()), filters(t), date(t), date(t), List.of(), 5000, "auto");
+                return judge(t, kind, target, datasets.ask(as, com.ash.drishtiplatform.framework.server.analytics.host.query.DatasetService.modelRef(model), q, false), t.measure(), role);
+            }
+            List<com.ash.drishtiplatform.rupaka.report.ReportState.Carry> carry = t.filters().stream()
+                    .map(c -> new com.ash.drishtiplatform.rupaka.report.ReportState.Carry(c.field(), c.op(), new ArrayList<Object>(c.values()))).toList();
+            com.ash.drishtiplatform.rupaka.report.SutraAsk.Tested tested = ask.test(as, body, t.visual(), carry, t.date());
+            if (tested.measures().isEmpty()) {
+                throw new DrishtiException(ErrorCode.REPORT_VISUAL, "the panel '" + t.visual() + "' asks for no measure, so it shows no number");
+            }
+            return judge(t, kind, target, tested.result(), t.column() != null ? t.column() : tested.measures().get(0), role);
+        } catch (DrishtiException e) {
+            return new Outcome(t.label(), kind, target, t.expectText(), null, "error", e.getMessage(), role);
+        }
     }
 
     // ---- one test ----------------------------------------------------------------------------------------------------

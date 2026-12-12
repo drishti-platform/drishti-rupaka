@@ -61,9 +61,10 @@ class SutraCheckTest {
         assertThat(m.ok()).as(String.valueOf(m.refusals())).isTrue();
         Sutra sutra = SutraProbe.parse(m.yaml());
         List<ExpectedValue.Problem> problems = new ArrayList<>();
-        List<ExpectedValue> tests = ExpectedValue.parse(JSON.valueToTree(sutra.extension("tests")), "tests", true, problems);
+        List<ExpectedValue> tests = ExpectedValueRunner.parseSutraTests((List<?>) sutra.extension("tests"), problems);
         assertThat(problems).isEmpty();
-        ExpectedValue card = tests.stream().filter(t -> "trades".equals(t.visual())).findFirst().orElseThrow();
+        String panelId = m.ids().panels().values().stream().map(x -> x.get("trades")).filter(java.util.Objects::nonNull).findFirst().orElseThrow();
+        ExpectedValue card = tests.stream().filter(t -> panelId.equals(t.visual())).findFirst().orElseThrow();       // a Sutra test names the panel the visual became
         ExpectedValue wrong = new ExpectedValue("The trades card is wrong", card.visual(), card.measure(), card.by(), card.row(), card.column(), card.filters(), card.date(), card.expect() + 1,
                 card.min(), card.max(), card.absolute(), card.percent(), card.role());
 
@@ -72,7 +73,6 @@ class SutraCheckTest {
         ModelView view = MqHarness.model(texts.model(), k -> Optional.empty(), texts.tables().toArray(String[]::new));
         Dataset flat = view.flat();
         Map<String, ModelDef.Parameter> params = view.def().calculation() == null ? Map.of() : view.def().calculation().parameters();
-        String panelId = m.ids().panels().values().stream().map(x -> x.get(card.visual())).filter(java.util.Objects::nonNull).findFirst().orElseThrow();
         Map<String, Object> query = Lowering.queries(sutra).stream().filter(q -> panelId.equals(q.get("panel"))).findFirst().orElseThrow();
         Panel panel = Lowering.flatten(sutra.panels()).stream().filter(p -> p.id().equals(panelId)).findFirst().orElseThrow();
 

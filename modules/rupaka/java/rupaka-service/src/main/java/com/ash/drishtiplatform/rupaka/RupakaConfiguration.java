@@ -239,7 +239,8 @@ public class RupakaConfiguration {
     @Bean
     public ExpectedValueRunner expectedValueRunner(BiService bi, DatasetService datasets, BiReportService reports, AuditLog audit,
             org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.server.analytics.host.sql.SqlService> sqlService,
-            org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.server.analytics.host.sql.SqlProperties> sqlProps, ModelCatalog catalog) {
+            org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.server.analytics.host.sql.SqlProperties> sqlProps, ModelCatalog catalog,
+            org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.rupaka.report.SutraAsk> sutraAsk) {
         bi.drawCheck(reports::errors);                                  // propose, approve and publish refuse a report that cannot be drawn
         ExpectedValueRunner runner = new ExpectedValueRunner(bi, datasets, reports, audit);
         com.ash.drishtiplatform.framework.server.analytics.host.sql.SqlService sql = sqlService.getIfAvailable();
@@ -249,6 +250,7 @@ public class RupakaConfiguration {
             runner.datasetTests((as, body, model, text) -> sql.answer(model == null ? catalog.bindText(as, body) : catalog.bind(as, model),   // a dataset's data tests
                     model == null ? "dataset" : model, text, null));
         }
+        runner.sutra(sutraAsk.getIfAvailable());                         // a Sutra item's tests: the same endpoint, the same gate
         bi.testGate(runner::failures);                                   // publishing runs the item's tests (docs/guides/bi/README.md › Reports: the YAML, the visuals and how they behave, section 14)
         return runner;
     }

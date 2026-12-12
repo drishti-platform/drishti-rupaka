@@ -46,7 +46,7 @@ public final class RupakaItemHooks implements BiItemHooks {
 
     @Override
     public void checkOnPublish(BiStore.Item i) {
-        if ("report".equals(i.kind()) && !i.body().isBlank()) {
+        if ("report".equals(i.kind()) && !i.body().isBlank() && !com.ash.drishtiplatform.rupaka.report.SutraAsk.isSutra(i.body())) {       // a Sutra the canvas saved is checked by the compiler (BiReportService.errors, the draw check)
             ReportParser.Result r = ReportParser.parse(i.body());
             if (!r.ok()) {
                 throw new DrishtiException(ErrorCode.REPORT_INVALID, "'" + i.title() + "' cannot be published: " + r.firstError() + " (check it in the designer)");
