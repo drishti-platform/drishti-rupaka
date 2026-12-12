@@ -15,53 +15,184 @@
  */
 package com.ash.drishtiplatform.rupaka.report;
 
+import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
+import com.ash.drishtiplatform.rachana.Rachana;
+import com.ash.drishtiplatform.rachana.RachanaOptions;
+import com.ash.drishtiplatform.rachana.api.Node;
+import com.ash.drishtiplatform.rachana.bind.Binder;
+import com.ash.drishtiplatform.rachana.bind.Entity;
+import com.ash.drishtiplatform.rachana.bind.EntityRef;
+import com.ash.drishtiplatform.rachana.bind.TableProvider;
+import com.ash.drishtiplatform.rachana.bind.ViewBuilder;
+import com.ash.drishtiplatform.rachana.control.BusinessDays;
+import com.ash.drishtiplatform.rachana.el.BusinessCalendar;
+import com.ash.drishtiplatform.rachana.model.Sutra;
+import com.ash.drishtiplatform.rachana.profile.Profile;
+import com.ash.drishtiplatform.rachana.view.ViewJson;
+import com.ash.drishtiplatform.rachana.view.ViewModel;
+import com.ash.drishtiplatform.rupaka.report.migrate.ReportMigrator;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.time.Duration;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
 /**
- * One visual served as a Sutra panel, as the ViewModel panel the Elements painter draws (drishti-views). The chart kinds the ViewModel has no panel kind for, and
- * every chart that carries the report's format, travel as the host kind {@code rupaka.report} (Rūpaka's bridge, {@code META-INF/drishti/host-kinds.yaml}; not a published Elements kind; the list shrinks with {@link OldPainter} and goes with the old painter): the
- * panel holds the server's answer unchanged, so every figure, bin and box value is the server's and the browser adds nothing. {@code marks} are the distinct values
- * of the visual's first axis (or details) column, in the answer's order, the marks a click can name. Stateless; a kind not listed gets no view (the page draws it as
- * before; see docs/i10b-painter-gap in the plans).
+ * One visual served as a Sutra panel: the thin call of Rachana's {@link ViewBuilder} over the rows {@link LoweredHost} answered (Rachana SPEC 2.14.7: the lowered panel reads
+ * {@code rows: $.<panel>}, the entry the host fills with the answer). The only thing done here is naming: {@link PanelWords} says, per visual type, which answer column is which
+ * word of the panel kind (label, value, x, y ...); Rachana's {@link Binder} writes every figure ({@code Cell.text} through {@code Formats}, the tone, the series), and the
+ * painter (Drishti Elements' views library) draws the ViewModel it gets. There is no second ViewModel producer and no number formatter here.
+ *
+ * <p>The types in {@link #PANEL_KINDS} are painted from the ViewModel of the migrated panel's kind. The chart kinds the ViewModel has no panel for yet travel as the host kind
+ * {@code rupaka.report} (Rūpaka's bridge, {@code META-INF/drishti/host-kinds.yaml}; not a published Elements kind; {@link #BRIDGE_KINDS} shrinks with {@link OldPainter} and goes with
+ * the old painter): the panel holds the server's answer unchanged. Stateless.
  */
 public final class SutraViews {
 
-    /** The visual types served as the host kind {@code report}. */
-    public static final Set<String> REPORT_KINDS = Set.of("bar", "column", "line", "area", "combo", "pie", "donut", "funnel", "histogram", "calendar", "heatmap",
-            "scatter", "bubble", "waterfall", "treemap", "map", "gauge");
+    /** The visual types drawn from a ViewModel panel of their own kind. */
+    public static final Set<String> PANEL_KINDS = Set.of("table", "multirow-card", "card", "kpi", "waterfall", "treemap", "scatter", "bubble", "sunburst", "icicle");
+
+    /** The visual types served as the host kind {@code rupaka.report} (the bridge; shrink-only). */
+    public static final Set<String> BRIDGE_KINDS = Set.of("bar", "column", "line", "area", "combo", "pie", "donut", "funnel", "histogram", "calendar", "heatmap", "map");
+
+    /** Every visual type the Sutra painter draws. */
+    public static final Set<String> REPORT_KINDS = Set.of("table", "multirow-card", "card", "kpi", "waterfall", "treemap", "scatter", "bubble", "sunburst", "icicle", "bar", "column", "line",
+            "area", "combo", "pie", "donut", "funnel", "histogram", "calendar", "heatmap", "map");
 
     /** The bridge host kind: Rūpaka's own, drawn by the report page over the public report part. */
     public static final String HOST_KIND = "rupaka.report";
 
+    /** The format names the old page knew that {@code formats.yaml} spells another way. */
+    private static final Map<String, String> OLD_NAMES = Map.of("share", "pct2", "pct", "pct2");
+    private static final Set<String> ROWLESS = Set.of("metric", "gauge");
+    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final Rachana RACHANA = Rachana.at(ReportMigrator.LEVEL, RachanaOptions.DEFAULTS, Profile.core());
+    private static final ViewBuilder BUILDER = new ViewBuilder(RACHANA.compiler(), RACHANA.formats(), new Binder(RACHANA.compiler(), RACHANA.formats()), TableProvider.NONE,
+            BusinessDays.of(LocalDate.of(2000, 1, 3), BusinessCalendar.of("WEEKENDS")), Duration.ofSeconds(2));
+
     private SutraViews() {}
 
+    /** The ViewModel of a visual (what the painter is given) and the names its fields go by. */
+    public record Painted(Map<String, Object> view, Map<String, String> fields) {}
+
     /**
-     * Who draws the visual of an answer: {@code sutra} when it carries a ViewModel panel, else {@code old:<TYPE>} ({@link OldPainter}). A visual that is neither is an error in
+     * Who draws the visual of an answer: {@code sutra} when it carries a ViewModel, else {@code old:<TYPE>} ({@link OldPainter}). A visual that is neither is an error in
      * words, never a quiet fall-back to the old painter.
      */
-    public static String paintedBy(Report.Visual visual, Map<String, Object> view) {
-        if (view != null) {
+    public static String paintedBy(Report.Visual visual, Painted painted) {
+        if (painted != null) {
             return OldPainter.SUTRA;
         }
         return OldPainter.of(visual.type()).map(OldPainter::painted).orElseThrow(() -> new IllegalStateException("The visual " + visual.id() + " (type " + visual.type()
                 + ") has no ViewModel panel and is not on the list of types the old painter still draws (OldPainter); it cannot be painted."));
     }
 
+    /** The format keys (and wells) that made the visual old-painted though its type is a panel kind (empty when the panel carries it whole): the answer's {@code oldBecause}. */
+    public static List<String> oldBecause(Report.Visual visual, Map<String, Object> answer) {
+        return visual == null || !(answer.get("rows") instanceof List<?> rows) ? List.of() : PanelWords.uncarriedUsed(visual, rows.size());
+    }
+
+    /** Whether a rule's colour has a tone word the panel can carry (red bad, green ok, amber warn). */
+    public static boolean hasToneWord(String hex) {
+        return PanelWords.hasToneWord(hex);
+    }
+
     /**
-     * The ViewModel panel of a visual, or null when the visual is not drawn by the painter yet.
+     * The ViewModel of a visual, or null when the visual is not drawn by the painter yet.
      *
-     * @param visual the visual as the report has it
+     * @param visual the visual as the report has it (its wells already resolved for a field parameter)
      * @param answer the answer of the visual ({@code columns}, {@code rows}, {@code meta}, {@code highlight}), as the page gets it
      * @param selected the values selected on this visual, or empty
+     * @param dataset the dataset the visual reads: the formats of its measures and columns (named formats of {@code formats.yaml}), or null
      */
-    public static Map<String, Object> panel(Report.Visual visual, Map<String, Object> answer, List<String> selected) {
+    public static Painted panel(Report.Visual visual, Map<String, Object> answer, List<String> selected, Dataset dataset) {
         if (visual == null || !REPORT_KINDS.contains(visual.type()) || !(answer.get("columns") instanceof List<?> cols) || !(answer.get("rows") instanceof List<?> rows)) {
             return null;
         }
+        if (BRIDGE_KINDS.contains(visual.type())) {
+            return new Painted(Map.of("panels", List.of(bridge(visual, answer, cols, rows, selected))), Map.of());
+        }
+        if (!PanelWords.uncarriedUsed(visual, rows.size()).isEmpty()) {
+            return null;                                      // a key the panel cannot carry yet: the old painter draws it (paintedBy old:<TYPE>), nothing is lost quietly
+        }
+        PanelWords.Mapped m = PanelWords.of(visual, cols, rows, answer.get("levels") instanceof List<?> l ? l : List.of(), formats(visual, cols, rows, dataset));
+        if (m == null) {
+            return null;
+        }
+        Map<String, Object> panel = new LinkedHashMap<>(m.panel());
+        panel.put("id", visual.id());
+        panel.put("title", visual.title() == null ? "" : visual.title());
+        if (!ROWLESS.contains(String.valueOf(panel.get("kind")))) {
+            panel.put("rows", "$.rows");                      // a metric and a gauge read their figure by an expression of the entry
+        }
+        Map<String, Object> doc = new LinkedHashMap<>();
+        doc.put("rachana", ReportMigrator.LEVEL);
+        doc.put("sutra", "visual");
+        doc.put("version", 1);
+        doc.put("panels", List.of(panel));
+        Sutra sutra;
+        try {
+            sutra = RACHANA.parser().parse(JSON.writeValueAsString(doc), "visual.sutra.yaml", "rupaka");
+        } catch (com.ash.drishtiplatform.rachana.SutraException | com.fasterxml.jackson.core.JsonProcessingException e) {
+            throw new IllegalStateException("the panel of the visual " + visual.id() + " (" + visual.type() + ") does not compile: " + e.getMessage(), e);
+        }
+        Entity data = new Entity(EntityRef.of("record", visual.id()), Node.of(Map.of("rows", m.rows())));
+        ViewModel built = BUILDER.build(ViewBuilder.Request.of(data, sutra));
+        for (ViewModel.PanelView p : built.panels()) {
+            if (p.error() != null) {
+                throw new IllegalStateException("the panel of the visual " + visual.id() + " (" + visual.type() + ") could not be bound: " + p.error());
+            }
+        }
+        @SuppressWarnings("unchecked")
+        Map<String, Object> tree = (Map<String, Object>) ViewJson.tree(built);
+        return new Painted(tree, m.fields());
+    }
+
+    /** The format name of each answer column, from the dataset: the measure's, else the column's of its table; a name {@code formats.yaml} does not hold is none. */
+    private static Map<String, String> formats(Report.Visual visual, List<?> cols, List<?> rows, Dataset ds) {
+        Map<String, String> out = new LinkedHashMap<>();
+        Object numberFormat = visual.format() == null ? null : visual.format().get("numberFormat");
+        for (int at = 0; at < cols.size(); at++) {
+            Object c = cols.get(at);
+            String name = c instanceof Map<?, ?> m ? String.valueOf(m.get("name")) : String.valueOf(c);
+            boolean numeric = c instanceof Map<?, ?> t && ("integer".equals(t.get("type")) || "decimal".equals(t.get("type")));
+            String f = numeric && numberFormat instanceof String s ? s : null;
+            if (f == null && ds != null) {
+                Dataset.Measure ms = ds.measures() == null ? null : ds.measures().get(name);
+                if (ms != null) {
+                    f = ms.format();
+                } else if (name.indexOf('.') > 0 && ds.tables() != null && ds.tables().get(name.substring(0, name.indexOf('.'))) != null) {
+                    Dataset.Column col = ds.tables().get(name.substring(0, name.indexOf('.'))).columns().get(name.substring(name.indexOf('.') + 1));
+                    f = col == null ? null : col.format();
+                }
+            }
+            f = f == null ? null : OLD_NAMES.getOrDefault(f, f);
+            if (f == null && numeric) {
+                f = whole(rows, at) ? "amount0" : "amount2";                                  // the old page's plain number: grouped, two decimals only when the figures have them
+            }
+            if (f != null && RACHANA.formats().has(f)) {
+                out.put(name, f);
+            }
+        }
+        return out;
+    }
+
+    /** Whether every figure of a column is a whole number. */
+    private static boolean whole(List<?> rows, int at) {
+        for (Object r : rows) {
+            if (r instanceof List<?> row && at < row.size() && row.get(at) instanceof Number n && n.doubleValue() != Math.rint(n.doubleValue())) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** The bridge's host panel: the answer unchanged (every figure, bin and box value is the server's). */
+    private static Map<String, Object> bridge(Report.Visual visual, Map<String, Object> answer, List<?> cols, List<?> rows, List<String> selected) {
         Map<String, Object> spec = new LinkedHashMap<>();
         spec.put("id", visual.id());
         spec.put("type", visual.type());
@@ -110,7 +241,7 @@ public final class SutraViews {
         if (at < 0) {
             return out;
         }
-        java.util.Set<Object> seen = new java.util.LinkedHashSet<>();
+        Set<Object> seen = new LinkedHashSet<>();
         for (Object r : rows) {
             if (r instanceof List<?> row && at < row.size() && row.get(at) != null && seen.add(row.get(at))) {
                 out.add(Map.of("value", row.get(at)));

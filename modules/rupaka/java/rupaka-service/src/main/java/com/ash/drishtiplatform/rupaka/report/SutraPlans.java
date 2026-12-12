@@ -80,9 +80,21 @@ public final class SutraPlans {
          * slot (a control never narrows its own list). The time, the measures and the order word are those of the plan's queries (document level); {@code limit} is how many
          * values it lists. Null when the slicer is no control of the plan.
          */
-        @SuppressWarnings("unchecked")
         public Map<String, Object> valuesOf(String page, String slicer, int limit) {
             String id = controlOf(page, slicer);
+            return valuesOfControl(sutra, queries, page == null ? null : ids.pages().get(page), id, id == null ? null : ids.slicerFilters().get(id), id == null ? null : ids.slicerModels().get(id), limit);
+        }
+
+        /**
+         * The one query that lists a control's values, for a report (through {@link #valuesOf}) and for a Sutra asked as it stands ({@link SutraAsk#values}): the control's field,
+         * no measure, the document's and the page's filters, the control's own filters (carried from an old report's slicer), and every other control as a slot.
+         *
+         * @param pageId the Sutra's page id whose filters apply (null: the document's only)
+         * @param ownFilters the control's own filters (null: none)
+         * @param model the model the list is asked of (null: the Sutra's; a slicer with a table of its own lists that one's values)
+         */
+        @SuppressWarnings("unchecked")
+        public static Map<String, Object> valuesOfControl(Sutra sutra, Map<String, Map<String, Object>> queries, String pageId, String id, Object ownFilters, String model, int limit) {
             Object x = id == null || !(sutra.extension(com.ash.drishtiplatform.rachana.analytic.Analytic.CONTROLS) instanceof Map<?, ?> m) ? null : m.get(id);
             if (!(x instanceof Map<?, ?> control) || control.get("field") == null) {
                 return null;
@@ -91,7 +103,7 @@ public final class SutraPlans {
             Map<String, Object> q = donor == null ? new LinkedHashMap<>() : donor;
             Map<String, Object> mq = donor == null ? new LinkedHashMap<>() : (Map<String, Object>) q.get("mq");
             mq.put("mq", 1);
-            mq.put("model", ids.slicerModels().getOrDefault(id, String.valueOf(sutra.extension("model"))));          // a slicer with a dataset of its own lists that table's values
+            mq.put("model", model != null ? model : String.valueOf(sutra.extension("model")));          // a slicer with a dataset of its own lists that table's values
             Map<String, Object> select = new LinkedHashMap<>();
             select.put("fields", new ArrayList<>(List.of(String.valueOf(control.get("field")))));
             select.put("measures", new ArrayList<>());
@@ -99,11 +111,11 @@ public final class SutraPlans {
             List<Object> where = new ArrayList<>();
             List<Object> steps = new ArrayList<>();
             addFilters(where, steps, sutra.extension("filters"));
-            if (sutra.extension(com.ash.drishtiplatform.rachana.analytic.AnalyticPages.KEY) instanceof com.ash.drishtiplatform.rachana.analytic.AnalyticPages ap && ids.pages().get(page) != null
-                    && ap.page(ids.pages().get(page)) != null) {
-                addFilters(where, steps, ap.page(ids.pages().get(page)).filters());
+            if (pageId != null && sutra.extension(com.ash.drishtiplatform.rachana.analytic.AnalyticPages.KEY) instanceof com.ash.drishtiplatform.rachana.analytic.AnalyticPages ap
+                    && ap.page(pageId) != null) {
+                addFilters(where, steps, ap.page(pageId).filters());
             }
-            addFilters(where, steps, ids.slicerFilters().get(id));                          // the slicer's own filters (old reports): they narrow its list, as they did
+            addFilters(where, steps, ownFilters);                          // the slicer's own filters (old reports): they narrow its list, as they did
             mq.put("where", where);
             mq.put("having", new ArrayList<>());
             mq.put("sort", new ArrayList<>());
@@ -118,7 +130,7 @@ public final class SutraPlans {
                 }
             }
             q.put("panel", id);
-            q.put("page", ids.pages().get(page));
+            q.put("page", pageId);
             q.put("entry", id);
             q.put("rows", "$." + id);
             q.put("mq", mq);

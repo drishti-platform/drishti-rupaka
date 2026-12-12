@@ -4,7 +4,7 @@
 
     python3 tools/check_old_builder_retired.py
 
-Passes only when the enum OldBuilder (the reasons a report is still served by the old builder) is empty, the enum OldPainter (the visual types the report page still draws
+Passes only when the enum OldBuilder (the reasons a report is still served by the old builder) is empty, PanelWords.UNCARRIED is empty, the enum OldPainter (the visual types the report page still draws
 with its old painter, `paintedBy: old:<TYPE>`) is empty, and the statement band (BiReportService.queryStatementBand, the one place that asks the old builder by choice) has
 exactly one caller. EXPECTED TO FAIL until the builder is retired: it lists what is left. Exit 0 pass, 1 fail."""
 from __future__ import annotations
@@ -34,6 +34,16 @@ def painters() -> list[str]:
     return re.findall(r"\b([A-Z][A-Z_]+)\(\"", body)
 
 
+def uncarried() -> list[str]:
+    """What PanelWords.UNCARRIED still lists: the format keys a panel cannot carry yet (a visual that uses one is old-painted)."""
+    text = (MAIN / "report/PanelWords.java").read_text(encoding="utf-8")
+    body = text[text.index("UNCARRIED = Map.of("):]
+    body = body[:body.index(");\n")]
+    body = re.sub(r"/\*.*?\*/", "", body, flags=re.S)
+    body = re.sub(r"//[^\n]*", "", body)
+    return re.findall(r'"([^"]+)"', body)
+
+
 def statement_callers() -> list[str]:
     out = []
     for f in sorted(MAIN.rglob("*.java")):
@@ -54,11 +64,14 @@ def second_builder() -> int:
 
 
 def main() -> int:
-    left, callers, old = reasons(), statement_callers(), painters()
+    left, callers, old, gaps = reasons(), statement_callers(), painters(), uncarried()
     ok = second_builder() == 0
     if old:
         ok = False
         print(f"FAIL: {len(old)} visual type(s) still painted by the old painter (paintedBy old:<TYPE>): {', '.join(old)}")
+    if gaps:
+        ok = False
+        print(f"FAIL: PanelWords.UNCARRIED is not empty (a visual that uses one of these keys is painted by the old painter): {', '.join(sorted(set(gaps)))}")
     if left:
         ok = False
         print(f"FAIL: {len(left)} reason(s) still served by the old builder: {', '.join(left)}")

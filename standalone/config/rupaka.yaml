@@ -1,0 +1,14 @@
+# Project Drishti · Any data. Any domain. One grammar.
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. PROPRIETARY AND CONFIDENTIAL. See the LICENSE file at the root of this repository.
+# The standalone Rupaka host (on-Drishti mode). Everything here is a setting; the token of the Drishti user is NEVER here: it is read from the
+# environment variable named by drishti.token_env. Paths are absolute, or relative to the folder that holds this config folder.
+product: Drishti Rupaka
+copyright: "Copyright (c) 2026 Ashutosh Sinha. All rights reserved. Proprietary and confidential."
+host: 127.0.0.1          # the address the host listens on (env RUPAKA_HOST); keep 127.0.0.1 unless a reverse proxy with sign-in is in front
+port: 18990              # (env RUPAKA_PORT)
+drishti:
+  url: http://127.0.0.1:18480     # the Drishti server this host reads through its published API (env RUPAKA_DRISHTI_URL)
+  token_env: RUPAKA_DRISHTI_TOKEN # the NAME of the environment variable that holds the personal API token (drk_...); the host refuses a token written in this file
+  timeout_seconds: 60
+dashboards: dashboards   # the folder of Sutras (*.sutra.yaml) this host serves: the output of the report migrator, or written by hand
+data: data               # run/ (pid file) and logs/ of the host; nothing else is written
