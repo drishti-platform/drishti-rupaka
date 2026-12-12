@@ -75,7 +75,7 @@ final class StudioPreview {
         Report.Visual visual = visualOf(panel);
         SutraViews.Painted painted = visual == null ? null : SutraViews.panel(visual, answer, List.of(), dataset);
         if (painted == null || !(painted.view().get("panels") instanceof List<?> l) || l.isEmpty() || !(l.get(0) instanceof Map<?, ?> m)) {
-            return undrawn(panel, "the canvas does not draw " + (visual == null ? panel.kind().id() : visual.type()) + " panels here yet");
+            return undrawn(panel, visual == null ? "the canvas does not draw " + panel.kind().id() + " panels here yet" : notDrawnBecause(visual, answer));
         }
         painted.view().forEach((k, v) -> {
             if (!"panels".equals(k)) {
@@ -85,6 +85,16 @@ final class StudioPreview {
         Map<String, Object> out = new LinkedHashMap<>();
         m.forEach((k, v) -> out.put(String.valueOf(k), v));
         return out;
+    }
+
+    /**
+     * Why a panel with wells has no painted view, in words: the words of its format the panel cannot carry yet ({@link SutraViews#oldBecause}), as {@code not drawn here yet: uses labels,
+     * legend; the report page still draws it}; when it uses none, the shape of its wells or of its figures' formats ({@link ChartWords}).
+     */
+    static String notDrawnBecause(Report.Visual visual, Map<String, Object> answer) {
+        List<String> used = SutraViews.oldBecause(visual, answer);
+        String reason = used.isEmpty() ? "the wells or the format shape of this " + visual.type() + " are not carried by the panel" : "uses " + String.join(", ", used);
+        return "not drawn here yet: " + reason + "; the report page still draws it";
     }
 
     /** A panel that is not drawn, in words: its id, kind and title, and why. */
