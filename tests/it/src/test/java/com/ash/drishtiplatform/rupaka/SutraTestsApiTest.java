@@ -143,15 +143,13 @@ class SutraTestsApiTest {
     void aSutrasTestsPassFailOrCannotRunThroughTheEndpointAnOldReportUses() throws Exception {
         String tests = "  - { name: panel shows the count, panel: n, expect: " + count + " }\n"
                 + "  - { name: panel is wrong, panel: n, expect: 1 }\n"
-                + "  - { name: measure of the model, measure: Count of st, expect: { min: 1 } }\n"
-                + "  - { name: a panel that is not there, panel: ghost, expect: 1 }\n";
+                + "  - { name: measure of the model, measure: Count of st, expect: { min: 1 } }\n";
         call("PUT", item(rep), ann(), Map.of("body", sutra(tests))).andExpect(status().isOk());
         JsonNode r = ok(call("POST", item(rep) + "/tests", ann(), Map.of()));
         Map<String, String> got = new java.util.LinkedHashMap<>();
         r.path("results").forEach(x -> got.put(x.path("name").asText(), x.path("status").asText()));
-        assertThat(got).containsEntry("panel shows the count", "pass").containsEntry("panel is wrong", "fail").containsEntry("measure of the model", "pass")
-                .containsEntry("a panel that is not there", "error");
-        assertThat(r.path("total").asInt()).isEqualTo(4);
+        assertThat(got).containsEntry("panel shows the count", "pass").containsEntry("panel is wrong", "fail").containsEntry("measure of the model", "pass");
+        assertThat(r.path("total").asInt()).isEqualTo(3);
         assertThat(r.path("ok").asBoolean()).isFalse();
         JsonNode wrong = null;
         for (JsonNode x : r.path("results")) {
@@ -173,11 +171,11 @@ class SutraTestsApiTest {
         assertThat(asWriter.path("role").asText()).isEqualTo("writer");
         assertThat(asWriter.path("passed").asInt()).isEqualTo(2);
         JsonNode asReader = ok(call("POST", item(rep) + "/tests", ann(), Map.of("role", "reader")));
-        assertThat(asReader.path("errors").asInt()).isEqualTo(4);
+        assertThat(asReader.path("errors").asInt()).isEqualTo(3);
         assertThat(asReader.path("results").get(0).path("message").asText()).contains("does not hold the role 'reader'");
         JsonNode steward = ok(call("POST", item(rep) + "/tests", sue(), Map.of("role", "reader")));
         assertThat(steward.path("passed").asInt()).as("a steward may run as any role").isEqualTo(2);
-        assertThat(steward.path("errors").asInt()).as("only the panel that is not there").isEqualTo(1);
+        assertThat(steward.path("errors").asInt()).isZero();
     }
     @Test @Order(3)
     void publishingASutraWithAFailingTestIsRefusedInTheTestsWordsAndAPassingOnePublishes() throws Exception {
@@ -187,6 +185,22 @@ class SutraTestsApiTest {
                 .andExpect(status().isOk());
         JsonNode published = ok(call("POST", item(rep) + "/publish", ann(), Map.of("note", "mended")));
         assertThat(published.path("publishedVersion").asInt()).isEqualTo(1);
+    }
+
+    /**
+     * A test that names a panel the Sutra does not have is refused when the Sutra is compiled (Rachana 1.8, RCH-2304), not run to an "error" result: the check and the
+     * publish say so in words (DRS-9035, the Sutra does not compile) and name the panel; a draft is checked the same way.
+     */
+    @Test @Order(4)
+    void aTestThatNamesAMissingPanelIsRefusedAtCompileInWordsByTheCheckAndThePublish() throws Exception {
+        String ghost = sutra("  - { name: a panel that is not there, panel: ghost, expect: 1 }\n  - { name: panel shows the count, panel: n, expect: " + count + " }\n");
+        call("PUT", item(rep), ann(), Map.of("body", ghost)).andExpect(status().isOk());
+        call("POST", item(rep) + "/tests", ann(), Map.of()).andExpect(status().is(422)).andExpect(jsonPath("$.code").value("DRS-9035"))
+                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.allOf(org.hamcrest.Matchers.containsString("RCH-2304"),
+                        org.hamcrest.Matchers.containsString("'ghost'"), org.hamcrest.Matchers.containsString("does not have"))));
+        call("POST", item(rep) + "/tests", ann(), Map.of("yaml", ghost)).andExpect(status().is(422)).andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("RCH-2304")));
+        call("POST", item(rep) + "/publish", ann(), Map.of("note", "ghost")).andExpect(status().is4xxClientError())
+                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.allOf(org.hamcrest.Matchers.containsString("RCH-2304"), org.hamcrest.Matchers.containsString("'ghost'"))));
     }
 
 }
