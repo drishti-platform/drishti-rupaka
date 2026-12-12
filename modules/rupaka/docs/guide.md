@@ -10,7 +10,7 @@ repository's deployment guide (`docs/DEPLOYMENT_GUIDE.md`); this page is for the
 | find a published report or board | **BI -> Catalogue** (`/bi/catalogue`) | `rupaka:open` |
 | keep your own boards and uploads | **BI -> My workspace** and **Workspaces** (`/bi/workspaces`) | `rupaka:open` |
 | make or change a report or board | **Report designer** (`/bi/designer`): canvas, passage or Sutra | `rupaka:author` |
-| describe a board in words | the passage box of the designer (BI AI; off with no model configured) | `rupaka:passage` |
+| describe a board in words | the passage pane of the canvas (the strict form: pure code, no model needed) | `rupaka:passage` |
 | move a board from test to live | **Promotion (test to live)** (`/bi/environments`) | `rupaka:author`, then `rupaka:steward` decides |
 | certify a board, decide approvals | the catalogue's governance actions | `rupaka:steward` |
 | see every run, change Rupaka's settings | **My runs** (`/bi/runs`), **Admin -> BI runs** | `rupaka:admin` for every user's runs |
@@ -83,7 +83,7 @@ Open a report in the canvas from its page in the designer (**Open in the canvas*
 | Pane | What it is |
 |---|---|
 | **Fields** | the tables and models you may read, as a tree (masked columns are marked; a personal table says so), then the library fragments; **Add data** opens the same drawer as My data |
-| **Passage** | the place for describing a board in words; until the passage pipeline ships it says so in words and holds nothing |
+| **Passage** | the place for describing a board in words, one line per panel (`- bar: Notional by Desk`). The page reads it against **the names you may see** (a masked or hidden field is not on offer, so it cannot be named) and answers a plan and questions; a name that matches nothing or two things is a question with up to three candidates, never a guess. Needs `rupaka:passage`; no model is involved |
 | **Page** | the board as it will be published, on the 12-column grid |
 | **Properties** | what is written about the selected panel, and the form of a fragment |
 | **Advanced** | the Sutra text itself with the Check's problems; shown under the columns when you switch **Advanced** on |
@@ -122,4 +122,4 @@ A panel the canvas cannot draw yet (a panel without wells, a kind the painter do
 
 ## AI
 
-Passage-to-board needs a model provider (**Admin -> AI**, the framework's `drishti-ai`). With none configured every AI feature is off and everything else works.
+The passage in its strict form (one line per panel, names as offered) needs no model: it is pure code. Free-prose planning is not part of this release. Every other AI feature needs a model provider (**Admin -> AI**, the framework's `drishti-ai`); with none configured those are off and everything else works.
