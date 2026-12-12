@@ -27,10 +27,6 @@ public enum OldBuilder {
 
     /** The rows since a live generation ({@code state.since}) of a Perspective visual. */
     SINCE,
-    /** A report on a dataset, not on a model: it has no {@code MqBound}. */
-    DATASET,
-    /** A visual that names a dataset of its own. */
-    VISUAL_DATASET,
     /** A Python visual. */
     PYTHON,
     /** {@link BiReportService#footprint}: what a visual would read, sized from metadata. */

@@ -23,8 +23,8 @@ columns:
   desk:      { path: "$.desk", type: string }
   book:      { path: "$.book", type: string }
   currency:  { path: "$.currency", type: string }
-  notional:  { path: "$.notional", type: decimal }
-  mtm:       { path: "$.mtm", type: decimal, masked: true }
+  notional:  { path: "$.notional", type: decimal, aggregate: sum }
+  mtm:       { path: "$.mtm", type: decimal, masked: true, aggregate: sum }
   tradeDate: { path: "$.tradeDate", type: date }
 rules:
   - { role: desk-head, where: "$.desk in user.desks" }

@@ -91,7 +91,7 @@ public final class SutraPlans {
             Map<String, Object> q = donor == null ? new LinkedHashMap<>() : donor;
             Map<String, Object> mq = donor == null ? new LinkedHashMap<>() : (Map<String, Object>) q.get("mq");
             mq.put("mq", 1);
-            mq.put("model", sutra.extension("model"));
+            mq.put("model", ids.slicerModels().getOrDefault(id, String.valueOf(sutra.extension("model"))));          // a slicer with a dataset of its own lists that table's values
             Map<String, Object> select = new LinkedHashMap<>();
             select.put("fields", new ArrayList<>(List.of(String.valueOf(control.get("field")))));
             select.put("measures", new ArrayList<>());
@@ -154,7 +154,12 @@ public final class SutraPlans {
 
     /** Why a report's Sutra does not compile, in the compiler's words; null when it does (or the report does not migrate). */
     public static String compileError(String reportYaml) {
-        Migration m = ReportMigrator.migrate(reportYaml);
+        return compileError(reportYaml, Map.of());
+    }
+
+    /** As {@link #compileError(String)} for a report whose datasets are tables ({@code tables}: the {@code dataset:} as written to the table's declared name). */
+    public static String compileError(String reportYaml, Map<String, String> tables) {
+        Migration m = ReportMigrator.migrate(reportYaml, options(tables));
         if (!m.ok() || m.ids() == Migration.Ids.NONE) {
             return null;
         }
@@ -168,31 +173,50 @@ public final class SutraPlans {
 
     /** The plan of a report's text; empty when the report does not migrate or its Sutra does not compile (the caller then serves it as it always did). */
     public static Optional<Plan> of(String reportYaml) {
+        return of(reportYaml, Map.of());
+    }
+
+    /**
+     * As {@link #of(String)} for a report whose {@code dataset:}s are tables: {@code tables} gives the declared name of each table as the report writes it (a catalogue id, a file
+     * name, a title), which the migrator writes as {@code model: table:<name>}.
+     */
+    public static Optional<Plan> of(String reportYaml, Map<String, String> tables) {
         if (reportYaml == null || reportYaml.isBlank()) {
             return Optional.empty();
         }
+        String key = tables.isEmpty() ? reportYaml : reportYaml + "\u0000" + new java.util.TreeMap<>(tables);
         synchronized (PLANS) {
-            Optional<Plan> kept = PLANS.get(reportYaml);
+            Optional<Plan> kept = PLANS.get(key);
             if (kept != null) {
                 return kept;
             }
         }
-        Optional<Plan> made = make(reportYaml);
-        PLANS.put(reportYaml, made);
+        Optional<Plan> made = make(reportYaml, tables);
+        PLANS.put(key, made);
         return made;
+    }
+
+    private static ReportMigrator.Options options(Map<String, String> tables) {
+        ReportMigrator.Options defaults = ReportMigrator.Options.defaults();
+        return tables.isEmpty() ? defaults : new ReportMigrator.Options(d -> tables.containsKey(d) ? tables.get(d) : defaults.tableName().apply(d));
     }
 
     /** What the migrator refuses in a report, in its words (the first refusal); null when it migrates, whatever the compile says. */
     public static String refusal(String reportYaml) {
+        return refusal(reportYaml, Map.of());
+    }
+
+    /** As {@link #refusal(String)} for a report whose datasets are tables (see {@link #of(String, Map)}). */
+    public static String refusal(String reportYaml, Map<String, String> tables) {
         if (reportYaml == null || reportYaml.isBlank()) {
             return "the report has no text";
         }
-        Migration m = ReportMigrator.migrate(reportYaml);
+        Migration m = ReportMigrator.migrate(reportYaml, options(tables));
         return m.ok() ? null : m.refusals().isEmpty() ? "the report does not migrate" : m.refusals().get(0).toString();
     }
 
-    private static Optional<Plan> make(String text) {
-        Migration m = ReportMigrator.migrate(text);
+    private static Optional<Plan> make(String text, Map<String, String> tables) {
+        Migration m = ReportMigrator.migrate(text, options(tables));
         if (!m.ok() || m.ids() == Migration.Ids.NONE) {
             return Optional.empty();
         }
@@ -220,27 +244,57 @@ public final class SutraPlans {
      */
     public static LoweredHost.Slots slots(Plan plan, String page, Report.Visual target, ReportState state,
             Map<String, com.ash.drishtiplatform.framework.server.bi.layer.ModelDef.Parameter> params) {
+        return slots(plan, page, target, state, params, null, null);
+    }
+
+    /**
+     * As above for a report whose visuals read different datasets ({@code report}, {@code sets}): a slicer's choice and a mark reach a visual of another dataset only through a
+     * {@code link} of the report that names the field, mapped to the field of that visual's dataset ({@link DatasetSet#translate}); with no link, the choice does not reach it.
+     * A visual of the report's own dataset, and a report with one dataset, are untouched.
+     */
+    public static LoweredHost.Slots slots(Plan plan, String page, Report.Visual target, ReportState state,
+            Map<String, com.ash.drishtiplatform.framework.server.bi.layer.ModelDef.Parameter> params, Report report, DatasetSet sets) {
         String targetId = plan.panelOf(page, target.id());
+        String targetRef = report == null ? null : report.datasetOf(target);
         Map<String, List<Object>> controls = new LinkedHashMap<>();
+        Map<String, String> as = new LinkedHashMap<>();
         state.slicers().forEach((slicer, value) -> {
             String id = plan.controlOf(page, slicer);
-            if (id != null) {
-                controls.put(id, values(value));
+            if (id == null) {
+                return;
             }
+            Report.Visual source = report == null ? null : report.pages().stream().map(pg -> pg.visual(slicer)).filter(java.util.Objects::nonNull).findFirst().orElse(null);
+            if (source != null && !sets.same(report.datasetOf(source), targetRef)) {
+                String field = source.well("field").isEmpty() ? null : source.well("field").get(0);
+                String mapped = field == null ? null : sets.translate(report, field, report.datasetOf(source), targetRef);
+                if (mapped == null) {
+                    return;                                                      // no link names the field: the choice does not reach this visual
+                }
+                as.put(id, mapped);
+            }
+            controls.put(id, values(value));
         });
         Map<String, LoweredHost.Selection> selections = new LinkedHashMap<>();
         for (ReportState.Selection s : state.selections()) {
             String from = plan.panelOf(page, s.visual());
+            Report.Visual sourceVisual = report == null ? null : report.pages().stream().map(pg -> pg.visual(s.visual())).filter(java.util.Objects::nonNull).findFirst().orElse(null);
+            String field = s.field();
+            if (sourceVisual != null && !sets.same(report.datasetOf(sourceVisual), targetRef)) {
+                field = sets.translate(report, s.field(), report.datasetOf(sourceVisual), targetRef);        // a mark reaches another dataset's visual through a link
+                if (field == null) {
+                    continue;
+                }
+            }
             if (from != null && !s.values().isEmpty()) {
                 boolean written = targetId != null && plan.panels().get(from) != null && plan.panels().get(from).options().get("interact") instanceof Map<?, ?> i && i.get("to") instanceof Map<?, ?> to
                         && to.containsKey(targetId);                       // a pair the page's matrix names keeps its mode: the matrix wins over the reader's Filter / Highlight choice
                 Boolean highlight = !written && s.highlight() && VisualQueries.HIGHLIGHTS.contains(target.type()) ? Boolean.TRUE : null;
-                selections.put(from, new LoweredHost.Selection(s.field(), s.values(), highlight, s.range()));
+                selections.put(from, new LoweredHost.Selection(field, s.values(), highlight, s.range()));
             }
         }
         List<String> drill = new ArrayList<>();
         state.drill().forEach(d -> drill.add(String.valueOf(d)));
-        return new LoweredHost.Slots(controls, selections, drill, Map.of(), LoweredHost.params(plan.paramControls(), params, state.params())).carrying(state.carry());
+        return new LoweredHost.Slots(controls, selections, drill, Map.of(), LoweredHost.params(plan.paramControls(), params, state.params())).carrying(state.carry()).mapping(as);
     }
 
     /** The model query as the filled map says it, in the legacy form a report's totals, description and live state read (fields, measures, filters, dates, order, limit). */

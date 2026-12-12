@@ -88,10 +88,17 @@ public final class LoweredHost {
     /**
      * What the person and the page supply at run time, by slot: the values of each control (by control id; {@code between} takes two), the marks chosen on other panels
      * (by panel id), the drill-down path, the drill-through arguments (by field), the field each field parameter names (by control id; {@link #params} works it out) and
-     * the conditions a run carries (Check's tests). A slot not in the query is ignored.
+     * the conditions a run carries (Check's tests). A slot not in the query is ignored. {@code as} is the field a control's choice is on in THIS panel's model when it is not
+     * the control's own (a link of the report maps one model's field to another's, {@link SutraPlans#slots}); a control with no entry filters its own field.
      */
     public record Slots(Map<String, List<Object>> controls, Map<String, Selection> selections, List<String> drill, Map<String, List<Object>> args, Map<String, String> params,
-            List<ReportState.Carry> carry) {
+            List<ReportState.Carry> carry, Map<String, String> as) {
+
+        /** No field of a control is mapped. */
+        public Slots(Map<String, List<Object>> controls, Map<String, Selection> selections, List<String> drill, Map<String, List<Object>> args, Map<String, String> params,
+                List<ReportState.Carry> carry) {
+            this(controls, selections, drill, args, params, carry, Map.of());
+        }
 
         public static final Slots NONE = new Slots(Map.of(), Map.of(), List.of(), Map.of(), Map.of());
 
@@ -102,7 +109,12 @@ public final class LoweredHost {
 
         /** The same slots with the conditions a run carries. */
         public Slots carrying(List<ReportState.Carry> conditions) {
-            return new Slots(controls, selections, drill, args, params, conditions);
+            return new Slots(controls, selections, drill, args, params, conditions, as);
+        }
+
+        /** The same slots with the field each control's choice is on in the panel's model. */
+        public Slots mapping(Map<String, String> fields) {
+            return new Slots(controls, selections, drill, args, params, carry, fields);
         }
     }
 
@@ -679,7 +691,7 @@ public final class LoweredHost {
                 List<Object> v = slots.controls().get(String.valueOf(slot.get("control")));
                 if (v != null && !v.isEmpty()) {
                     String op = String.valueOf(slot.get("op"));
-                    where.add(filter(String.valueOf(slot.get("field")), op, "eq".equals(op) || "contains".equals(op) ? List.of(v.get(0)) : v));
+                    where.add(filter(slots.as().getOrDefault(String.valueOf(slot.get("control")), String.valueOf(slot.get("field"))), op, "eq".equals(op) || "contains".equals(op) ? List.of(v.get(0)) : v));
                 }
             }
             case "selection" -> {
