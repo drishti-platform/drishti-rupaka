@@ -76,11 +76,11 @@ final class PanelWords {
      * What a panel is made from: the visual's type (the migrated panel's kind alone does not tell a card from a kpi), its id and title, its wells and its format. From the migrated
      * Sutra panel for every visual a report serves; from the report's visual only for a statement's band, which has no Sutra.
      */
-    record Source(String type, String id, String title, Map<String, List<String>> wells, Map<String, Object> format) {
+    record Source(String type, String id, String title, Map<String, List<String>> wells, Map<String, Object> format, boolean spark) {
 
         /** The panel as the report's visual wrote it (a statement's band). */
         static Source of(Report.Visual v) {
-            return new Source(v.type(), v.id(), v.title(), v.wells() == null ? Map.of() : v.wells(), v.format() == null ? Map.of() : v.format());
+            return new Source(v.type(), v.id(), v.title(), v.wells() == null ? Map.of() : v.wells(), v.format() == null ? Map.of() : v.format(), v.wells() != null && v.wells().get("axis") != null && !v.wells().get("axis").isEmpty());
         }
 
         /** The migrated Sutra panel of the visual; {@code params} is the field each field-parameter control names ({@code LoweredHost.params}, the one resolver). */
@@ -105,7 +105,7 @@ final class PanelWords {
                 }
             }
             Map<String, Object> format = panel.options().get("format") instanceof Map<?, ?> f ? (Map<String, Object>) f : Map.of();
-            return new Source(v.type(), v.id(), v.title(), wells, format);
+            return new Source(v.type(), v.id(), v.title(), wells, format, panel.options().get("spark") != null);          // the 1.7 metric key spark is the old kpi's axis well
         }
     }
 
@@ -149,6 +149,12 @@ final class PanelWords {
         return out;
     }
 
+    /** The field name of a column name: its characters outside letters, digits and underscore are underscores, and it never starts with a digit (the first of the names a column goes by). */
+    static String fieldName(String column) {
+        String f = column.replaceAll("[^A-Za-z0-9_]", "_");
+        return f.isEmpty() || Character.isDigit(f.charAt(0)) ? "c_" + f : f;
+    }
+
     /** The panel's words (kind and options, no id or title), the rows as objects by field name, and the field names by column name. */
     record Mapped(Map<String, Object> panel, List<Map<String, Object>> rows, Map<String, String> fields, Map<String, Object> totals, List<Map<String, Object>> matrixTotals) {
 
@@ -174,10 +180,7 @@ final class PanelWords {
         List<String> names = new ArrayList<>();
         for (Object c : cols) {
             String n = c instanceof Map<?, ?> m ? String.valueOf(m.get("name")) : String.valueOf(c);
-            String f = n.replaceAll("[^A-Za-z0-9_]", "_");
-            if (f.isEmpty() || Character.isDigit(f.charAt(0))) {
-                f = "c_" + f;
-            }
+            String f = fieldName(n);
             String base = f;
             for (int i = 2; field.containsValue(f); i++) {
                 f = base + "_" + i;
@@ -531,8 +534,7 @@ final class PanelWords {
                 p.put("goodWhen", "lower".equals(format().get("goodWhen")) ? "lower" : "higher");
                 p.put("caption", "${" + t + " != 0 ? 'vs target ' + fmt(" + t + ", '" + formats.getOrDefault(m, "amount") + "') : ''}");
             }
-            String axis = first("axis");
-            if (last && axis != null && rows >= 2) {
+            if (last && v.spark() && rows >= 2) {
                 p.put("spark", "$.rows[*]." + field.get(m));                       // a visual of a statement's band keeps the axis well the migrator drops
             }
             return p;

@@ -524,10 +524,12 @@ class ReportMigratorTest {
     }
 
     @Test
-    void aKpisAxisIsItsSparklineWhichAMetricPanelHasNoFormForYetSoItIsDroppedInANote() {
+    void aKpisAxisIsTheMetricKeySparkOverTheMeasuresField() {
         Migration kpi = ReportMigrator.migrate(report("", "  - id: p\n    visuals:\n      - { id: k, type: kpi, at: { x: 0, y: 0, w: 3, h: 2 }, wells: { values: [Revenue], axis: [sales.month] } }\n"));
-        assertThat(kpi.refusals()).as("a kpi's axis is its sparkline, which a metric panel has no form for yet: dropped, in a note").isEmpty();
-        assertThat(has(kpi.notes(), "MIG-001")).isTrue();
+        assertThat(kpi.refusals()).isEmpty();
+        assertThat(has(kpi.notes(), "MIG-001")).as("the axis is carried, not dropped").isFalse();
+        assertThat(kpi.yaml()).contains("spark: $.rows[*].Revenue");
+        assertThat(kpi.yaml()).doesNotContain("axis");
     }
 
     // ---- M8 idempotence, M9 item record ---------------------------------------------------------------------------------

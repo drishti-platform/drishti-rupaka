@@ -95,6 +95,11 @@ public final class SutraViews {
         return PanelWords.toneOf(hex);
     }
 
+    /** The field name of an answer column ({@code PanelWords.fieldName}): what a Sutra expression over the answer's rows calls it. */
+    public static String fieldName(String column) {
+        return PanelWords.fieldName(column);
+    }
+
     /** {@link #panel(Report.Visual, com.ash.drishtiplatform.rachana.model.Panel, Map, Map, List, Dataset)} for a visual that has no Sutra (a statement's band): the panel is made from the visual's own words. */
     public static Painted panel(Report.Visual visual, Map<String, Object> answer, List<String> selected, Dataset dataset) {
         return panel(visual, null, Map.of(), answer, selected, dataset);
