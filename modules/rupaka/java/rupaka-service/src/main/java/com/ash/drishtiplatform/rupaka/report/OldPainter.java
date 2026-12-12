@@ -37,6 +37,17 @@ public enum OldPainter {
     /** The map has no panel word for its regions' shade yet (the Fable gate: {@code map.shade}). */
     MAP("map");
 
+    /** The prefix of the word of an answer an old painter draws ({@code old:<TYPE>}); the only place the literal is written. */
+    public static final String PREFIX = "old:";
+
+    /**
+     * The types on the list today, FROZEN: the same names, one per line, are in {@code src/test/resources/old-painter-frozen.txt} (a test holds the two equal and the enum a subset).
+     * A type that retires is removed from the enum, from this set and from the file in the same change; nothing is ever added.
+     */
+    public static final Set<String> FROZEN = Set.of("MATRIX", "SLICER", "PERSPECTIVE_GRID", "PERSPECTIVE_PIVOT", "PERSPECTIVE_CHART", "PYTHON", "VEGA_LITE", "LIVE_CHART",
+            "ENTITY_VIEW", "TILE", "TEXT", "IMAGE", "BUTTON", "DECOMPOSITION", "BOX", "SUNBURST", "ICICLE", "BAR", "COLUMN", "LINE", "AREA", "COMBO", "PIE", "DONUT", "FUNNEL",
+            "CALENDAR", "HEATMAP", "MAP");
+
     /** The word of an answer the Sutra painter draws. */
     public static final String SUTRA = "sutra";
 
@@ -53,7 +64,7 @@ public enum OldPainter {
 
     /** The word the answer carries. */
     public String painted() {
-        return "old:" + name();
+        return PREFIX + name();
     }
 
     /** The entry of a visual type, if the old painter still draws it. */

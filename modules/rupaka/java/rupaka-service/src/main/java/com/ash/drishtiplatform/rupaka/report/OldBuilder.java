@@ -30,7 +30,7 @@ public enum OldBuilder {
 
     /** The word the answer carries. */
     public String served() {
-        return "old:" + name();
+        return OldPainter.PREFIX + name();
     }
 
     /** The word of an answer served as the Sutra's panel. */
