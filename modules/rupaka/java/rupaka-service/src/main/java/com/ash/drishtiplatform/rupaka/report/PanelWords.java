@@ -39,11 +39,10 @@ final class PanelWords {
     /**
      * The format keys (and wells) of a visual that {@link PanelWords} cannot carry into a panel yet, by visual type (shrink-only; the pre-drill check
      * {@code tools/check_old_builder_retired.py} refuses unless this is empty). A visual that USES one is painted by the old painter ({@code old:<TYPE>}), so nothing is lost
-     * quietly. {@code well:<name>} is a well the old draw reads. What is left: the sunburst and icicle {@code colour} well (a status tone per node needs a tree key, {@code toneBy},
-     * that the language does not have yet). A matrix with data bars, rules or conditional colours ({@link MatrixWords#UNCARRIED}: the pivot has no per-figure key for them yet) stays old-painted ({@link OldPainter#MATRIX}).
+     * quietly. {@code well:<name>} is a well the old draw reads. What is left: the chart visuals' looks below, and a matrix whose colour scale spans several figures ({@link MatrixWords#heatOfSeveral}: the pivot
+     * refuses {@code heat} with several figures), which stays old-painted ({@link OldPainter#MATRIX}).
      */
     static final Map<String, Set<String>> UNCARRIED = Map.ofEntries(
-            Map.entry("sunburst", Set.of("well:colour")), Map.entry("icicle", Set.of("well:colour")),
             // the chart visuals' format keys with no word of the chart panel yet (spec/1/analytic-format/chart.yaml and other-chart.yaml; the keys each type has): a look, an axis, a colour, the period
             Map.entry("bar", Set.of("labels", "labelDensity", "labelPosition", "valueAxis", "categoryAxis", "legend", "colour", "seriesColours", "multiples", "period", "conditional", "rules")),
             Map.entry("column", Set.of("labels", "labelDensity", "labelPosition", "valueAxis", "categoryAxis", "legend", "colour", "seriesColours", "multiples", "period", "conditional", "rules")),
@@ -66,7 +65,7 @@ final class PanelWords {
             Map.entry("line", Set.of("numberFormat", "axisTitles")), Map.entry("area", Set.of("numberFormat", "stacked", "percent", "axisTitles")),
             Map.entry("combo", Set.of("numberFormat", "axisTitles")), Map.entry("pie", Set.of("numberFormat")), Map.entry("donut", Set.of("numberFormat")),
             Map.entry("funnel", Set.of("numberFormat")), Map.entry("calendar", Set.of("numberFormat")), Map.entry("heatmap", Set.of("numberFormat")),
-            Map.entry("matrix", Set.of("numberFormat", "subtotals", "rowSubtotals", "columnSubtotals", "stepped", "expandTo", "valuesOn")));
+            Map.entry("matrix", Set.of("numberFormat", "subtotals", "rowSubtotals", "columnSubtotals", "stepped", "expandTo", "valuesOn", "dataBars", "rules", "conditional")));
 
     /** Looks the Elements painter owns (theme, frame, legend, labels); named so that a new analytic-format key cannot slip past the guard unseen. */
     static final Set<String> LOOK_ONLY = Set.of("rowBanding", "wrap", "fontSize", "calloutSize", "showLabel", "labels", "labelStyle", "legend", "colour", "seriesColours",
@@ -128,7 +127,19 @@ final class PanelWords {
                 used.add(key);                                     // a format key the panel has no word for: the old painter draws the visual
             }
         }
+        if ("matrix".equals(v.type()) && MatrixWords.heatOfSeveral(v)) {
+            used.add("rules");                                     // a colour scale over several figures: the panel's heat is for one
+        }
         return used;
+    }
+
+    /** The tone word of a node's colour figure: the old sunburst's status, {@code bad} from {@code badAt} (default 1), {@code warn} from {@code warnAt} (default 0.9), else {@code ok}; none for a non-number. */
+    private static String status(Object v, Map<String, Object> format) {
+        if (!(v instanceof Number n)) {
+            return null;
+        }
+        double warn = format.get("warnAt") instanceof Number w ? w.doubleValue() : 0.9, bad = format.get("badAt") instanceof Number b ? b.doubleValue() : 1;
+        return n.doubleValue() >= bad ? "bad" : n.doubleValue() >= warn ? "warn" : "ok";
     }
 
     /** The tone word nearest to a hex colour (a rule's colour is a tone, never a colour: owner-approved 2026-12-12); null for a text that is not a hex colour. */
@@ -216,6 +227,7 @@ final class PanelWords {
             }
             @SuppressWarnings("unchecked")
             List<String> by = (List<String>) panel.get("by"), across = (List<String>) panel.get("across");
+            new Words(field, formats, v, w, rows.size()).matrixFigures(panel, w.getOrDefault("values", List.of()).stream().filter(field::containsKey).toList());
             return new Mapped(panel, MatrixWords.rows(objects, by, across.isEmpty() ? null : across.get(0), measureFields(panel)), field, Map.of(), MatrixWords.totals(totalsLevels, field));
         }
         Words words = new Words(field, formats, v, w, rows.size());
@@ -297,7 +309,7 @@ final class PanelWords {
                 }
                 int ci = colour.isEmpty() ? -1 : at.indexOf(colour.get(0));
                 if (ci >= 0 && ci < row.size()) {
-                    n.put("colour", row.get(ci));
+                    n.put("tone", status(row.get(ci), v.format()));      // the old page's status of the figure: within (ok), near (warn), over (bad)
                 }
             }
         }
@@ -308,6 +320,9 @@ final class PanelWords {
         p.put("label", "label");
         p.put("mode", v.type());
         p.put("open", -1);
+        if (!colour.isEmpty()) {
+            p.put("toneBy", "tone");
+        }
         if (formats.containsKey(values.get(0))) {
             p.put("fmt", formats.get(values.get(0)));
         }
@@ -384,6 +399,11 @@ final class PanelWords {
          * its first hit, so the rules come last-first, then the short form in order. A colour per value reads the figure as text. Null when the column has no tone rule.
          */
         private String tone(String column) {
+            return tone(column, "@.");
+        }
+
+        /** {@link #tone(String)} over the figure at {@code s} ({@code @.} for a cell of a row, {@code $.rows[0].} for the figure of a metric). */
+        private String tone(String column, String s) {
             String f = field.get(column);
             StringBuilder t = new StringBuilder();
             int open = 0;
@@ -398,7 +418,7 @@ final class PanelWords {
                     String on = r.get("on") != null && field.containsKey(String.valueOf(r.get("on"))) ? field.get(String.valueOf(r.get("on"))) : f;
                     String word = r.get("background") != null && toneOf(String.valueOf(r.get("background"))) != null ? toneOf(String.valueOf(r.get("background")))
                             : r.get("colour") != null ? toneOf(String.valueOf(r.get("colour"))) : "bad";
-                    String cond = test(String.valueOf(r.get("op")), "@." + on, r.get("value"), r.get("to"));
+                    String cond = test(String.valueOf(r.get("op")), s + on, r.get("value"), r.get("to"));
                     if (cond != null && word != null) {
                         t.append(cond).append(" ? '").append(word).append("' : ");
                         open++;
@@ -408,12 +428,12 @@ final class PanelWords {
                         String word = toneOf(String.valueOf(e.getValue()));
                         String q = quoted(String.valueOf(e.getKey()));
                         if (word != null && q != null) {
-                            t.append("string(@.").append(f).append(") == ").append(q).append(" ? '").append(word).append("' : ");
+                            t.append("string(").append(s).append(f).append(") == ").append(q).append(" ? '").append(word).append("' : ");
                             open++;
                         }
                     }
                 } else if ("icons".equals(type)) {
-                    String lead = iconTone(r, f);
+                    String lead = iconTone(r, f, s);
                     if (lead != null) {
                         t.append(lead);
                         open++;
@@ -422,7 +442,7 @@ final class PanelWords {
             }
             for (Map<?, ?> r : rules("conditional")) {
                 String word = toneOf(String.valueOf(r.get("colour")));
-                String cond = column.equals(r.get("measure")) ? test(String.valueOf(r.get("op")), "@." + f, r.get("value"), null) : null;
+                String cond = column.equals(r.get("measure")) ? test(String.valueOf(r.get("op")), s + f, r.get("value"), null) : null;
                 if (cond != null && word != null) {
                     t.append(cond).append(" ? '").append(word).append("' : ");
                     open++;
@@ -443,9 +463,9 @@ final class PanelWords {
         }
 
         /** An icon rule's glyphs that look alike (traffic, flags) say their level by tone, as the old page coloured them; the others by the glyph alone. */
-        private String iconTone(Map<?, ?> r, String f) {
+        private String iconTone(Map<?, ?> r, String f, String s) {
             String set = String.valueOf(r.get("icons"));
-            String at = "@." + (r.get("on") != null && field.containsKey(String.valueOf(r.get("on"))) ? field.get(String.valueOf(r.get("on"))) : f);
+            String at = s + (r.get("on") != null && field.containsKey(String.valueOf(r.get("on"))) ? field.get(String.valueOf(r.get("on"))) : f);
             String lv = level(r, at);
             if (lv == null || !("traffic".equals(set) || "flags".equals(set))) {
                 return null;
@@ -455,12 +475,17 @@ final class PanelWords {
 
         /** A column's icon: the name of an icon of {@code icons.yaml} by the rule's thresholds, as an expression over the row; null when the column has no icon rule. */
         private String icon(String column) {
+            return icon(column, "@.");
+        }
+
+        /** {@link #icon(String)} over the figure at {@code s}. */
+        private String icon(String column, String s) {
             String f = field.get(column);
             for (Map<?, ?> r : rules("rules")) {
                 if (!column.equals(r.get("apply")) || !"icons".equals(String.valueOf(r.get("type")))) {
                     continue;
                 }
-                String at = "@." + (r.get("on") != null && field.containsKey(String.valueOf(r.get("on"))) ? field.get(String.valueOf(r.get("on"))) : f);
+                String at = s + (r.get("on") != null && field.containsKey(String.valueOf(r.get("on"))) ? field.get(String.valueOf(r.get("on"))) : f);
                 String lv = level(r, at);
                 if (lv == null) {
                     continue;
@@ -470,6 +495,34 @@ final class PanelWords {
                 return lv + " == 0 ? '" + set.get(reverse ? 2 : 0) + "' : " + lv + " == 1 ? '" + set.get(1) + "' : '" + set.get(reverse ? 0 : 2) + "'";
             }
             return null;
+        }
+
+        /**
+         * The figures of a matrix carry their own words (Rachana 1.7 {@code pivot.values[]}): {@code bar} for a column of {@code dataBars}, {@code heat} for a gradient rule (one figure
+         * only: the panel refuses {@code heat} with several), {@code tone} and {@code icon} as templates and expressions over the cell's own row ({@code agg: none}).
+         */
+        @SuppressWarnings("unchecked")
+        void matrixFigures(Map<String, Object> panel, List<String> measures) {
+            List<Object> values = (List<Object>) panel.get("values");
+            List<?> bars = format().get("dataBars") instanceof List<?> l ? l : List.of();
+            for (int i = 0; i < values.size() && i < measures.size(); i++) {
+                Map<String, Object> one = (Map<String, Object>) values.get(i);
+                String m = measures.get(i);
+                String tone = tone(m, "@.");
+                if (tone != null) {
+                    one.put("tone", tone);
+                }
+                String icon = icon(m, "@.");
+                if (icon != null) {
+                    one.put("icon", icon);
+                }
+                if (bars.contains(m)) {
+                    one.put("bar", true);
+                }
+                if (heat(m) && values.size() == 1) {
+                    one.put("heat", true);
+                }
+            }
         }
 
         private boolean heat(String column) {
@@ -524,9 +577,13 @@ final class PanelWords {
             p.put("value", at + field.get(m));
             p.put("label", label(m));
             fmt(p, "fmt", m);
-            String tone = tone(m);
+            String tone = tone(m, at);
             if (tone != null) {
                 p.put("tone", tone);
+            }
+            String icon = icon(m, at);
+            if (icon != null) {
+                p.put("valueIcon", icon);                                            // the icon rule's level beside the figure (Rachana 1.7 metric.valueIcon); the header's icon stays `icon`
             }
             String target = first("target");
             if (last && target != null) {

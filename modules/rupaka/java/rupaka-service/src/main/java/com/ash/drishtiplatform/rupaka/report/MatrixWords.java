@@ -167,6 +167,9 @@ final class MatrixWords {
             p.put("totalsFrom", "$.totals");
         }
         p.put("rowSubtotals", subtotals && !Boolean.FALSE.equals(f.get("rowSubtotals")));
+        if (subtotals && !Boolean.FALSE.equals(f.get("rowSubtotals")) && Boolean.FALSE.equals(f.get("stepped"))) {
+            p.put("subtotalsAt", "bottom");                     // the old tabular layout: a group's figures on a line under its rows (Rachana 1.7 pivot.subtotalsAt)
+        }
         p.put("columnSubtotals", subtotals && !Boolean.FALSE.equals(f.get("columnSubtotals")));
         p.put("stepped", !Boolean.FALSE.equals(f.get("stepped")));
         if ("rows".equals(f.get("valuesOn"))) {
@@ -176,6 +179,12 @@ final class MatrixWords {
         return p;
     }
 
-    /** The format keys of a matrix the pivot panel cannot carry yet (shrink-only; see {@link PanelWords#UNCARRIED}). */
-    static final java.util.Set<String> UNCARRIED = java.util.Set.of("dataBars", "rules", "conditional");
+    /** The format keys of a matrix the pivot panel cannot carry (shrink-only; see {@link PanelWords#UNCARRIED}): none; {@link #heatOfSeveral} is the one shape left. */
+    static final java.util.Set<String> UNCARRIED = java.util.Set.of();
+
+    /** Whether the matrix has a colour scale (a gradient rule) and several figures: the pivot's {@code heat} is for one figure ({@code RCH-2023} with several). */
+    static boolean heatOfSeveral(PanelWords.Source v) {
+        return v.wells().getOrDefault("values", List.of()).size() > 1 && v.format().get("rules") instanceof List<?> rules
+                && rules.stream().anyMatch(r -> r instanceof Map<?, ?> m && "gradient".equals(String.valueOf(m.get("type"))));
+    }
 }

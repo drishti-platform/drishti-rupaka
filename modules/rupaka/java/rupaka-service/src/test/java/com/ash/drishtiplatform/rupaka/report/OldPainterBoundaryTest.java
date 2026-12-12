@@ -38,7 +38,7 @@ class OldPainterBoundaryTest {
     /** Today's types: shrink-only. */
     private static final Set<String> TODAY = Set.of("MATRIX", "SLICER", "PERSPECTIVE_GRID", "PERSPECTIVE_PIVOT", "PERSPECTIVE_CHART", "PYTHON",
             "VEGA_LITE", "LIVE_CHART", "ENTITY_VIEW", "TILE", "IMAGE", "BUTTON", "DECOMPOSITION", "BOX",
-            "SUNBURST", "ICICLE", "BAR", "COLUMN", "LINE", "AREA", "COMBO", "PIE", "DONUT", "FUNNEL", "CALENDAR", "HEATMAP", "MAP");
+            "BAR", "COLUMN", "LINE", "AREA", "COMBO", "PIE", "DONUT", "FUNNEL", "CALENDAR", "HEATMAP", "MAP");
 
     @Test
     void theListOfTypesOnlyShrinks() {
