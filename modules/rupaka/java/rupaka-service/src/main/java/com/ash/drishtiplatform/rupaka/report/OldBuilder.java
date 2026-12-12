@@ -33,8 +33,6 @@ public enum OldBuilder {
     DATASET,
     /** A visual that names a dataset of its own. */
     VISUAL_DATASET,
-    /** A slicer's list of values: a control's value query. */
-    SLICER_VALUES,
     /** A Python visual. */
     PYTHON,
     /** {@link BiReportService#queryRows}: every row of a table for a file. */

@@ -58,6 +58,8 @@ public final class SutraPlans {
 
     private SutraPlans() {}
 
+    private static final ObjectMapper JSON_COPY = new ObjectMapper();
+
     /** One report as a Sutra: the compiled document, its lowered queries and its panels by panel id, the migration's ids, and the field-parameter controls. */
     public record Plan(Sutra sutra, Map<String, Map<String, Object>> queries, Map<String, Panel> panels, Migration.Ids ids, Map<String, String> paramControls) {
 
@@ -71,6 +73,72 @@ public final class SutraPlans {
         public String panelOf(String page, String visual) {
             Map<String, String> m = ids.panels().get(page);
             return m == null ? null : m.get(visual);
+        }
+
+        /**
+         * The lowered query that lists the values of a slicer's control: the control's field, no measure, the document's and the page's filters, and every other control as a
+         * slot (a control never narrows its own list). The time, the measures and the order word are those of the plan's queries (document level); {@code limit} is how many
+         * values it lists. Null when the slicer is no control of the plan.
+         */
+        @SuppressWarnings("unchecked")
+        public Map<String, Object> valuesOf(String page, String slicer, int limit) {
+            String id = controlOf(page, slicer);
+            Object x = id == null || !(sutra.extension(com.ash.drishtiplatform.rachana.analytic.Analytic.CONTROLS) instanceof Map<?, ?> m) ? null : m.get(id);
+            if (!(x instanceof Map<?, ?> control) || control.get("field") == null) {
+                return null;
+            }
+            Map<String, Object> donor = queries.isEmpty() ? null : JSON_COPY.convertValue(queries.values().iterator().next(), Map.class);
+            Map<String, Object> q = donor == null ? new LinkedHashMap<>() : donor;
+            Map<String, Object> mq = donor == null ? new LinkedHashMap<>() : (Map<String, Object>) q.get("mq");
+            mq.put("mq", 1);
+            mq.put("model", sutra.extension("model"));
+            Map<String, Object> select = new LinkedHashMap<>();
+            select.put("fields", new ArrayList<>(List.of(String.valueOf(control.get("field")))));
+            select.put("measures", new ArrayList<>());
+            mq.put("select", select);
+            List<Object> where = new ArrayList<>();
+            List<Object> steps = new ArrayList<>();
+            addFilters(where, steps, sutra.extension("filters"));
+            if (sutra.extension(com.ash.drishtiplatform.rachana.analytic.AnalyticPages.KEY) instanceof com.ash.drishtiplatform.rachana.analytic.AnalyticPages ap && ids.pages().get(page) != null
+                    && ap.page(ids.pages().get(page)) != null) {
+                addFilters(where, steps, ap.page(ids.pages().get(page)).filters());
+            }
+            mq.put("where", where);
+            mq.put("having", new ArrayList<>());
+            mq.put("sort", new ArrayList<>());
+            mq.put("limit", limit);
+            mq.remove("drill");
+            List<Object> slots = new ArrayList<>();
+            if (donor != null && donor.get("slots") instanceof List<?> l) {
+                for (Object o : l) {
+                    if (o instanceof Map<?, ?> s && "control".equals(s.get("kind")) && !id.equals(s.get("control"))) {
+                        slots.add(s);
+                    }
+                }
+            }
+            q.put("panel", id);
+            q.put("page", ids.pages().get(page));
+            q.put("entry", id);
+            q.put("rows", "$." + id);
+            q.put("mq", mq);
+            q.put("slots", slots);
+            q.put("steps", steps);
+            q.put("classify", new ArrayList<>());
+            return q;
+        }
+
+        private static void addFilters(List<Object> where, List<Object> steps, Object filters) {
+            if (filters instanceof List<?> l) {
+                for (Object f : l) {
+                    if ("top".equals(((Map<?, ?>) f).get("op"))) {
+                        Map<String, Object> step = new LinkedHashMap<>();
+                        step.put("resolve", "first");
+                        step.put("where", where.size());
+                        steps.add(step);
+                    }
+                    where.add(JSON_COPY.convertValue(f, Map.class));
+                }
+            }
         }
 
         /** The control id of a slicer of the report; the page's own first, else any page's. */
@@ -163,7 +231,7 @@ public final class SutraPlans {
         for (ReportState.Selection s : state.selections()) {
             String from = plan.panelOf(page, s.visual());
             if (from != null && !s.values().isEmpty()) {
-                boolean written = plan.panels().get(from) != null && plan.panels().get(from).options().get("interact") instanceof Map<?, ?> i && i.get("to") instanceof Map<?, ?> to
+                boolean written = targetId != null && plan.panels().get(from) != null && plan.panels().get(from).options().get("interact") instanceof Map<?, ?> i && i.get("to") instanceof Map<?, ?> to
                         && to.containsKey(targetId);                       // a pair the page's matrix names keeps its mode: the matrix wins over the reader's Filter / Highlight choice
                 Boolean highlight = !written && s.highlight() && VisualQueries.HIGHLIGHTS.contains(target.type()) ? Boolean.TRUE : null;
                 selections.put(from, new LoweredHost.Selection(s.field(), s.values(), highlight, s.range()));
