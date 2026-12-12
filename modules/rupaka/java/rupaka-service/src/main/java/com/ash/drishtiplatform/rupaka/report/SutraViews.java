@@ -54,13 +54,13 @@ import java.util.Set;
 public final class SutraViews {
 
     /** The visual types drawn from a ViewModel panel of their own kind. */
-    public static final Set<String> PANEL_KINDS = Set.of("table", "multirow-card", "card", "kpi", "waterfall", "treemap", "scatter", "bubble", "gauge", "sunburst", "icicle");
+    public static final Set<String> PANEL_KINDS = Set.of("table", "multirow-card", "card", "kpi", "waterfall", "treemap", "scatter", "bubble", "sunburst", "icicle");
 
     /** The visual types served as the host kind {@code rupaka.report} (the bridge; shrink-only). */
     public static final Set<String> BRIDGE_KINDS = Set.of("bar", "column", "line", "area", "combo", "pie", "donut", "funnel", "histogram", "calendar", "heatmap", "map");
 
     /** Every visual type the Sutra painter draws. */
-    public static final Set<String> REPORT_KINDS = Set.of("table", "multirow-card", "card", "kpi", "waterfall", "treemap", "scatter", "bubble", "gauge", "sunburst", "icicle", "bar", "column", "line",
+    public static final Set<String> REPORT_KINDS = Set.of("table", "multirow-card", "card", "kpi", "waterfall", "treemap", "scatter", "bubble", "sunburst", "icicle", "bar", "column", "line",
             "area", "combo", "pie", "donut", "funnel", "histogram", "calendar", "heatmap", "map");
 
     /** The bridge host kind: Rūpaka's own, drawn by the report page over the public report part. */
@@ -91,6 +91,16 @@ public final class SutraViews {
                 + ") has no ViewModel panel and is not on the list of types the old painter still draws (OldPainter); it cannot be painted."));
     }
 
+    /** The format keys (and wells) that made the visual old-painted though its type is a panel kind (empty when the panel carries it whole): the answer's {@code oldBecause}. */
+    public static List<String> oldBecause(Report.Visual visual, Map<String, Object> answer) {
+        return visual == null || !(answer.get("rows") instanceof List<?> rows) ? List.of() : PanelWords.uncarriedUsed(visual, rows.size());
+    }
+
+    /** Whether a rule's colour has a tone word the panel can carry (red bad, green ok, amber warn). */
+    public static boolean hasToneWord(String hex) {
+        return PanelWords.hasToneWord(hex);
+    }
+
     /**
      * The ViewModel of a visual, or null when the visual is not drawn by the painter yet.
      *
@@ -105,6 +115,9 @@ public final class SutraViews {
         }
         if (BRIDGE_KINDS.contains(visual.type())) {
             return new Painted(Map.of("panels", List.of(bridge(visual, answer, cols, rows, selected))), Map.of());
+        }
+        if (!PanelWords.uncarriedUsed(visual, rows.size()).isEmpty()) {
+            return null;                                      // a key the panel cannot carry yet: the old painter draws it (paintedBy old:<TYPE>), nothing is lost quietly
         }
         PanelWords.Mapped m = PanelWords.of(visual, cols, rows, answer.get("levels") instanceof List<?> l ? l : List.of(), formats(visual, cols, rows, dataset));
         if (m == null) {

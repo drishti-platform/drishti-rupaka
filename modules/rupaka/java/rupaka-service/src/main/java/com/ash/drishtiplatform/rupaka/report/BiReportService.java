@@ -593,6 +593,9 @@ public final class BiReportService implements RunQuestionSource {
             out.put("viewFields", view.fields());
         }
         out.put("paintedBy", SutraViews.paintedBy(pre.visual(), view));
+        if (view == null && !SutraViews.oldBecause(pre.visual(), out).isEmpty()) {
+            out.put("oldBecause", SutraViews.oldBecause(pre.visual(), out));    // the keys of the visual the panel cannot carry yet (PanelWords.UNCARRIED)
+        }
         return out;
     }
 
@@ -1044,6 +1047,9 @@ public final class BiReportService implements RunQuestionSource {
             out.put("viewFields", view.fields());   // the field of the view's rows by the answer's column name
         }
         out.put("paintedBy", SutraViews.paintedBy(pre.visual(), view));
+        if (view == null && !SutraViews.oldBecause(pre.visual(), out).isEmpty()) {
+            out.put("oldBecause", SutraViews.oldBecause(pre.visual(), out));    // the keys of the visual the panel cannot carry yet (PanelWords.UNCARRIED)
+        }
         return out;
     }
 

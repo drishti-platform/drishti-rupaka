@@ -645,13 +645,21 @@ class BiReportApiTest {
     /** P2: every kind that moved from the bridge and the old painter is served with the ViewModel Rachana binds over its rows, whose figures are the answer's. */
     @Test @Order(11)
     void everyMovedKindIsTheViewModelOfTheAnswersRows() throws Exception {
-        for (String[] k : new String[][] {{"card", "metric"}, {"kpi", "metric"}, {"multi", "table"}, {"table", "table"}, {"waterfall", "waterfall"}, {"treemap", "treemap"}, {"gauge", "gauge"}, {"sun", "tree"}}) {
+        for (String[] k : new String[][] {{"card", "metric"}, {"kpi", "metric"}, {"multi", "table"}, {"table", "table"}, {"waterfall", "waterfall"}, {"treemap", "treemap"}, {"sun", "tree"}}) {
             JsonNode a = ok(call("POST", "/api/v1/bi/reports/file:report:painter-kinds/query", rita(), "{\"page\":\"main\",\"visual\":\"" + k[0] + "\",\"state\":{\"dates\":{\"from\":\"2026-10-08\",\"to\":\"2026-10-08\"}}}"));
             assertThat(a.path("paintedBy").asText()).as(k[0]).isEqualTo("sutra");
             JsonNode panel = a.path("view").path("panels").get(0);
             assertThat(panel.path("kind").asText()).as(k[0]).isEqualTo(k[1]);
             assertThat(panel.path("error").isMissingNode() || panel.path("error").isNull()).as(k[0] + " " + panel.path("error")).isTrue();
         }
+    }
+
+    /** P5 step 0: the gauge is the old painter's again (the ViewModel dial loses the value's format and the minimum); the answer says so and carries no ViewModel. */
+    @Test @Order(11)
+    void theGaugeIsPaintedByTheOldPainter() throws Exception {
+        JsonNode a = ok(call("POST", "/api/v1/bi/reports/file:report:painter-kinds/query", rita(), "{\"page\":\"main\",\"visual\":\"gauge\",\"state\":{\"dates\":{\"from\":\"2026-10-08\",\"to\":\"2026-10-08\"}}}"));
+        assertThat(a.path("paintedBy").asText()).isEqualTo("old:GAUGE");
+        assertThat(a.path("view").isMissingNode() || a.path("view").isNull()).isTrue();
     }
 
     /** P2: a card and a table are painted from the ViewModel Rachana binds over the answer's rows: the cell text is the server's, and the rows are the answer's. */

@@ -16,6 +16,7 @@
 package com.ash.drishtiplatform.rupaka.report;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -78,7 +79,32 @@ class SutraViewsTest {
         }
         Map<String, Object> pts = answer(List.of("a", "b", "c"), List.of(List.of(1, 2.5, "x"), List.of(2, 3.5, "y")));
         assertEquals("scatter", panel(SutraViews.panel(visual("scatter", Map.of("x", List.of("a"), "y", List.of("b"), "legend", List.of("c")), Map.of()), pts, List.of(), null)).get("kind"));
-        assertEquals("gauge", panel(SutraViews.panel(visual("gauge", Map.of("values", List.of("a"), "target", List.of("b")), Map.of()), pts, List.of(), null)).get("kind"));
+        Report.Visual gauge = visual("gauge", Map.of("values", List.of("a"), "target", List.of("b")), Map.of());
+        assertNull(SutraViews.panel(gauge, pts, List.of(), null), "the gauge is the old painter's again: the ViewModel dial loses the value's format and the minimum");
+        assertEquals("old:GAUGE", SutraViews.paintedBy(gauge, null));
+    }
+
+    @Test
+    void aVisualThatUsesAKeyThePanelCannotCarryIsPaintedByTheOldPainterAndASimpleOneIsNot() {
+        Map<String, List<String>> wells = Map.of("columns", List.of("trade.DESK", "MTM"));
+        Report.Visual bars = visual("table", wells, Map.of("dataBars", List.of("MTM")));
+        assertNull(SutraViews.panel(bars, DESKS, List.of(), null));
+        assertEquals("old:TABLE", SutraViews.paintedBy(bars, null));
+        assertEquals(List.of("dataBars"), SutraViews.oldBecause(bars, DESKS));
+        Report.Visual plain = visual("table", wells, Map.of());
+        SutraViews.Painted p = SutraViews.panel(plain, DESKS, List.of(), null);
+        assertEquals("sutra", SutraViews.paintedBy(plain, p));
+        assertTrue(SutraViews.oldBecause(plain, DESKS).isEmpty());
+        for (Map.Entry<String, Map<String, Object>> e : Map.of("totals", Map.<String, Object>of("totals", true), "rules", Map.<String, Object>of("rules", List.of(Map.of("type", "rule"))),
+                "orange", Map.<String, Object>of("conditional", List.of(Map.of("measure", "MTM", "op", "lt", "value", 0, "colour", "#3366cc")))).entrySet()) {
+            assertNull(SutraViews.panel(visual("table", wells, e.getValue()), DESKS, List.of(), null), e.getKey());
+        }
+        Map<String, List<String>> kpi = Map.of("values", List.of("MTM"));
+        assertNull(SutraViews.panel(visual("kpi", kpi, Map.of("goodWhen", "lower")), DESKS, List.of(), null), "a lower-is-good kpi has no delta in a panel");
+        assertNull(SutraViews.panel(visual("kpi", Map.of("values", List.of("MTM"), "target", List.of("MTM")), Map.of()), DESKS, List.of(), null), "the target figure");
+        assertNull(SutraViews.panel(visual("kpi", Map.of("values", List.of("MTM"), "axis", List.of("trade.DESK")), Map.of()), DESKS, List.of(), null), "the sparkline");
+        assertNull(SutraViews.panel(visual("sunburst", Map.of("axis", List.of("trade.DESK"), "values", List.of("MTM"), "colour", List.of("MTM")), Map.of()), DESKS, List.of(), null), "the colour well");
+        assertNotNull(SutraViews.panel(visual("kpi", kpi, Map.of("goodWhen", "higher")), DESKS, List.of(), null));
     }
 
     @SuppressWarnings("unchecked")

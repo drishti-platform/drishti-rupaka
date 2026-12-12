@@ -96,6 +96,14 @@ final class Panels {
         put(p, "alt", str(v.get("alt")));
         if (v.get("format") instanceof Map<?, ?> f && !f.isEmpty()) {
             p.put("format", f);
+            if (f.get("conditional") instanceof List<?> rules && Set.of("table", "multirow-card", "card", "kpi").contains(type)) {
+                for (int i = 0; i < rules.size(); i++) {
+                    if (rules.get(i) instanceof Map<?, ?> r && r.get("colour") != null && !com.ash.drishtiplatform.rupaka.report.SutraViews.hasToneWord(String.valueOf(r.get("colour")))) {
+                        m.addNote("MIG-003", at + ".format.conditional[" + i + "].colour", "the colour " + r.get("colour") + " has no tone word (bad, ok, warn): the rule is kept in the panel's format, "
+                                + "and the visual stays on the old painter until a tone word is chosen");
+                    }
+                }
+            }
         }
         switch (type) {
             case "text" -> put(p, "text", str(v.get("text")));
