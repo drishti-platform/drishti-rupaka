@@ -85,12 +85,57 @@
     notes.forEach((n) => body.append(h('p', 'rh-mark', n)));
   }
 
+  /* The controls of the Sutra, drawn with the Drishti Elements inputs (a multi-select, a select, a date picker). Their choices are never applied here: they go to the server as the
+     slots of the Sutra (`controls` by control id, `date`), the server asks every panel again as the reader, and the panels are drawn again from its answers. */
+  const pick = (names, cls) => { for (const n of names) { const L = E()[n]; if (L && L[cls]) { return L[cls]; } } return null; };
+
+  function drawControls(box, lay, state, onChange) {
+    const builders = {};
+    const relist = (except) => { Object.keys(builders).forEach((id) => { if (id !== except) { builders[id](); } }); };   // another control's choice changes this list (the server's rule)
+    lay.controls.forEach((c) => {
+      const wrap = h('div', 'rh-control'); wrap.dataset.control = c.id; wrap.append(h('label', 'rh-control-label', c.label));
+      const host = h('div', 'rh-control-host'); wrap.append(host); box.append(wrap);
+      const kind = c.kind || 'dropdown';
+      if (kind.indexOf('date') >= 0) {
+        const D = pick(['inputs_dates', 'inputs'], 'DatePicker');
+        const changed = (v) => { state.date = v || null; relist(null); onChange(); };
+        if (D) { const w = new D(host, { value: state.date || undefined, label: c.label }); w.on('change', (e) => changed(e && e.value)); }
+        else { const i = document.createElement('input'); i.type = 'date'; i.setAttribute('aria-label', c.label); i.addEventListener('change', () => changed(i.value)); host.append(i); }
+        return;
+      }
+      const multi = kind.indexOf('multi') >= 0 || kind === 'slicer' || kind === 'list';
+      const set = (vals) => { if (vals.length) { state.controls[c.id] = vals; } else { delete state.controls[c.id]; } relist(c.id); onChange(); };
+      builders[c.id] = () => {
+        host.replaceChildren();
+        (c.options ? Promise.resolve({ values: c.options }) : api('POST', '/api/dashboards/' + encodeURIComponent(lay.name) + '/values/' + encodeURIComponent(c.id), { controls: state.controls, date: state.date })).then((d) => {
+          host.replaceChildren();
+          const options = d.values.map((v) => ({ value: v, label: String(v) }));
+          const kept = (state.controls[c.id] || []).filter((v) => d.values.indexOf(v) >= 0);
+          if (kept.length !== (state.controls[c.id] || []).length) { if (kept.length) { state.controls[c.id] = kept; } else { delete state.controls[c.id]; } onChange(); }
+          if (multi) {
+            const M = pick(['inputs_core', 'inputs'], 'MultiSelect');
+            if (M) { const w = new M(host, { options, value: kept, label: c.label, placeholder: 'All' }); w.on('change', () => set(w.getValue())); return; }
+            const sel = document.createElement('select'); sel.multiple = true; sel.setAttribute('aria-label', c.label);
+            options.forEach((o) => sel.append(new Option(o.label, o.value, false, kept.indexOf(o.value) >= 0))); sel.addEventListener('change', () => set(Array.from(sel.selectedOptions).map((x) => x.value))); host.append(sel); return;
+          }
+          const S = pick(['inputs_core', 'inputs'], 'Select');
+          if (S) { const w = new S(host, { options, value: kept.length ? kept[0] : undefined, label: c.label, placeholder: 'All' }); w.on('change', (e) => set(e && e.value !== undefined && e.value !== null && e.value !== '' ? [e.value] : [])); return; }
+          const sel = document.createElement('select'); sel.setAttribute('aria-label', c.label); sel.append(new Option('All', ''));
+          options.forEach((o) => sel.append(new Option(o.label, o.value, false, kept.indexOf(o.value) >= 0))); sel.addEventListener('change', () => set(sel.value === '' ? [] : [sel.value])); host.append(sel);
+        }, (e) => { host.replaceChildren(h('p', 'rh-note', e.message)); });
+      };
+      builders[c.id]();
+    });
+  }
+
   function dashboard(name) {
     status();
-    Promise.all([api('GET', '/api/dashboards/' + encodeURIComponent(name)), api('POST', '/api/dashboards/' + encodeURIComponent(name) + '/ask', {})]).then(([lay, ans]) => {
+    const state = { controls: {}, date: null }; let seq = 0;
+    const board = document.getElementById('rh-board');
+    api('GET', '/api/dashboards/' + encodeURIComponent(name)).then((lay) => {
+      lay.name = name;
       document.getElementById('rh-title').textContent = lay.title;
-      const byId = {}; (ans.panels || []).forEach((a) => { byId[a.id] = a; });
-      const board = document.getElementById('rh-board');
+      const cards = {};
       lay.pages.forEach((pg) => {
         const sec = h('section', 'rh-page'); if (pg.title) { sec.append(h('h2', '', pg.title)); }
         const grid = h('div', 'rh-grid12'); sec.append(grid); board.append(sec);
@@ -98,12 +143,25 @@
           if (!p.kind) { return; }
           const card = h('article', 'rh-panel'); card.dataset.panel = p.id; card.dataset.kind = p.kind;
           const at = p.at || {}; card.style.gridColumn = at.w ? `span ${Math.min(12, at.w)}` : 'span 12';
-          card.append(h('h3', '', p.title || p.id)); grid.append(card);          // in the page before it is drawn: a chart measures its box
-          try { paint(card, p, byId[p.id]); } catch (e) { card.append(h('p', 'rh-note', 'This panel could not be drawn: ' + e.message)); }
+          card.append(h('h3', '', p.title || p.id)); grid.append(card); cards[p.id] = { card, p };          // in the page before it is drawn: a chart measures its box
         });
       });
-      document.body.dataset.ready = 'true';
-    }, (e) => { document.getElementById('rh-board').append(h('p', 'rh-note', e.message)); document.body.dataset.ready = 'error'; });
+      const refresh = () => {
+        const mine = ++seq; document.body.dataset.ready = 'loading';
+        return api('POST', '/api/dashboards/' + encodeURIComponent(name) + '/ask', { controls: state.controls, date: state.date }).then((ans) => {
+          if (mine !== seq) { return; }                                                                  // a newer choice was made: its answer draws
+          const byId = {}; (ans.panels || []).forEach((a) => { byId[a.id] = a; });
+          Object.keys(cards).forEach((id) => {
+            const { card, p } = cards[id]; Array.from(card.querySelectorAll('.rh-body')).forEach((x) => x.remove());
+            try { paint(card, p, byId[id]); } catch (e) { card.append(h('p', 'rh-note', 'This panel could not be drawn: ' + e.message)); }
+          });
+          document.body.dataset.ready = 'true';
+        }, (e) => { board.prepend(h('p', 'rh-note', e.message)); document.body.dataset.ready = 'error'; });
+      };
+      if (lay.controls.length) { drawControls(document.getElementById('rh-controls'), lay, state, refresh); }
+      window.RupakaHost.state = state; window.RupakaHost.refresh = refresh;
+      return refresh();
+    }, (e) => { board.append(h('p', 'rh-note', e.message)); document.body.dataset.ready = 'error'; });
   }
 
   window.RupakaHost = { home, dashboard };

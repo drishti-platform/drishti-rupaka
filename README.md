@@ -58,8 +58,12 @@ python tools\rupaka.py start
 python tools\rupaka.py stop
 ```
 
+A dashboard's controls (slicers, dropdowns, a date) are drawn with the Drishti Elements inputs. Their lists are the server's own (`POST /api/v1/bi/sutra/values`, the list a slicer gives in the console) as the token's user and their choices go back to the server as the
+Sutra's control slots (`POST /api/v1/bi/sutra/ask`); the host filters nothing itself. The token is a personal API token of the user (`POST /api/v1/me/tokens`, read scope: the route is a declared read-only
+POST).
+
 Tests: `python -m unittest discover -s standalone/tests -p "test_*.py"` (unit tests against a fake Drishti); `python standalone/tests/smoke_on_drishti.py` with `RUPAKA_DRISHTI_URL` and
-`RUPAKA_DRISHTI_TOKEN` of a scratch Drishti (the host's table equals the server's model query). Panel kinds the painter does not draw yet (map, pivot, scatter and others) show as a table with a
+`RUPAKA_DRISHTI_TOKEN` of a scratch Drishti (the host's table equals the server's model query; a slicer's values equal the server's and choosing one gives the server's own filtered table). Panel kinds the painter does not draw yet (map, pivot, scatter and others) show as a table with a
 note. The vendored Elements are in `standalone/vendor/` (see `VENDOR.md` there).
 
 ## Install, test and read

@@ -46,12 +46,23 @@ public class SutraAskController {
     public Map<String, Object> ask(@RequestBody JsonNode body, @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
         Set<String> only = new HashSet<>();
         body.path("panels").forEach(n -> only.add(n.asText()));
+        return asker.ask(p, body.path("sutra").asText(""), only, controls(body), body.hasNonNull("date") ? body.get("date").asText() : null);
+    }
+
+    /** {@code POST /api/v1/bi/sutra/values}: body {@code {sutra, control, controls?, date?, limit?}}: the values the control lists for the caller ({@link SutraAsk#values}). */
+    @PostMapping("/values")
+    public Map<String, Object> values(@RequestBody JsonNode body, @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
+        return asker.values(p, body.path("sutra").asText(""), body.path("control").asText(""), controls(body), body.hasNonNull("date") ? body.get("date").asText() : null,
+                Math.max(1, Math.min(body.path("limit").asInt(1000), 5000)));
+    }
+
+    private static Map<String, List<Object>> controls(JsonNode body) {
         Map<String, List<Object>> controls = new LinkedHashMap<>();
         body.path("controls").fields().forEachRemaining(e -> {
             List<Object> values = new java.util.ArrayList<>();
             e.getValue().forEach(v -> values.add(v.isNumber() ? (Object) v.numberValue() : v.asText()));
             controls.put(e.getKey(), values);
         });
-        return asker.ask(p, body.path("sutra").asText(""), only, controls, body.hasNonNull("date") ? body.get("date").asText() : null);
+        return controls;
     }
 }

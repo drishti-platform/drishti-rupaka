@@ -4,3 +4,4 @@
 module: rupaka
 read-posts:
   - /api/v1/bi/sutra/ask      # the answers of a Sutra's panels as the caller (a standalone Rupaka host reads Drishti through it); reads, changes nothing
+  - /api/v1/bi/sutra/values   # the values a control of a Sutra lists for the caller (the same query a report's slicer lists through); reads, changes nothing

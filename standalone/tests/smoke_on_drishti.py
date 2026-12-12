@@ -6,7 +6,7 @@ independent way of asking the same server: a model query written here by hand an
     RUPAKA_DRISHTI_URL=http://127.0.0.1:18960 RUPAKA_DRISHTI_TOKEN=drk_... python standalone/tests/smoke_on_drishti.py [dashboard] [--port 18961]
 
 Needs a Drishti with the rupaka module and the world-economy data (the economics models) and the token of a user who may read them. Exits 0 when: the host lists the catalogue
-as the server does; one migrated dashboard opens; its table (`regions-table` of region-economics) holds exactly the rows the server's model query answers."""
+as the server does; one migrated dashboard opens; its table (`regions-table` of region-economics) holds exactly the rows the server's model query answers; its slicer lists the server's values, and choosing one gives the table the server's own filtered answer."""
 from __future__ import annotations
 
 import argparse
@@ -61,6 +61,19 @@ def main() -> int:
         theirs = direct.mq(q)
         key = lambda rows: sorted(json.dumps(r, sort_keys=True) for r in rows)  # noqa: E731
         check("the table equals the server's own model query (same rows, same figures)", key(mine["rows"]) == key(theirs["rows"]) and len(mine["rows"]) > 0, f"{len(mine['rows'])} rows")
+        controls = [c for c in lay["controls"] if c.get("field")]
+        check("the dashboard has a slicer (a control on a model field)", bool(controls), ", ".join(c["id"] for c in controls))
+        if controls:
+            c = controls[0]
+            fld = c["field"]
+            vals = post(f"/api/dashboards/{a.dashboard}/values/{c['id']}", {})["values"]
+            theirs_vals = sorted(r[0] for r in direct.mq({"mq": 1, "model": lay["model"], "select": {"fields": [fld], "measures": []}, "limit": 1000})["rows"] if r[0] is not None)
+            check("the slicer's values are the server's (the same list the console's slicer gives)", sorted(vals) == theirs_vals and len(vals) > 1, f"{len(vals)} values: {', '.join(map(str, vals[:3]))}...")
+            pick = vals[0]
+            chosen = {p["id"]: p for p in post(f"/api/dashboards/{a.dashboard}/ask", {"controls": {c["id"]: [pick]}})["panels"]}["regions-table"]
+            theirs = direct.mq({**q, "where": [{"field": fld, "op": "in", "values": [pick]}]})
+            check("choosing a value changes the table", 0 < len(chosen["rows"]) < len(mine["rows"]), f"{len(mine['rows'])} rows -> {len(chosen['rows'])} rows for {pick}")
+            check("the filtered table equals the server's own filtered answer", key(chosen["rows"]) == key(theirs["rows"]), f"{len(theirs['rows'])} rows")
     httpd.shutdown()
     print("SMOKE " + ("FAILED: " + ", ".join(failed) if failed else "PASSED"))
     return 1 if failed else 0

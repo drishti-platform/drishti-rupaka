@@ -40,6 +40,20 @@ def _flat(panels: list) -> list:
     return out
 
 
+def control(c: dict) -> dict:
+    """What the page needs to draw one control: its id, label, kind (`multi-select`, `dropdown`, `date`...), the model field its values come from, a fixed list when the Sutra
+    gives one (`options: [..]`), and the default. The host never works out a value: the list of a field is asked of Drishti (`values`), the choice goes back as a slot."""
+    opts = c.get("options")
+    return {"id": str(c["id"]), "label": str(c.get("label") or c["id"]), "kind": str(c.get("kind") or "dropdown"), "field": c.get("field"),
+            "options": [o for o in opts if isinstance(o, (str, int, float))] if isinstance(opts, list) else None, "default": c.get("default")}
+
+
+def has_field(sutra_text: str, control_id: str) -> bool:
+    """True when the Sutra has a control of that id on a model field (its values are the server's to list)."""
+    doc = yaml.safe_load(sutra_text) or {}
+    return any(isinstance(c, dict) and str(c.get("id")) == control_id and c.get("field") for c in doc.get("controls") or [])
+
+
 def layout(sutra_text: str) -> dict:
     """`{sutra, title, model, controls, pages: [{id, title, panels: [...]}]}` from the Sutra's text."""
     doc = yaml.safe_load(sutra_text) or {}
@@ -49,7 +63,7 @@ def layout(sutra_text: str) -> dict:
         "sutra": str(doc.get("sutra") or ""),
         "title": str(title or doc.get("title") or doc.get("sutra") or ""),
         "model": str(doc.get("model") or ""),
-        "controls": [{"id": c.get("id"), "label": c.get("label") or c.get("id"), "field": c.get("field")} for c in doc.get("controls") or [] if isinstance(c, dict)],
+        "controls": [control(c) for c in doc.get("controls") or [] if isinstance(c, dict) and c.get("id")],
         "pages": [{"id": str(pg.get("id") or i), "title": str(pg.get("title") or ""), "panels": _flat(pg.get("panels"))} for i, pg in enumerate(pages) if isinstance(pg, dict)],
     }
 

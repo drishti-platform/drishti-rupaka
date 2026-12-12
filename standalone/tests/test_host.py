@@ -39,6 +39,8 @@ pages:
 
 class FakeDrishti(BaseHTTPRequestHandler):
     seen: list = []
+    mq_bodies: list = []
+    value_bodies: list = []
 
     def log_message(self, *a):
         pass
@@ -70,8 +72,12 @@ class FakeDrishti(BaseHTTPRequestHandler):
             if "boom" in body["sutra"]:
                 return self._reply(422, {"code": "DRS-4020", "detail": "the Sutra does not compile"})
             return self._reply(200, {"sutra": "demo", "panels": [{"id": "by-desk", "kind": "TABLE", "columns": [{"name": "trade.DESK"}, {"name": "MTM"}], "rows": [["A", 1.5], ["B", -2]], "marks": {}}], "echo": body})
+        if self.path == "/api/v1/bi/sutra/values":
+            FakeDrishti.value_bodies.append(body)
+            return self._reply(200, {"control": body["control"], "values": ["A", "B"]})
         if self.path == "/api/v1/bi/mq":
-            return self._reply(200, {"rows": [["A", 1.5]], "echo": body})
+            FakeDrishti.mq_bodies.append(body)
+            return self._reply(200, {"rows": [["A", 1.5], ["B", 2], [None, 0]], "echo": body})
         self._reply(404, {"detail": "no"})
 
 
@@ -179,7 +185,11 @@ class DashboardsTest(Base):
         self.assertEqual((lay["title"], lay["model"]), ("Demo board", "trades@1"))
         self.assertEqual([p["id"] for p in lay["pages"][0]["panels"]], ["note", "by-desk"])
         self.assertEqual(lay["pages"][0]["panels"][1]["at"]["w"], 12)
-        self.assertEqual(lay["controls"][0]["id"], "desk")
+        self.assertEqual(lay["controls"][0], {"id": "desk", "label": "Desk", "kind": "multi-select", "field": "trade.DESK", "options": None, "default": None})
+        self.assertTrue(dashboards.has_field(SUTRA, "desk"))
+        self.assertFalse(dashboards.has_field(SUTRA, "nope"))
+        fixed = dashboards.control({"id": "ccy", "kind": "dropdown", "options": ["USD", "EUR"], "default": "first"})
+        self.assertEqual((fixed["options"], fixed["default"], fixed["label"]), (["USD", "EUR"], "first", "ccy"))
 
 
 class ServerTest(Base):
@@ -219,7 +229,7 @@ class ServerTest(Base):
         self.assertNotIn("secret", items[0])
         self.assertEqual(self.get("/d/missing")[0], 404)
         self.assertEqual(self.get("/static/../config/rupaka.yaml")[0], 404)
-        self.assertEqual(self.get("/vendor/drishti-elements/3.8.0/drishti-elements.css")[0], 200)
+        self.assertEqual(self.get("/vendor/drishti-elements/3.9.0/drishti-elements.css")[0], 200)
 
     def test_a_dashboard_is_asked_of_drishti_with_its_own_sutra_text_and_nothing_is_kept_here(self):
         status, doc = self.post("/api/dashboards/demo/ask", {"controls": {"desk": ["A"]}})
@@ -228,6 +238,23 @@ class ServerTest(Base):
         self.assertEqual(doc["echo"]["sutra"], SUTRA)
         self.assertEqual(doc["echo"]["controls"], {"desk": ["A"]})
         self.assertEqual(self.post("/api/dashboards/none/ask", {})[0], 404)
+
+    def test_a_control_lists_its_values_as_drishti_answers_them_and_a_choice_goes_back_as_a_slot(self):
+        FakeDrishti.value_bodies.clear()
+        FakeDrishti.mq_bodies.clear()
+        status, doc = self.post("/api/dashboards/demo/values/desk", {"controls": {"other": ["x"]}, "date": "2026-12-11"})
+        self.assertEqual((status, doc), (200, {"control": "desk", "values": ["A", "B"]}))                       # the server's own list
+        self.assertEqual(FakeDrishti.value_bodies[-1], {"sutra": SUTRA, "control": "desk", "controls": {"other": ["x"]}, "date": "2026-12-11"})
+        self.assertEqual(FakeDrishti.mq_bodies, [], "the host writes no model query of its own")
+        self.assertEqual(self.post("/api/dashboards/demo/values/missing", {})[0], 404)
+        self.assertEqual(self.post("/api/dashboards/none/values/desk", {})[0], 404)
+        status, doc = self.post("/api/dashboards/demo/ask", {"controls": {"desk": ["A", "B"]}, "date": "2026-12-11"})
+        self.assertEqual((doc["echo"]["controls"], doc["echo"]["date"]), ({"desk": ["A", "B"]}, "2026-12-11"))
+
+    def test_the_page_draws_its_controls_with_the_elements_inputs(self):
+        js = (Path(__file__).resolve().parents[1] / "static" / "drishti_rupaka_host.js").read_text(encoding="utf-8")
+        for needle in ("MultiSelect", "DatePicker", "'Select'", "/values/", "relist", "controls: state.controls"):
+            self.assertIn(needle, js)
 
     def test_a_refusal_of_drishti_reaches_the_page_in_words(self):
         status, doc = self.post("/api/mq", {"mq": 1})

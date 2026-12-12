@@ -95,12 +95,7 @@ public final class SutraAsk {
      * @return {@code {sutra, panels: [{id, kind, type, title, page, columns, rows, marks, mq} | {id, error}]}}
      */
     public Map<String, Object> ask(Principal who, String sutra, Set<String> only, Map<String, List<Object>> controls, String date) {
-        Sutra s;
-        try {
-            s = rachana().parser().parse(sutra, "sutra.yaml", "host");
-        } catch (SutraException e) {
-            throw new DrishtiException(ErrorCode.REPORT_STATE, "the Sutra does not compile: " + e.problems().stream().map(p -> p.code() + " " + p.message()).findFirst().orElse(e.getMessage()));
-        }
+        Sutra s = compile(sutra);
         Map<String, Panel> panels = new LinkedHashMap<>();
         Lowering.flatten(s.panels()).forEach(p -> panels.put(p.id(), p));
         List<Object> out = new ArrayList<>();
@@ -124,6 +119,46 @@ public final class SutraAsk {
         body.put("sutra", s.name());
         body.put("panels", out);
         return body;
+    }
+
+    /**
+     * The values a control of a Sutra lists, as the caller sees them: the one query {@link SutraPlans.Plan#valuesOfControl} writes (the control's field, the document's filters, every
+     * other control as a slot, so a control never narrows its own list), asked through {@link LoweredHost#ask} like a panel. The same function lists a slicer of a report for the console.
+     *
+     * @param controls the reader's choices of the other controls (that of {@code control} itself is ignored)
+     * @return {@code {control, values: [..], cut}}, sorted; a value that is null is not listed
+     */
+    public Map<String, Object> values(Principal who, String sutra, String control, Map<String, List<Object>> controls, String date, int limit) {
+        Sutra s = compile(sutra);
+        Map<String, Map<String, Object>> queries = new LinkedHashMap<>();
+        for (Map<String, Object> q : Lowering.queries(s)) {
+            queries.put(String.valueOf(q.get("panel")), q);
+        }
+        Map<String, Object> lowered = SutraPlans.Plan.valuesOfControl(s, queries, null, control, null, limit);
+        if (lowered == null) {
+            throw new DrishtiException(ErrorCode.REPORT_STATE, "the Sutra has no control '" + control + "' on a field");
+        }
+        Map<String, List<Object>> others = new LinkedHashMap<>(controls);
+        others.remove(control);
+        Map<String, Object> a = answer(who, s, lowered, null, others, date);
+        java.util.TreeSet<Object> sorted = new java.util.TreeSet<>((x, y) -> x instanceof Number nx && y instanceof Number ny ? Double.compare(nx.doubleValue(), ny.doubleValue()) : String.valueOf(x).compareTo(String.valueOf(y)));
+        for (Object row : (List<?>) a.get("rows")) {
+            if (row instanceof List<?> r && !r.isEmpty() && r.get(0) != null) {
+                sorted.add(r.get(0));
+            }
+        }
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("control", control);
+        out.put("values", new ArrayList<>(sorted));
+        return out;
+    }
+
+    private Sutra compile(String sutra) {
+        try {
+            return rachana().parser().parse(sutra, "sutra.yaml", "host");
+        } catch (SutraException e) {
+            throw new DrishtiException(ErrorCode.REPORT_STATE, "the Sutra does not compile: " + e.problems().stream().map(p -> p.code() + " " + p.message()).findFirst().orElse(e.getMessage()));
+        }
     }
 
     @SuppressWarnings("unchecked")

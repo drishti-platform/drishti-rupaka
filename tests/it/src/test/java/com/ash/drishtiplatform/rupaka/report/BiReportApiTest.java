@@ -714,4 +714,125 @@ class BiReportApiTest {
         JsonNode mine = json.readTree("{\"dates\":{\"from\":\"2026-10-08\",\"to\":\"2026-10-08\"},\"selections\":[{\"visual\":\"total\",\"field\":\"trades.desk\",\"values\":[\"@me\"]}]}");
         assertThat(reportService.accessProfile(new com.ash.drishtiplatform.api.kernel.security.Principal("rita", List.of("bi-risk")), REPORT, "main", "by-desk", mine)).isEmpty();
     }
+
+    // ---- POST /api/v1/bi/sutra/ask: the standalone Rupaka host's one route (a Sutra's panels asked through LoweredHost as the caller) -------------------
+
+    static final String ASK_SUTRA = """
+            rachana: 1.7
+            sutra: ask-board
+            version: 1
+            model: lake-report@1
+            controls:
+              - { id: desk, kind: multi-select, label: Desk, field: trades.desk, scope: report }
+            pages:
+              - id: main
+                title: Main
+                layout: { grid: placed }
+                panels:
+                  - { id: total, kind: metric, title: Notional, at: { x: 0, "y": 0, w: 3, h: 2 }, wells: { values: [Notional] } }
+                  - { id: by-desk, kind: chart, type: bar, title: Notional by desk, at: { x: 3, "y": 0, w: 9, h: 4 }, wells: { axis: [trades.desk], values: [Notional] } }
+                  - { id: note, kind: markdown, title: Note, text: hello }
+            """;
+
+    /** A personal API token (drk_, read scope) of one of the users, as a bearer header. */
+    String personal(String user, String role) throws Exception {
+        var res = mvc.perform(post("/api/v1/me/tokens").header("Authorization", as(user, role)).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"standalone-host\",\"days\":1}")).andReturn().getResponse();
+        assertThat(res.getStatus()).as(res.getContentAsString()).isEqualTo(201);
+        return "Bearer " + json.readTree(res.getContentAsString()).path("secret").asText();
+    }
+
+    JsonNode ask(String who, String controls, String date) throws Exception {
+        var body = json.createObjectNode().put("sutra", ASK_SUTRA);
+        if (controls != null) {
+            body.set("controls", json.readTree(controls));
+        }
+        if (date != null) {
+            body.put("date", date);
+        }
+        return ok(call("POST", "/api/v1/bi/sutra/ask", who, body));
+    }
+
+    static JsonNode panel(JsonNode answer, String id) {
+        for (JsonNode p : answer.path("panels")) {
+            if (p.path("id").asText().equals(id)) {
+                return p;
+            }
+        }
+        throw new AssertionError("no panel " + id + " in " + answer);
+    }
+
+    @Test @Order(98)
+    void aStandaloneHostAsksASutraWithAPersonalTokenAndTheChoicesOfItsControlsAreSlots() throws Exception {
+        String rita = personal("rita", "bi-risk");
+        JsonNode all = ask(rita, null, null);
+        assertThat(panel(all, "total").path("rows").get(0).get(0).asDouble()).as("the figure is the server's: the same as the report route's").isEqualTo(visual(rita(), "main", "total", "{}").path("rows").get(0).get(0).asDouble());
+        assertThat(byFirst(panel(all, "by-desk"), 1)).containsOnlyKeys("DESK-A", "DESK-B", "DESK-C");
+        assertThat(all.path("panels")).as("a panel with no wells (the note) is not asked").hasSize(2);
+        JsonNode b = ask(rita, "{\"desk\":[\"DESK-B\"]}", null);                                      // the reader's choice goes as the slot of the control
+        assertThat(byFirst(panel(b, "by-desk"), 1)).containsOnlyKeys("DESK-B");
+        assertThat(panel(b, "total").path("rows").get(0).get(0).asDouble()).isEqualTo(notional(i -> i % 3 == 1, 1));
+        assertThat(byFirst(panel(b, "by-desk"), 1)).isEqualTo(byFirst(visual(rita(), "main", "by-desk", "{\"selections\":[{\"visual\":\"total\",\"field\":\"trades.desk\",\"values\":[\"DESK-B\"]}]}"), 1));
+        assertThat(panel(ask(rita, null, "2026-10-07"), "total").path("rows").get(0).get(0).asDouble()).as("the date the reader asked: what the report route answers for that day")
+                .isEqualTo(visual(rita(), "main", "total", "{\"dates\":{\"from\":\"2026-10-07\",\"to\":\"2026-10-07\"}}").path("rows").get(0).get(0).asDouble());
+    }
+
+    @Test @Order(99)
+    void theAskIsTheTokensUsersAnswerWithRowRulesAndMasksAndRefusesWhatItShould() throws Exception {
+        assertThat(byFirst(panel(ask(personal("hana", "desk-head"), null, null), "by-desk"), 1)).as("a desk head sees only her desk through a token too").containsOnlyKeys("DESK-A");
+        JsonNode nobody = ask(personal("hana", "desk-head"), "{\"desk\":[\"DESK-B\"]}", null);
+        assertThat(panel(nobody, "by-desk").path("rows")).as("a choice cannot widen the row rule").isEmpty();
+        var bad = json.createObjectNode().put("sutra", "rachana: 1.7\nnot a sutra: [");
+        refused(call("POST", "/api/v1/bi/sutra/ask", rita(), bad), 422, "DRS-9035");
+        JsonNode none = ask(nobi(), null, null);                                                          // a user with no BI access gets no figure: each panel says why
+        assertThat(none.path("panels")).hasSize(2);
+        for (JsonNode p : none.path("panels")) {
+            assertThat(p.has("error")).as(p.toString()).isTrue();
+            assertThat(p.has("rows")).as(p.toString()).isFalse();
+        }
+        assertThat(call("POST", "/api/v1/bi/sutra/ask", "Bearer drk_notatoken", json.createObjectNode().put("sutra", ASK_SUTRA)).andReturn().getResponse().getStatus()).isEqualTo(401);
+        assertThat(call("POST", "/api/v1/admin/users", personal("rita", "bi-risk"), "{}").andReturn().getResponse().getStatus())
+                .as("a read token cannot use a route the module did not declare a read post").isEqualTo(403);
+    }
+
+    static final String VALUES_SUTRA = """
+            rachana: 1.7
+            sutra: values-board
+            version: 1
+            model: lake-report@1
+            filters: [{ field: trades.desk, op: in, values: [DESK-A, DESK-B] }]
+            controls:
+              - { id: book, kind: multi-select, label: Book, field: trades.book, scope: report }
+              - { id: desk, kind: dropdown, label: Desk, field: trades.desk, scope: report }
+            pages:
+              - id: main
+                title: Main
+                layout: { grid: placed }
+                panels:
+                  - { id: total, kind: metric, title: Notional, at: { x: 0, "y": 0, w: 3, h: 2 }, wells: { values: [Notional] } }
+            """;
+
+    List<String> values(String who, String control, String controls) throws Exception {
+        var body = json.createObjectNode().put("sutra", VALUES_SUTRA).put("control", control).put("date", "2026-10-08");
+        if (controls != null) {
+            body.set("controls", json.readTree(controls));
+        }
+        List<String> out = new ArrayList<>();
+        ok(call("POST", "/api/v1/bi/sutra/values", who, body)).path("values").forEach(v -> out.add(v.asText()));
+        return out;
+    }
+
+    /** The standalone host's lists are the console's: the same query ({@code SutraPlans.Plan.valuesOfControl}) answers a slicer of a report and a control of a Sutra asked as it stands. */
+    @Test @Order(100)
+    void aControlOfASutraListsTheSameValuesAsTheConsolesSlicerDoes() throws Exception {
+        String two = "file:report:slicer-lists";
+        String tok = personal("rita", "bi-risk");
+        assertThat(values(tok, "book", null)).isEqualTo(listed(two, "book", "{}", "sutra"));
+        assertThat(values(tok, "desk", null)).isEqualTo(listed(two, "desk", "{}", "sutra"));
+        assertThat(values(tok, "book", "{\"desk\":[\"DESK-B\"]}")).as("another control's choice narrows it").isEqualTo(listed(two, "book", "{\"slicers\":{\"desk\":[\"DESK-B\"]}}", "sutra")).containsExactly("BOOK-2");
+        assertThat(values(tok, "desk", "{\"desk\":[\"DESK-B\"]}")).as("a control never narrows its own list").containsExactly("DESK-A", "DESK-B");
+        assertThat(values(tok, "desk", "{\"book\":[\"BOOK-1\"]}")).isEqualTo(listed(two, "desk", "{\"slicers\":{\"book\":[\"BOOK-1\"]}}", "sutra")).containsExactly("DESK-A");
+        assertThat(values(personal("hana", "desk-head"), "desk", null)).as("the caller's row rule applies to a list").containsExactly("DESK-A");
+        refused(call("POST", "/api/v1/bi/sutra/values", rita(), json.createObjectNode().put("sutra", VALUES_SUTRA).put("control", "nope")), 422, "DRS-9035");
+    }
 }

@@ -4,7 +4,8 @@
 
   GET  /                         the gallery page            GET  /d/<name>                 a dashboard page
   GET  /api/status               {configured, ok, message}   GET  /api/catalogue            the Drishti catalogue (as the token's user)
-  GET  /api/dashboards           the Sutras of the folder    GET  /api/dashboards/<name>    one Sutra's layout
+  GET  /api/dashboards           the Sutras of the folder    GET  /api/dashboards/<name>    one Sutra's layout (with its controls)
+  POST /api/dashboards/<name>/values/<control>   {controls?, date?}  the values a control lists: the server's own list (POST /api/v1/bi/sutra/values), as the token's user
   POST /api/dashboards/<name>/ask  {controls?, date?}        the answers of its panels (Drishti's LoweredHost; no copy is kept here)
   POST /api/mq                   a model query               answered by Drishti as the token's user
 The token never reaches a page: the browser talks to this host, this host talks to Drishti. A write (POST) must come from this host's own pages (same origin)."""
@@ -33,10 +34,10 @@ def _page(cfg: Config, title: str, body: str, page: str = "", name: str = "") ->
     esc = lambda s: str(s).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")  # noqa: E731
     return f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{esc(title)} · {esc(cfg.product)}</title>
-<link rel="stylesheet" href="/vendor/drishti-elements/3.8.0/drishti-elements.css"><link rel="stylesheet" href="/static/drishti_rupaka_host.css"></head>
+<link rel="stylesheet" href="/vendor/drishti-elements/3.9.0/drishti-elements.css"><link rel="stylesheet" href="/static/drishti_rupaka_host.css"></head>
 <body data-page="{esc(page)}" data-name="{esc(name)}"><header class="rh-top"><a href="/" class="rh-brand">{esc(cfg.product)}</a><span id="rh-status" class="rh-status" role="status"></span></header>
 <main class="rh-main">{body}</main><footer class="rh-foot">{esc(cfg.copyright)}</footer>
-<script src="/vendor/drishti-elements/3.8.0/drishti-elements.js"></script><script src="/static/drishti_rupaka_host.js"></script></body></html>""".encode("utf-8")
+<script src="/vendor/drishti-elements/3.9.0/drishti-elements.js"></script><script src="/static/drishti_rupaka_host.js"></script></body></html>""".encode("utf-8")
 
 
 def make_handler(cfg: Config, client: DrishtiClient):
@@ -123,6 +124,12 @@ def make_handler(cfg: Config, client: DrishtiClient):
                     if t is None:
                         return self._json(404, {"error": "no such dashboard"})
                     return self._json(200, client.ask(t, body.get("panels"), body.get("controls"), body.get("date")))
+                m = re.fullmatch(r"/api/dashboards/([a-z0-9][a-z0-9._-]*)/values/([A-Za-z0-9._-]{1,80})", path)
+                if m:
+                    t = dashboards.text(cfg.dashboards, m.group(1))
+                    if t is None or not dashboards.has_field(t, m.group(2)):
+                        return self._json(404, {"error": "no such control with a field"})
+                    return self._json(200, {"control": m.group(2), "values": client.values(t, m.group(2), body.get("controls"), body.get("date"))})
                 if path == "/api/mq":
                     return self._json(200, client.mq(body))
                 return self._json(404, {"error": "not found"})

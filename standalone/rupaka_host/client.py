@@ -60,6 +60,16 @@ class DrishtiClient:
         """One model query (the model query language) answered by the server as the token's user."""
         return self._call("POST", "/api/v1/bi/mq", query)
 
+    def values(self, sutra: str, control: str, controls: Optional[dict] = None, date: Optional[str] = None) -> list:
+        """The values a control of a Sutra lists for the token's user: the server's own list (`POST /api/v1/bi/sutra/values`, the query a report's slicer lists through: the control's field,
+        the document's filters, every other control as a slot). This host writes no query."""
+        body: dict = {"sutra": sutra, "control": control}
+        if controls:
+            body["controls"] = controls
+        if date:
+            body["date"] = date
+        return list(self._call("POST", "/api/v1/bi/sutra/values", body).get("values", []))
+
     def ask(self, sutra: str, panels: Optional[list] = None, controls: Optional[dict] = None, date: Optional[str] = None) -> dict:
         """The answers of the panels of a Sutra: `{sutra, panels: [{id, kind, columns, rows, marks, mq} | {id, error}]}`."""
         body: dict = {"sutra": sutra}

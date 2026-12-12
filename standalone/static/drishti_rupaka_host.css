@@ -20,3 +20,5 @@ body { margin: 0; font-family: system-ui, sans-serif; color: var(--drishti-text,
 .rh-table { border-collapse: collapse; font-size: .85rem; } .rh-table th, .rh-table td { border-bottom: 1px solid #e3e7ec; padding: .25rem .6rem; text-align: left; }
 .rh-note, .rh-mark { font-size: .8rem; color: #667; margin: .3rem 0; } .rh-mark::before { content: "Note: "; font-weight: 600; }
 @media (max-width: 720px) { .rh-panel { grid-column: span 12 !important; } }
+#rh-controls { display: flex; flex-wrap: wrap; gap: .8rem 1.2rem; margin: 0 0 .8rem; }
+.rh-control { display: flex; flex-direction: column; gap: .2rem; min-width: 14rem; } .rh-control-label { font-size: .8rem; color: #667; }
