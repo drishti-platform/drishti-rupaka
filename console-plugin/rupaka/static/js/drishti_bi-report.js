@@ -342,6 +342,19 @@
     entry.frame.title.textContent = (spec.title || '') + ((state.drills[spec.id] || []).length ? ' › ' + state.drills[spec.id].join(' › ') : '') + (state.rows[spec.id] ? ' (rows)' : '');
   }
 
+  /** Whether a visual names the field parameter `name` in a well or its sort (`param.<name>`): only such a visual draws a different field when it changes. */
+  function readsParam(spec, name) {
+    const word = 'param.' + name, wells = spec.wells || {};
+    return Object.keys(wells).some((k) => [].concat(wells[k] || []).some((x) => x === word)) || (spec.sort && spec.sort.by === word);
+  }
+
+  /** A parameter's choice changed: a field parameter redraws only the visuals that read it (the server writes the chosen field into those panels); any other kind, or a calculation group, asks every visual. */
+  function refreshParams(changed, kinds) {
+    const fieldOnly = changed.length > 0 && changed.every((n) => kinds[n] === 'field') && !(pbar && Object.keys(pbar.calc() || {}).length);
+    if (!fieldOnly) { refreshAll(null); return; }
+    pageOf(pageId).visuals.forEach((v) => { if (changed.some((n) => readsParam(v, n))) { load(v); } });
+  }
+
   function refreshAll(exceptId) {
     syncClock();
     pageOf(pageId).visuals.forEach((v) => { if (v.id !== exceptId) { load(v); } });
@@ -611,7 +624,15 @@
     const ref = (r.report && r.report.model) || (r.dataset && r.dataset.model && r.dataset.model.ref) || '';
     if (!host || !ref) { return; }
     B.api('GET', '/models/' + encodeURIComponent(ref) + '/describe').then((d) => {
-      pbar = B.consume.paramBar(host, d, () => { syncChips(); refreshAll(null); });
+      const kinds = {};
+      (d.parameters || []).forEach((x) => { kinds[x.name] = x.kind; });
+      let last = {};
+      pbar = B.consume.paramBar(host, d, () => {
+        const now = pbar.params(), changed = Object.keys(Object.assign({}, last, now)).filter((k) => JSON.stringify(last[k]) !== JSON.stringify(now[k]));
+        last = Object.assign({}, now);
+        syncChips();
+        refreshParams(changed, kinds);
+      });
       canvas.setAttribute('data-params', pbar.active() ? 'set' : (d.parameters || []).length || (d.calcGroups || []).length ? 'ready' : 'none');
     }).catch(() => { host.hidden = true; });
   }

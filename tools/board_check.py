@@ -29,7 +29,7 @@ OWNERS = {18480, 18791, 18792, 17480}
 PASSWORD = "long-enough-pass-1"
 SECRET = "board-check-scratch-secret-0123456789abcdef"
 REPORT = "file:report:board-check"
-FIXTURES = ["live-bonds.model.yaml", "live_bonds_bond.table.yaml"]
+FIXTURES = ["live_bonds_bond.table.yaml"]
 
 
 def say(msg: str) -> None:
@@ -75,8 +75,15 @@ class Stack:
         for step in (["--app-home", str(app), "--envs", str(self.work / "envs"), "install"],):          # the module is packed already (tools/app.py pack)
             if subprocess.run([sys.executable, str(ROOT / "tools" / "app.py"), *step], cwd=ROOT, env=env).returncode:
                 die(f"tools/app.py {' '.join(step)} failed")
+        for jar in filter(None, os.environ.get("BOARD_CHECK_EXTRA_JARS", "").split(":")):          # jars the hosting framework does not carry yet, put into the module's java/ folder of the scratch copy
+            import zipfile
+            with zipfile.ZipFile(app / "modules" / "rupaka-0.9.0.dmod", "a") as z:
+                z.write(jar, "java/" + Path(jar).name)
         for name in FIXTURES:
             shutil.copy(self.fw / "tools" / "lanefixture" / name, tables)
+        # the check's own model: the live bonds' model with a field parameter, `by` (the field the parameter chart draws)
+        text = (self.fw / "tools" / "lanefixture" / "live-bonds.model.yaml").read_text(encoding="utf-8").replace("model: live-bonds\n", "model: board-check\n", 1)
+        (tables / "board-check.model.yaml").write_text(text.rstrip("\n") + "\nparameters: { by: { kind: field, fields: [bond.RATING, bond.CURVE], default: bond.RATING, title: Break down by } }\n", encoding="utf-8")
         shutil.copy(ROOT / "tools" / "boardcheck" / "board-check.report.yaml", reports)
         for name in ("lib", "modules"):                   # the install folder is the scratch server: the kernel jars and the stock modules beside its config, as the framework's own live stacks lay it out
             (server / name).symlink_to(self.fw / name, target_is_directory=True)

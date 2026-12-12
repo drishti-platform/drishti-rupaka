@@ -145,6 +145,24 @@ def explore(page, chk: Check) -> None:
     page.wait_for_timeout(1500)
     settled(page)
     chk.step("Show all asks for the rest", len(page.evaluate(TABLE)) > 8, len(page.evaluate(TABLE)))
+    # a field parameter: the one pick changes the field the chart draws and asks only the visuals that read it
+    first = len(page.evaluate(BARS, ["by-param", False]) or [])
+    page.click(".bi-live-pause")          # the live ticks ask every visual: paused, only the pick asks
+    page.wait_for_timeout(800)
+    asked = []
+    page.on("request", lambda r: asked.append(r.post_data or "") if r.method == "POST" and "/query" in r.url else None)
+    page.click("[data-param-bar] [role=combobox]")
+    page.locator("[role=option]", has_text="CURVE").first.click()
+    page.wait_for_timeout(1500)
+    settled(page)
+    second = len(page.evaluate(BARS, ["by-param", False]) or [])
+    chk.step("a field parameter changes the field the chart draws", first > second >= 3, (first, second))
+    chk.step("and asks only the visual that reads it", bool(asked) and all('"visual":"by-param"' in a.replace(" ", "") for a in asked), [a[:80] for a in asked[:3]])
+    page.click("[data-param-bar] [role=combobox]")
+    page.locator("[role=option]", has_text="RATING").first.click()
+    page.wait_for_timeout(1200)
+    page.click(".bi-live-pause")          # live again
+    page.wait_for_timeout(800)
     # 4. as-of: a past day on the time control answers from the lake, the live-only table says so
     page.click("drishti-select[data-time-mode] .di-select-control")
     opts = page.locator("[role=option]").all_inner_texts()
