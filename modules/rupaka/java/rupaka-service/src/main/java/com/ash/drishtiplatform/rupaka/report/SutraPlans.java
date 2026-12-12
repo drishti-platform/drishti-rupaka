@@ -82,7 +82,7 @@ public final class SutraPlans {
          */
         public Map<String, Object> valuesOf(String page, String slicer, int limit) {
             String id = controlOf(page, slicer);
-            return valuesOfControl(sutra, queries, page == null ? null : ids.pages().get(page), id, id == null ? null : ids.slicerFilters().get(id), limit);
+            return valuesOfControl(sutra, queries, page == null ? null : ids.pages().get(page), id, id == null ? null : ids.slicerFilters().get(id), id == null ? null : ids.slicerModels().get(id), limit);
         }
 
         /**
@@ -91,9 +91,10 @@ public final class SutraPlans {
          *
          * @param pageId the Sutra's page id whose filters apply (null: the document's only)
          * @param ownFilters the control's own filters (null: none)
+         * @param model the model the list is asked of (null: the Sutra's; a slicer with a table of its own lists that one's values)
          */
         @SuppressWarnings("unchecked")
-        public static Map<String, Object> valuesOfControl(Sutra sutra, Map<String, Map<String, Object>> queries, String pageId, String id, Object ownFilters, int limit) {
+        public static Map<String, Object> valuesOfControl(Sutra sutra, Map<String, Map<String, Object>> queries, String pageId, String id, Object ownFilters, String model, int limit) {
             Object x = id == null || !(sutra.extension(com.ash.drishtiplatform.rachana.analytic.Analytic.CONTROLS) instanceof Map<?, ?> m) ? null : m.get(id);
             if (!(x instanceof Map<?, ?> control) || control.get("field") == null) {
                 return null;
@@ -102,7 +103,7 @@ public final class SutraPlans {
             Map<String, Object> q = donor == null ? new LinkedHashMap<>() : donor;
             Map<String, Object> mq = donor == null ? new LinkedHashMap<>() : (Map<String, Object>) q.get("mq");
             mq.put("mq", 1);
-            mq.put("model", ids.slicerModels().getOrDefault(id, String.valueOf(sutra.extension("model"))));          // a slicer with a dataset of its own lists that table's values
+            mq.put("model", model != null ? model : String.valueOf(sutra.extension("model")));          // a slicer with a dataset of its own lists that table's values
             Map<String, Object> select = new LinkedHashMap<>();
             select.put("fields", new ArrayList<>(List.of(String.valueOf(control.get("field")))));
             select.put("measures", new ArrayList<>());

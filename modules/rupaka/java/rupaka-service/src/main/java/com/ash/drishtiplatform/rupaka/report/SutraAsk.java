@@ -134,7 +134,7 @@ public final class SutraAsk {
         for (Map<String, Object> q : Lowering.queries(s)) {
             queries.put(String.valueOf(q.get("panel")), q);
         }
-        Map<String, Object> lowered = SutraPlans.Plan.valuesOfControl(s, queries, null, control, null, limit);
+        Map<String, Object> lowered = SutraPlans.Plan.valuesOfControl(s, queries, null, control, null, null, limit);
         if (lowered == null) {
             throw new DrishtiException(ErrorCode.REPORT_STATE, "the Sutra has no control '" + control + "' on a field");
         }
