@@ -142,7 +142,8 @@ h3.bi-text { font-size: var(--d-fs-17_6); }
   .bi-report-tools { width: 100%; }
   .bi-report-tools .bi-tool { flex: 1 1 8rem; }
   .bi-report-tools .btn-pill { width: 100%; }
-  .bi-vis-title { white-space: normal; }
+  .bi-vis-head { flex-wrap: wrap; }                                            /* a head with many tools (a drill-down bar's) wraps them under the title ... */
+  .bi-vis-title { white-space: normal; flex: 1 1 9rem; min-width: 9rem; }      /* ... and the title keeps a readable line, never a character a line */
 }
 
 /* Rupaka phase 6: a python visual (drishti_bi-python.js): an ECharts option or an image drawn from what a Python item returned */

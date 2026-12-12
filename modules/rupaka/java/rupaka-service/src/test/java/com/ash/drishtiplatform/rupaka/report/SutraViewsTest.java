@@ -286,6 +286,18 @@ class SutraViewsTest {
 
     @SuppressWarnings("unchecked")
     @Test
+    void aMatrixHeaderNamesItsFieldsByTheirLabelNotTheColumnsFieldName() {
+        Report.Visual v = visual("matrix", Map.of("rows", List.of("trade.BOOK"), "columns", List.of("trade.CCY"), "values", List.of("MTM")), Map.of());
+        SutraViews.Painted p = SutraViews.panel(v, MATRIX, List.of(), null);
+        assertNotNull(p);
+        assertEquals("CCY", p.fields().get("trade.CCY"));
+        assertEquals("BOOK", p.fields().get("trade.BOOK"));
+        Map<String, Object> data = (Map<String, Object>) panel(p).get("data");
+        assertEquals("CCY", data.get("across"));
+    }
+
+    @SuppressWarnings("unchecked")
+    @Test
     void aMatrixIsAPivotOfTheEnginesOwnFiguresAndTotals() {
         Report.Visual v = visual("matrix", Map.of("rows", List.of("trade.BOOK"), "columns", List.of("trade.CCY"), "values", List.of("MTM", "DV01")), Map.of("subtotals", true, "valuesOn", "rows"));
         SutraViews.Painted p = SutraViews.panel(v, MATRIX, List.of(), null);

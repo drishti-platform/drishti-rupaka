@@ -22,4 +22,14 @@ pages:
       - { id: by-curve,  type: bar, title: Bonds by curve, at: { x: 6, y: 2, w: 6, h: 5 }, wells: { axis: [bond.CURVE], values: [Bonds] } }
       - { id: lowest,    type: table, title: Lowest priced, at: { x: 0, y: 12, w: 12, h: 5 }, wells: { columns: [bond.ISIN, bond.RATING, bond.CURVE, Avg price] }, sort: { by: Avg price, desc: false }, limit: 8 }
       - { id: by-param, type: column, title: Bonds by the chosen field, at: { x: 0, y: 7, w: 12, h: 5 }, wells: { axis: [param.by], values: [Bonds] } }
+      - { id: tip-bars, type: bar, title: Bonds by rating, at: { x: 0, y: 17, w: 6, h: 5 }, wells: { axis: [bond.RATING], values: [Bonds] }, tooltip: tip }
+      - { id: rc-matrix, type: matrix, title: Bonds by rating and curve, at: { x: 0, y: 22, w: 12, h: 6 }, wells: { rows: [bond.RATING], columns: [bond.CURVE], values: [Bonds] } }
       - { id: note, type: text, title: About, at: { x: 6, y: 0, w: 6, h: 2 }, text: "The **board check** drives this page." }
+  - id: tip
+    title: Curve card
+    tooltip: true
+    visuals:
+      - { id: tip-bonds, type: card, title: Bonds on this curve, at: { x: 0, y: 0, w: 3, h: 2 }, wells: { values: [Bonds] } }
+
+bookmarks:
+  - { name: Everything, page: board, slicers: {} }

@@ -94,7 +94,7 @@ class Stack:
         args = ["-Xmx768m", "-jar", jars[0], f"--server.port={SERVER_PORT}", "--drishti.security.registered-users-only=false", "--drishti.sources.plugins.demo.settings.tick-ms=200",
                 f"--drishti.bi.query.store-dir={self.work / 'store'}", f"--drishti.distribution={app / 'distribution' / 'drishti.rupaka.yaml'}",
                 f"--drishti.modules.home={self.fw / 'modules'},{app / 'modules'}"]
-        self.procs["server"] = subprocess.Popen(java_cmd(java, args, tmp=self.work / "jvm-tmp"), cwd=server, env=senv, stdout=open(self.work / "server.log", "ab"), stderr=subprocess.STDOUT)
+        self.procs["server"] = subprocess.Popen(java_cmd(java, args, tmp=self.work / "jvm-tmp", cwd=server, env=senv), cwd=server, env=senv, stdout=open(self.work / "server.log", "ab"), stderr=subprocess.STDOUT)
         say(f"server pid {self.procs['server'].pid} on :{SERVER_PORT}")
         bi_stack.wait(f"http://127.0.0.1:{SERVER_PORT}/actuator/health/readiness", proc=self.procs["server"])
         self.seed()
