@@ -133,7 +133,7 @@ public final class BiExporter {
         String type = CARDS.contains(v.type()) ? ExportDoc.CARD : BARS.contains(v.type()) || countries ? ExportDoc.CHART : ExportDoc.TABLE;
         try {
             Map<String, Object> a = whole != null && WHOLE.contains(v.type()) ? reports.queryRows(who, reportId, yaml, p.id(), v.id(), state, whole)
-                    : reports.query(who, reportId, yaml, p.id(), v.id(), state, false);
+                    : reports.query(who, reportId, yaml, p.id(), v.id(), state, false, false);
             @SuppressWarnings("unchecked")
             List<Map<String, Object>> cols = (List<Map<String, Object>>) a.get("columns");
             @SuppressWarnings("unchecked")

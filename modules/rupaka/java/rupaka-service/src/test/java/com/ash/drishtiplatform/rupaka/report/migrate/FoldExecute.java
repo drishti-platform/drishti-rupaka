@@ -200,7 +200,7 @@ final class FoldExecute {
         return new Done(asked, "");
     }
 
-    private static QueryService service(Path store, SampleLake lake, boolean live) {
+    static QueryService service(Path store, SampleLake lake, boolean live) {
         QueryProperties props = com.ash.drishtiplatform.framework.server.bi.engine.RecordKnobs.props(store.toString());
         if (live) {
             BiLiveProperties l = BiLiveProperties.defaults().fast(java.time.Duration.ofMillis(20), java.time.Duration.ofHours(1));

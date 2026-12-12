@@ -21,6 +21,7 @@ import com.ash.drishtiplatform.framework.server.bi.dataset.Resolver;
 import com.ash.drishtiplatform.framework.server.bi.layer.ModelDef;
 import com.ash.drishtiplatform.framework.server.bi.mq.MqBound;
 import com.ash.drishtiplatform.framework.server.bi.mq.MqParser;
+import com.ash.drishtiplatform.framework.server.bi.mq.QueryResult;
 import com.ash.drishtiplatform.rachana.analytic.Analytic;
 import com.ash.drishtiplatform.rachana.el.BusinessCalendar;
 import com.ash.drishtiplatform.rachana.model.Effects;
@@ -63,8 +64,25 @@ public final class LoweredHost {
 
     private LoweredHost() {}
 
-    /** A mark chosen on another panel: the field it is by and the chosen values. */
-    public record Selection(String field, List<Object> values) {}
+    /**
+     * A mark chosen on another panel: the field it is by and the chosen values; {@code highlight} is the reader's own choice to highlight the mark instead of filtering to
+     * it (null: the link's mode decides, as a link that writes its mode for the pair always does); {@code range} says the values are the two ends of a range.
+     */
+    public record Selection(String field, List<Object> values, Boolean highlight, boolean range) {
+
+        public Selection(String field, List<Object> values) {
+            this(field, values, null, false);
+        }
+
+        /** The mode of the link's slot for this mark: the reader's highlight choice turns a filtering link into a highlighting one. */
+        String modeOf(String slotMode) {
+            return Boolean.TRUE.equals(highlight) && "filter".equals(slotMode) ? "highlight" : slotMode;
+        }
+
+        String op() {
+            return range ? "between" : "in";
+        }
+    }
 
     /**
      * What the person and the page supply at run time, by slot: the values of each control (by control id; {@code between} takes two), the marks chosen on other panels
@@ -136,8 +154,12 @@ public final class LoweredHost {
     /** What a reader of the answer must know beside the rows. */
     public record Marks(List<String> masked, List<String> warnings, List<String> noAccess, String dataAsOf, boolean cached, boolean cut, List<String> notes) {}
 
-    /** The answer: the model layer's body, its rows, the rows of a {@code highlight} mark (empty when none), and the marks. */
-    public record Answered(Map<String, Object> body, List<List<Object>> rows, List<List<Object>> highlighted, Marks marks) {}
+    /**
+     * The answer: the model layer's body, its rows, the rows of a {@code highlight} mark (empty when none), and the marks; also the engine's result (what a caller shapes
+     * into its own answer), the result of the highlighted query (null when none) and the model query that was asked.
+     */
+    public record Answered(Map<String, Object> body, List<List<Object>> rows, List<List<Object>> highlighted, Marks marks, QueryResult result, QueryResult marked,
+            Map<String, Object> mq) {}
 
     /**
      * Fills a lowered query and asks the model layer as the bound reader.
@@ -154,26 +176,41 @@ public final class LoweredHost {
     /** As above, with the host's time ({@link Time}). */
     @SuppressWarnings("unchecked")
     public static Answered ask(MqService service, MqBound bound, Dataset ds, Map<String, Object> lowered, Panel panel, Slots slots, BiReportProperties props, Time time) {
+        return ask(service, bound, ds, lowered, panel, slots, props, time, java.util.function.UnaryOperator.identity());
+    }
+
+    /**
+     * As above; {@code finish} sees the filled model query before it is asked (and before a highlight copy is made of it): what the reader's own what-if values add
+     * ({@code params}) is the caller's, not the Sutra's.
+     */
+    @SuppressWarnings("unchecked")
+    public static Answered ask(MqService service, MqBound bound, Dataset ds, Map<String, Object> lowered, Panel panel, Slots slots, BiReportProperties props, Time time,
+            java.util.function.UnaryOperator<Map<String, Object>> finish) {
         List<String> notes = new ArrayList<>();
-        Map<String, Object> mq = query(lowered, ds, panel, slots, props, time, notes);
+        Map<String, Object> mq = finish.apply(query(lowered, ds, panel, slots, props, time, notes));
         MqService.Answer a = service.ask(bound, MqParser.parse(JSON.valueToTree(mq)), false);
         List<List<Object>> rows = (List<List<Object>>) a.body().get("rows");
         List<List<Object>> highlighted = List.of();
+        QueryResult marked = null;
         Map<String, Object> meta = (Map<String, Object>) a.body().get("meta");
         for (Object o : (List<Object>) lowered.get("slots")) {
             Map<String, Object> s = (Map<String, Object>) o;
-            if ("selection".equals(s.get("kind")) && "highlight".equals(s.get("mode")) && slots.selections().get(String.valueOf(s.get("from"))) instanceof Selection sel && !sel.values().isEmpty()) {
-                Map<String, Object> marked = JSON.convertValue(mq, Map.class);
-                List<Object> where = new ArrayList<>((List<Object>) marked.get("where"));
-                where.add(filter(sel.field(), "in", sel.values()));
-                marked.put("where", where);
-                highlighted = (List<List<Object>>) service.ask(bound, MqParser.parse(JSON.valueToTree(marked)), false).body().get("rows");
+            if ("selection".equals(s.get("kind")) && slots.selections().get(String.valueOf(s.get("from"))) instanceof Selection sel && !sel.values().isEmpty()
+                    && "highlight".equals(sel.modeOf(String.valueOf(s.get("mode"))))) {
+                Map<String, Object> markedQuery = JSON.convertValue(mq, Map.class);
+                List<Object> where = new ArrayList<>((List<Object>) markedQuery.get("where"));
+                where.add(filter(sel.field(), sel.op(), sel.values()));
+                markedQuery.put("where", where);
+                MqService.Answer m = service.ask(bound, MqParser.parse(JSON.valueToTree(markedQuery)), false);
+                highlighted = (List<List<Object>>) m.body().get("rows");
+                marked = m.result();
             }
         }
         Object limit = mq.get("limit");
         boolean cut = limit instanceof Number n && rows.size() >= n.intValue();
         return new Answered(a.body(), rows, highlighted, new Marks(list(meta.get("masked")), list(meta.get("warnings")), list(meta.get("noAccess")),
-                meta.get("dataAsOf") == null ? null : String.valueOf(meta.get("dataAsOf")), Boolean.TRUE.equals(meta.get("cached")), cut, notes));
+                meta.get("dataAsOf") == null ? null : String.valueOf(meta.get("dataAsOf")), Boolean.TRUE.equals(meta.get("cached")), cut, notes),
+                a.result(), marked, mq);
     }
 
     private static List<String> list(Object o) {
@@ -319,8 +356,8 @@ public final class LoweredHost {
             }
             case "selection" -> {
                 Selection sel = slots.selections().get(String.valueOf(slot.get("from")));
-                if ("filter".equals(slot.get("mode")) && sel != null && !sel.values().isEmpty()) {
-                    where.add(filter(sel.field(), "in", sel.values()));
+                if (sel != null && !sel.values().isEmpty() && "filter".equals(sel.modeOf(String.valueOf(slot.get("mode"))))) {
+                    where.add(filter(sel.field(), sel.op(), sel.values()));
                 }
             }
             case "drill-through" -> {

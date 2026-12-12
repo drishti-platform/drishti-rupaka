@@ -124,9 +124,11 @@ public class RupakaConfiguration {
     }
 
     @Bean
-    public BiReportService biReportService(BiService bi, DatasetService datasets, BiReportProperties props, com.ash.drishtiplatform.rupaka.python.PythonItems pythonItems) {
+    public BiReportService biReportService(BiService bi, DatasetService datasets, BiReportProperties props, com.ash.drishtiplatform.rupaka.python.PythonItems pythonItems,
+            ModelCatalog catalog, com.ash.drishtiplatform.framework.server.analytics.host.mq.MqService mq) {
         BiReportService reports = new BiReportService(bi, datasets, props);
         reports.pythonItems(pythonItems);
+        reports.serving(catalog, mq);                                   // a report on a model is served as its Sutra, asked by LoweredHost
         return reports;
     }
 

@@ -246,6 +246,14 @@ public final class ExpectedValueRunner {
             if (t.date() != null) {
                 state.putObject("dates").put("from", t.date()).put("to", t.date());
             }
+            java.util.Optional<BiReportService.Tested> sutra = reports.tested(p, as, item.id(), yaml, page.id(), t.visual(), state);      // the visual as the panel of the report's Sutra
+            if (sutra.isPresent()) {
+                List<String> measures = sutra.get().measures();
+                if (measures.isEmpty()) {
+                    throw new DrishtiException(ErrorCode.REPORT_VISUAL, "the visual '" + t.visual() + "' asks for no measure, so it shows no number");
+                }
+                return judge(t, kind, target, sutra.get().result(), t.column() != null ? t.column() : measures.get(0), role);
+            }
             BiReportService.Base b = reports.base(p, item.id(), yaml, page.id(), t.visual(), state);
             if (b.query().measures().isEmpty()) {
                 throw new DrishtiException(ErrorCode.REPORT_VISUAL, "the visual '" + t.visual() + "' asks for no measure, so it shows no number");
@@ -286,7 +294,7 @@ public final class ExpectedValueRunner {
     }
 
     /** Picks the figure out of the answer and compares it. */
-    static Outcome judge(ExpectedValue t, String kind, String target, QueryResult r, String column, String role) {
+    public static Outcome judge(ExpectedValue t, String kind, String target, QueryResult r, String column, String role) {
         ArrowIpcWriter.Column col = r.columns().stream().filter(c -> c.name().equals(column)).findFirst().orElse(null);
         if (col == null) {
             return new Outcome(t.label(), kind, target, t.expectText(), null, "error", "the answer has no column '" + column + "' (columns: "
