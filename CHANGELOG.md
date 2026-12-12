@@ -2,6 +2,7 @@
 # Changelog
 
 ## Unreleased (i10b)
+- **A dragged range on a scatter (the old page's drag brush).** A linked scatter or bubble carries `interact: {brush: x}` (it used to carry none on the Sutra route), so the linked brush drags a range over its x as the old report page did; `SutraViewsTest` proves it. A histogram panel names from/to/count, not an x field, so it has no drag yet (open item).
 - **The canvas host answers `proposed` on open.** `open` says `proposed: true` for an item whose status is proposed, so a reopened item that waits for its reviewer does not offer Propose again (Studio takes it). A save of it is still decided by the server (409 DRS-9004), not by the button; `test_studio_host.py` proves both.
 - **Docs: the guide and tutorial for the whole canvas and the report page.** The start page, Properties (visual, wells, format, drill, measures, Move to the model), the passage flow, Propose with a note and Save a copy, the phone tiers, the keyboard, and the report page (cross-filter, first N of M, live, tooltip cards, the matrix).
 - Studio host: `create(kind, opts)` (a report is a new item on the open item's model, started from the start page's starter Sutra; board, theme, table and model answer in words with the page that makes them); the canvas template loads the start page script. The preview's marks carry `rows` and `ms` per panel (additive).
