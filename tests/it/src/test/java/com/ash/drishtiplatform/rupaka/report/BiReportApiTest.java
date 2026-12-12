@@ -135,6 +135,8 @@ class BiReportApiTest {
                           - { id: total, type: card, title: Notional, at: { x: 0, y: 0, w: 3, h: 2 }, wells: { values: [Notional] } }
                           - { id: book, type: slicer, title: Book, at: { x: 3, y: 0, w: 3, h: 2 }, wells: { field: [trades.book] }, format: { mode: list } }
                           - { id: desk, type: slicer, title: Desk, at: { x: 6, y: 0, w: 3, h: 2 }, wells: { field: [trades.desk] }, format: { mode: dropdown } }
+                          - { id: bookb, type: slicer, title: Book of desk B, at: { x: 9, y: 0, w: 3, h: 2 }, wells: { field: [trades.book] }, format: { mode: list },
+                              filters: [{ field: trades.desk, op: in, values: [DESK-B] }] }
                     """);
             Files.writeString(reports.resolve("uses-restricted.report.yaml"), "report: uses-restricted\nmodel: restricted@1\npages:\n  - id: p\n    visuals:\n"
                     + "      - { id: n, type: card, at: { x: 0, y: 0, w: 3, h: 2 }, wells: { values: [Trades] } }\n");
@@ -526,6 +528,8 @@ class BiReportApiTest {
         assertThat(listed(two, "book", "{\"slicers\":{\"desk\":[\"DESK-B\"]}}", "sutra")).as("another slicer's choice narrows it").containsExactly("BOOK-2");
         assertThat(listed(two, "desk", "{\"slicers\":{\"desk\":[\"DESK-B\"]}}", "sutra")).containsExactly("DESK-A", "DESK-B");
         assertThat(listed(two, "desk", "{\"slicers\":{\"book\":[\"BOOK-1\"]}}", "sutra")).containsExactly("DESK-A");
+        assertThat(listed(two, "bookb", "{}", "sutra")).as("a slicer's own filters narrow its list, as they did on the old builder").containsExactly("BOOK-2");
+        assertThat(listed(two, "bookb", "{\"slicers\":{\"desk\":[\"DESK-A\"]}}", "sutra")).as("and another slicer's choice narrows it further").isEmpty();
     }
 
     @Test @Order(13)
