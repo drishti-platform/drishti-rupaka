@@ -300,7 +300,10 @@ final class FoldExecute {
     private void compare(String at, Result old, Result neu, boolean ordered) {
         String code = at.contains("| slicer") ? "F-EXEC-SLICER" : "F-EXEC";
         if (old.refused() != null || neu.refused() != null) {
-            if (old.refused() == null || neu.refused() == null || !old.refused().equals(neu.refused())) {
+            if (old.refused() != null && neu.refused() != null && !old.refused().equals(neu.refused())) {
+                // both paths refuse the same query; only the code differs (the old path's generic refusal, the new path names the cause): documented, not a finding
+                diff.accept("D-REFUSAL-CODE", new String[] {at, "both refuse; old " + old.refused() + ", new " + neu.refused() + " (" + neu.detail() + ")"});
+            } else if (old.refused() == null || neu.refused() == null || !old.refused().equals(neu.refused())) {
                 diff.accept(code + "-REFUSAL", new String[] {at, "old " + (old.refused() == null ? old.rows().size() + " rows" : "refused " + old.refused()) + ", new "
                         + (neu.refused() == null ? neu.rows().size() + " rows" : "refused " + neu.refused() + " (" + neu.detail() + ")")});
             }

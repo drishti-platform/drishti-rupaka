@@ -31,7 +31,7 @@ import java.util.Map;
 record Kinds(String kind, String type, Map<String, Object> extra, String note, List<String> wells) {
 
     private static final List<String> CHART = List.of("axis", "legend", "split", "values", "details");
-    private static final Map<String, Kinds> TABLE = build();
+    private static final Map<String, Kinds> TABLE = Map.copyOf(build());
 
     private static Map<String, Kinds> build() {
         Map<String, Kinds> m = new java.util.LinkedHashMap<>();
