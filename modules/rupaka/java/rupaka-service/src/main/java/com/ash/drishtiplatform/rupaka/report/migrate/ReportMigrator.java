@@ -53,8 +53,8 @@ import java.util.regex.Pattern;
  *       with no change of meaning.</li>
  *   <li>M7 refusals: {@code MIG-101} a visual type the profile does not carry, {@code MIG-102} a {@code dataset:} that is not a table,
  *       {@code MIG-103} a reserved type; {@code MIG-104} a report that does not read; {@code MIG-105} a well the target kind cannot take, {@code MIG-106} a typed
- *       option of a host kind that is missing or of the wrong type, {@code MIG-107} a field parameter where a Sutra has no form for it (a sort, the wells of a host kind). A
- *       refused report gives no Sutra; nothing is dropped silently.</li>
+ *       option of a host kind that is missing or of the wrong type ({@code MIG-107} is retired: a sort's {@code by} and the wells of a host kind take {@code { param }}). A
+ *       refused report gives no Sutra and is not served; nothing is dropped silently.</li>
  *   <li>M8 idempotence: migrating twice, or migrating a Sutra, gives the same bytes. (The lowered-plan equality is the side-by-side proof's.)</li>
  *   <li>M9 workspace items are migrated by an admin command that calls this class per draft and version; not part of this class.</li>
  * </ul>

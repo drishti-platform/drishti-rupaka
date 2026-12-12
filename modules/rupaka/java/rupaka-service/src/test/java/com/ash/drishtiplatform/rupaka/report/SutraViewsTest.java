@@ -79,32 +79,106 @@ class SutraViewsTest {
         }
         Map<String, Object> pts = answer(List.of("a", "b", "c"), List.of(List.of(1, 2.5, "x"), List.of(2, 3.5, "y")));
         assertEquals("scatter", panel(SutraViews.panel(visual("scatter", Map.of("x", List.of("a"), "y", List.of("b"), "legend", List.of("c")), Map.of()), pts, List.of(), null)).get("kind"));
-        Report.Visual gauge = visual("gauge", Map.of("values", List.of("a"), "target", List.of("b")), Map.of());
-        assertNull(SutraViews.panel(gauge, pts, List.of(), null), "the gauge is the old painter's again: the ViewModel dial loses the value's format and the minimum");
-        assertEquals("old:GAUGE", SutraViews.paintedBy(gauge, null));
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> data(SutraViews.Painted p) {
+        return (Map<String, Object>) panel(p).get("data");
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<List<Map<String, Object>>> cells(SutraViews.Painted p) {
+        return ((List<Map<String, Object>>) data(p).get("rows")).stream().map(r -> (List<Map<String, Object>>) r.get("cells")).toList();
     }
 
     @Test
-    void aVisualThatUsesAKeyThePanelCannotCarryIsPaintedByTheOldPainterAndASimpleOneIsNot() {
+    void theGaugeAndTheHistogramAreDrawnFromThePanelsOfTheirOwnKind() {
+        Map<String, Object> pts = answer(List.of("a", "b"), List.of(List.of(40, 100)));
+        Report.Visual gauge = visual("gauge", Map.of("values", List.of("a"), "target", List.of("b")), Map.of("min", 10));
+        SutraViews.Painted g = SutraViews.panel(gauge, pts, List.of(), null);
+        assertEquals("sutra", SutraViews.paintedBy(gauge, g));
+        assertEquals("gauge", panel(g).get("kind"));
+        Map<String, Object> d = data(g);
+        assertEquals(125.0, ((Number) d.get("max")).doubleValue(), 1e-9, "1.25 x the target, as the old dial");
+        assertEquals(10.0, ((Number) d.get("min")).doubleValue(), 1e-9, "format.min");
+        assertEquals("40", d.get("text"), "the value in the measure's format, not its share of the maximum");
+        assertEquals("link", d.get("tone"), "one colour, as the old dial: the painter's own thresholds stay off");
+        Map<String, Object> loneValue = answer(List.of("a"), List.of(List.of(2)));
+        assertEquals(2.5, ((Number) data(SutraViews.panel(visual("gauge", Map.of("values", List.of("a")), Map.of()), loneValue, List.of(), null)).get("max")).doubleValue(), 1e-9, "1.25 x the value");
+        assertEquals(1.0, ((Number) data(SutraViews.panel(visual("gauge", Map.of("values", List.of("a")), Map.of()), answer(List.of("a"), List.of(List.of(0.2))), List.of(), null)).get("max")).doubleValue(), 1e-9, "at least 1");
+        assertEquals(60.0, ((Number) data(SutraViews.panel(visual("gauge", Map.of("values", List.of("a")), Map.of("max", 60)), loneValue, List.of(), null)).get("max")).doubleValue(), 1e-9, "format.max");
+        Map<String, Object> bins = Map.of("columns", List.of(Map.of("name", "bin", "type", "string"), Map.of("name", "count", "type", "integer"), Map.of("name", "from", "type", "decimal"),
+                Map.of("name", "to", "type", "decimal")), "rows", List.of(List.of("0 to 10", 3, 0.0, 10.0), List.of("10 to 20", 7, 10.0, 20.0)), "meta", Map.of());
+        Report.Visual histogram = visual("histogram", Map.of("values", List.of("MTM")), Map.of());
+        SutraViews.Painted h = SutraViews.panel(histogram, bins, List.of(), null);
+        assertEquals("sutra", SutraViews.paintedBy(histogram, h));
+        assertEquals("histogram", panel(h).get("kind"));
+        assertEquals(2, ((List<?>) data(h).get("bins")).size());
+    }
+
+    @Test
+    void aTableCarriesTheDataBarsTheHeatTheIconsTheRulesAndTheEnginesTotalsInTheWordsOfThePanel() {
         Map<String, List<String>> wells = Map.of("columns", List.of("trade.DESK", "MTM"));
-        Report.Visual bars = visual("table", wells, Map.of("dataBars", List.of("MTM")));
-        assertNull(SutraViews.panel(bars, DESKS, List.of(), null));
-        assertEquals("old:TABLE", SutraViews.paintedBy(bars, null));
-        assertEquals(List.of("dataBars"), SutraViews.oldBecause(bars, DESKS));
-        Report.Visual plain = visual("table", wells, Map.of());
-        SutraViews.Painted p = SutraViews.panel(plain, DESKS, List.of(), null);
-        assertEquals("sutra", SutraViews.paintedBy(plain, p));
-        assertTrue(SutraViews.oldBecause(plain, DESKS).isEmpty());
-        for (Map.Entry<String, Map<String, Object>> e : Map.of("totals", Map.<String, Object>of("totals", true), "rules", Map.<String, Object>of("rules", List.of(Map.of("type", "rule"))),
-                "orange", Map.<String, Object>of("conditional", List.of(Map.of("measure", "MTM", "op", "lt", "value", 0, "colour", "#3366cc")))).entrySet()) {
-            assertNull(SutraViews.panel(visual("table", wells, e.getValue()), DESKS, List.of(), null), e.getKey());
-        }
-        Map<String, List<String>> kpi = Map.of("values", List.of("MTM"));
-        assertNull(SutraViews.panel(visual("kpi", kpi, Map.of("goodWhen", "lower")), DESKS, List.of(), null), "a lower-is-good kpi has no delta in a panel");
-        assertNull(SutraViews.panel(visual("kpi", Map.of("values", List.of("MTM"), "target", List.of("MTM")), Map.of()), DESKS, List.of(), null), "the target figure");
-        assertNull(SutraViews.panel(visual("kpi", Map.of("values", List.of("MTM"), "axis", List.of("trade.DESK")), Map.of()), DESKS, List.of(), null), "the sparkline");
-        assertNull(SutraViews.panel(visual("sunburst", Map.of("axis", List.of("trade.DESK"), "values", List.of("MTM"), "colour", List.of("MTM")), Map.of()), DESKS, List.of(), null), "the colour well");
-        assertNotNull(SutraViews.panel(visual("kpi", kpi, Map.of("goodWhen", "higher")), DESKS, List.of(), null));
+        Map<String, Object> rules = Map.of("dataBars", List.of("MTM"), "totals", true, "rules", List.of(
+                Map.of("type", "gradient", "apply", "MTM", "min", "#ffffff", "max", "#ff0000"),
+                Map.of("type", "icons", "apply", "MTM", "icons", "arrows", "thresholds", List.of(0, 1000)),
+                Map.of("type", "rule", "apply", "MTM", "op", "lt", "value", 0, "colour", "#b3261e"),
+                Map.of("type", "rule", "apply", "MTM", "op", "ge", "value", 1000000, "background", "#2e7d32")));
+        Map<String, Object> withTotals = new java.util.LinkedHashMap<>(DESKS);
+        withTotals.put("totals", List.of(Map.of("by", List.of(), "columns", List.of("MTM"), "masked", List.of(), "rows", List.of(List.of(1204503.4)))));
+        com.ash.drishtiplatform.framework.server.bi.dataset.Dataset.Measure m = new com.ash.drishtiplatform.framework.server.bi.dataset.Dataset.Measure("MTM", "sum(x)", "signed0", null, null, List.of(), List.of());
+        com.ash.drishtiplatform.framework.server.bi.dataset.Dataset ds = new com.ash.drishtiplatform.framework.server.bi.dataset.Dataset("d", 1, "d", null, false, "duckdb", Map.of(), List.of(), Map.of("MTM", m),
+                Map.of(), null, List.of(), null, null, null, List.of(), null);
+        Report.Visual v = visual("table", wells, rules);
+        SutraViews.Painted p = SutraViews.panel(v, withTotals, List.of(), ds);
+        assertEquals("sutra", SutraViews.paintedBy(v, p));
+        assertTrue(SutraViews.oldBecause(v, withTotals).isEmpty());
+        List<List<Map<String, Object>>> rows = cells(p);
+        Map<String, Object> fx = rows.get(0).get(1);
+        Map<String, Object> rates = rows.get(1).get(1);
+        assertEquals("ok", fx.get("tone"), "a green background is the tone ok");
+        assertEquals("bad", rates.get("tone"), "a red text is the tone bad");
+        assertTrue(((Number) fx.get("bar")).doubleValue() > 0.99 && ((Number) rates.get("bar")).doubleValue() < 0.01, "the data bar: the share of the largest figure");
+        assertTrue(((Number) fx.get("level")).doubleValue() > 0.99 && ((Number) rates.get("level")).doubleValue() < 0.01, "the colour scale: where the figure lies between the smallest and the largest");
+        assertEquals("arrow-up", fx.get("icon"));
+        assertEquals("arrow-down", rates.get("icon"));
+        Map<String, Object> total = (Map<String, Object>) data(p).get("total");
+        assertEquals("+1,204,503", ((List<Map<String, Object>>) total.get("cells")).get(1).get("text"), "the engine's own figure in the column's format, not the sum of the rows shown");
+        Map<String, Object> noTotals = DESKS;
+        assertNull(data(SutraViews.panel(v, noTotals, List.of(), ds)).get("total"), "no row from the engine, no total row");
+    }
+
+    @Test
+    void aRuleColourIsTheNearestToneAndAnUnknownOneIsNone() {
+        assertEquals("bad", SutraViews.toneOf("#b3261e"));
+        assertEquals("ok", SutraViews.toneOf("#2e7d32"));
+        assertEquals("warn", SutraViews.toneOf("#f2c14e"));
+        assertNull(SutraViews.toneOf("red"), "not a hex colour");
+    }
+
+    @Test
+    void aKpiHasTheLineOfTheOldPageWithTheTargetsTextAndTheSparkline() {
+        Map<String, Object> rows = answer(List.of("trade.DESK", "MTM", "TGT"), List.of(List.of("a", 90, 100), List.of("b", 112.3, 100)));
+        Map<String, List<String>> wells = Map.of("values", List.of("MTM"), "target", List.of("TGT"), "axis", List.of("trade.DESK"));
+        Map<String, Object> d = data(SutraViews.panel(visual("kpi", wells, Map.of()), rows, List.of(), null));
+        Map<String, Object> delta = (Map<String, Object>) d.get("delta");
+        assertEquals("12.3%", delta.get("text"), "the percent off the target to one decimal");
+        assertEquals("ok", delta.get("tone"), "higher is good");
+        assertEquals("vs target 100", d.get("caption"));
+        assertEquals(2, ((List<?>) d.get("spark")).size());
+        Map<String, Object> lower = (Map<String, Object>) data(SutraViews.panel(visual("kpi", wells, Map.of("goodWhen", "lower")), rows, List.of(), null)).get("delta");
+        assertEquals("bad", lower.get("tone"), "lower is good: above the target is bad");
+        Map<String, Object> zero = answer(List.of("MTM", "TGT"), List.of(List.of(5, 0)));
+        assertNull(data(SutraViews.panel(visual("kpi", Map.of("values", List.of("MTM"), "target", List.of("TGT")), Map.of()), zero, List.of(), null)).get("delta"), "no line for a target of 0");
+    }
+
+    @Test
+    void theSunburstColourWellIsTheOneThingThePanelStillCannotCarry() {
+        Map<String, List<String>> wells = Map.of("axis", List.of("trade.DESK"), "values", List.of("MTM"), "colour", List.of("MTM"));
+        assertNull(SutraViews.panel(visual("sunburst", wells, Map.of()), DESKS, List.of(), null));
+        assertEquals("old:SUNBURST", SutraViews.paintedBy(visual("sunburst", wells, Map.of()), null));
+        assertEquals(List.of("well:colour"), SutraViews.oldBecause(visual("sunburst", wells, Map.of()), DESKS));
+        assertEquals(java.util.Set.of("sunburst", "icicle"), PanelWords.UNCARRIED.keySet());
     }
 
     @SuppressWarnings("unchecked")
@@ -115,7 +189,7 @@ class SutraViewsTest {
         List<Map<String, Object>> rows = (List<Map<String, Object>>) data.get("rows");
         List<Map<String, Object>> first = (List<Map<String, Object>>) rows.get(0).get("cells");
         assertEquals("300,000", first.get(0).get("text"));       // every figure whole: no decimals
-        assertEquals("1.50", first.get(1).get("text"));          // a figure with decimals: two
+        assertEquals("1.5", first.get(1).get("text"));           // up to two decimals, and none that is not there: the old page's plain number (format amount)
     }
 
     @SuppressWarnings("unchecked")

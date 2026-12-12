@@ -251,16 +251,32 @@ class ReportMigratorTest {
     }
 
     @Test
-    void m10AParameterControlNeverTakesASlicersIdAndASortByAParameterIsRefusedInWords() throws Exception {
+    void m10AParameterControlNeverTakesASlicersIdAndASortByAParameterIsTheWellsForm() throws Exception {
         String slicer = "      - { id: breakdown, type: slicer, at: { x: 8, y: 0, w: 4, h: 2 }, wells: { field: [sales.region] }, format: { scope: report } }\n";
         String page = "  - id: overview\n    visuals:\n" + slicer + "      - { id: c, type: column, at: { x: 0, y: 0, w: 8, h: 4 }, wells: { axis: [param.breakdown], values: [Revenue] } }\n";
         Migration m = clean(report("", page));
         assertThat(m.yaml()).contains("id: breakdown_2").contains("param: breakdown_2").contains("field-parameter: breakdown");
         Migration sorted = ReportMigrator.migrate(report("", "  - id: o\n    visuals:\n      - { id: c, type: column, at: { x: 0, y: 0, w: 8, h: 4 }, wells: { axis: [param.breakdown], values: [Revenue] }, sort: { by: param.breakdown } }\n"));
-        assertThat(sorted.ok()).isFalse();
-        assertThat(sorted.refusals()).extracting(Finding::code).contains("MIG-107");
+        assertThat(sorted.ok()).isTrue();
+        assertThat(sorted.refusals()).isEmpty();
+        assertThat(sorted.yaml()).as("a sort by a field parameter is { param: <control id> } (level 1.7)").contains("sort:").contains("param: breakdown");
+        assertThat(has(sorted.notes(), "MIG-009")).isTrue();
         Migration hosted = ReportMigrator.migrate(report("", "  - id: o\n    visuals:\n      - { id: p, type: perspective-grid, at: { x: 0, y: 0, w: 8, h: 4 }, wells: { columns: [param.breakdown] } }\n"));
-        assertThat(hosted.refusals()).extracting(Finding::code).contains("MIG-107");
+        assertThat(hosted.refusals()).as("the wells of a host kind take { param } too (SPEC 2.14.6)").isEmpty();
+        assertThat(hosted.yaml()).contains("param: breakdown");
+    }
+
+    @Test
+    void aRulesHexColourIsAToneAndTheNoteNamesTheColourWritten() {
+        String visuals = "  - id: p\n    visuals:\n      - { id: t, type: table, at: { x: 0, y: 0, w: 6, h: 4 }, wells: { columns: [sales.region, Revenue] }, format: { conditional: [ { measure: Revenue, op: lt, value: 0, colour: '#b3261e' } ],"
+                + " rules: [ { type: rule, apply: Revenue, op: gt, value: 5, background: '#2e7d32' }, { type: gradient, apply: Revenue, min: '#ffffff', max: '#ff0000' } ] } }\n";
+        Migration m = ReportMigrator.migrate(report("", visuals));
+        assertThat(m.refusals()).isEmpty();
+        List<String> notes = m.notes().stream().filter(f -> f.code().equals("MIG-003")).map(Finding::message).toList();
+        assertThat(notes).anyMatch(t -> t.contains("#b3261e") && t.contains("'bad'"));
+        assertThat(notes).anyMatch(t -> t.contains("#2e7d32") && t.contains("'ok'"));
+        assertThat(notes).anyMatch(t -> t.contains("colour scale") && t.contains("heat"));
+        assertThat(m.yaml()).as("the report's format is carried whole").contains("#b3261e");
     }
 
     // ---- the profile's kinds, one report with most of them ------------------------------------------------------------
@@ -508,10 +524,10 @@ class ReportMigratorTest {
     }
 
     @Test
-    void mig105AWellTheTargetKindCannotTake() {
-        Migration m = ReportMigrator.migrate(report("", "  - id: p\n    visuals:\n      - { id: k, type: kpi, at: { x: 0, y: 0, w: 3, h: 2 }, wells: { values: [Revenue], axis: [sales.month] } }\n"));
-        assertThat(m.refusals()).extracting(Finding::code).containsExactly("MIG-105");
-        assertThat(m.refusals().get(0).message()).contains("axis");
+    void aKpisAxisIsItsSparklineWhichAMetricPanelHasNoFormForYetSoItIsDroppedInANote() {
+        Migration kpi = ReportMigrator.migrate(report("", "  - id: p\n    visuals:\n      - { id: k, type: kpi, at: { x: 0, y: 0, w: 3, h: 2 }, wells: { values: [Revenue], axis: [sales.month] } }\n"));
+        assertThat(kpi.refusals()).as("a kpi's axis is its sparkline, which a metric panel has no form for yet: dropped, in a note").isEmpty();
+        assertThat(has(kpi.notes(), "MIG-001")).isTrue();
     }
 
     // ---- M8 idempotence, M9 item record ---------------------------------------------------------------------------------
