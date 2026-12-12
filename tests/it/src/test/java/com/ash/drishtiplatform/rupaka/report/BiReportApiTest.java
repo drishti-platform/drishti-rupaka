@@ -24,6 +24,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.ash.drishtiplatform.framework.server.security.TokenVerifier;
 import com.fasterxml.jackson.databind.JsonNode;
+import org.assertj.core.api.SoftAssertions;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -1402,5 +1403,75 @@ class BiReportApiTest {
         assertThat(ok(call("GET", "/api/v1/bi/items/" + id, wes(), null)).path("body").asText()).as("the refused save wrote nothing").isEqualTo(edited);
         call("GET", "/api/v1/bi/reports/" + id, wes(), null).andExpect(status().isOk()).andExpect(jsonPath("$.valid").value(false)).andExpect(jsonPath("$.problems[0].code").value("DRS-9030"))
                 .andExpect(jsonPath("$.problems[0].message").value(org.hamcrest.Matchers.containsString("open it in the canvas")));     // the report page says so in words, never a parser error about unknown keys
+    }
+    JsonNode suggest(String who, String fieldsJson) throws Exception {
+        return ok(call("POST", "/api/v1/bi/studio/suggest", who, json.readTree("{\"fields\":" + fieldsJson + "}")));
+    }
+
+    @Test @Order(104)
+    void theCanvasAsksTheServerForTheBestVisualOfDroppedFieldsOverHttpAndTheAnswerIsAPanelWithItsWells() throws Exception {
+        String revenue = "{\"name\":\"Revenue\",\"measure\":true}", cost = "{\"name\":\"Cost\",\"measure\":true}", desk = "{\"name\":\"Desk\"}", day = "{\"name\":\"TradeDate\",\"date\":true}", book = "{\"name\":\"Book\"}";
+        SoftAssertions soft = new SoftAssertions();
+        JsonNode one = suggest(rita(), "[" + revenue + "]");
+        soft.assertThat(one.path("visual").asText()).as("one measure").isEqualTo("card");
+        soft.assertThat(one.path("panel").path("kind").asText()).as("the answer is a panel the canvas writes, not a report type").isEqualTo("metric");
+        soft.assertThat(one.path("wells").path("values")).extracting(JsonNode::asText).containsExactly("Revenue");
+        soft.assertThat(suggest(rita(), "[" + revenue + "," + cost + "]").path("visual").asText()).as("two measures").isEqualTo("multirow-card");
+        JsonNode bar = suggest(rita(), "[" + desk + "," + revenue + "]");
+        soft.assertThat(bar.path("visual").asText()).as("a field and a measure").isEqualTo("bar");
+        soft.assertThat(bar.path("panel").path("kind").asText()).isEqualTo("chart");
+        soft.assertThat(bar.path("wells").path("axis")).extracting(JsonNode::asText).containsExactly("Desk");
+        JsonNode line = suggest(rita(), "[" + day + "," + revenue + "]");
+        soft.assertThat(line.path("visual").asText()).as("a date and a measure").isEqualTo("line");
+        soft.assertThat(line.path("panel").path("type").asText()).isEqualTo("line");
+        JsonNode matrix = suggest(rita(), "[" + desk + "," + book + "," + revenue + "]");
+        soft.assertThat(matrix.path("visual").asText()).as("two fields and a measure").isEqualTo("matrix");
+        soft.assertThat(matrix.path("wells").path("rows")).extracting(JsonNode::asText).containsExactly("Desk");
+        soft.assertThat(matrix.path("wells").path("columns")).extracting(JsonNode::asText).containsExactly("Book");
+        JsonNode table = suggest(rita(), "[" + desk + "," + book + "]");
+        soft.assertThat(table.path("visual").asText()).as("fields alone").isEqualTo("table");
+        soft.assertThat(table.path("wells").path("columns")).hasSize(2);
+        soft.assertThat(suggest(rita(), "[" + revenue + "," + revenue + "]").path("wells").path("values")).as("a field dropped twice counts once").hasSize(1);
+        JsonNode none = suggest(rita(), "[" + day + "," + book + "," + revenue + "]");
+        soft.assertThat(none.path("visual").isNull()).as("no visual fits: null, never a guess").isTrue();
+        soft.assertThat(none.has("panel")).isFalse();
+        soft.assertThat(suggest(rita(), "[]").path("visual").isNull()).as("nothing dropped").isTrue();
+        soft.assertAll();
+        assertThat(call("POST", "/api/v1/bi/studio/suggest", "Bearer drk_notatoken", json.readTree("{\"fields\":[" + revenue + "]}")).andReturn().getResponse().getStatus()).as("no person, no answer").isEqualTo(401);
+    }
+    @Test @Order(105)
+    void theCanvasAsksTheServerWhichVisualsThereAreAndWhatEachFormatHoldsAndTheTwoAgreeWithTheMigrator() throws Exception {
+        JsonNode visuals = ok(call("GET", "/api/v1/bi/studio/visuals", rita(), null)).path("visuals");
+        List<String> ids = new java.util.ArrayList<>();
+        visuals.forEach(v -> ids.add(v.path("id").asText()));
+        SoftAssertions soft = new SoftAssertions();
+        soft.assertThat(ids).as("a visual in its own right, in the migrator's order").contains("bar", "column", "line", "card", "table", "matrix", "pie", "scatter", "map").doesNotContain("kpi", "multirow-card", "button");
+        JsonNode column = null;
+        for (JsonNode v : visuals) {
+            if (v.path("id").asText().equals("column")) {
+                column = v;
+            }
+            soft.assertThat(v.path("panel").path("kind").asText()).as(v.path("id").asText() + " is a panel kind").isNotBlank();
+            soft.assertThat(v.path("label").asText()).isNotBlank();
+        }
+        soft.assertThat(column.path("panel").path("type").asText()).isEqualTo("bar");
+        soft.assertThat(column.path("panel").has("horizontal")).as("a column is a bar chart that is not horizontal").isFalse();
+        soft.assertThat(column.path("wells")).extracting(JsonNode::asText).containsExactly("axis", "legend", "split", "values", "details");
+        for (JsonNode v : visuals) {
+            if (v.path("id").asText().equals("matrix")) {
+                soft.assertThat(v.path("panel").path("kind").asText()).isEqualTo("pivot");
+                soft.assertThat(v.path("wells")).extracting(JsonNode::asText).containsExactly("rows", "columns", "values");
+            }
+        }
+        JsonNode formats = ok(call("GET", "/api/v1/bi/studio/format-schemas", rita(), null));
+        soft.assertThat(formats.path("families").size()).as("the eight families").isEqualTo(8);
+        soft.assertThat(formats.has("schemas")).as("the raw files are the old designer's").isFalse();
+        for (String id : ids) {
+            soft.assertThat(formats.path("types").has(id)).as(id + " has a format family").isTrue();
+        }
+        JsonNode chart = formats.path("families").path("chart");
+        soft.assertThat(chart.path("properties").path("stacked").path("x-group").asText()).as("resolved: x-keys kept, $ref followed").isEqualTo("Values");
+        soft.assertAll();
+        assertThat(call("GET", "/api/v1/bi/studio/visuals", "Bearer drk_notatoken", null).andReturn().getResponse().getStatus()).isEqualTo(401);
     }
 }
