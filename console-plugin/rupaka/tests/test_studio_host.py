@@ -143,7 +143,7 @@ def test_the_start_page_makes_a_kebab_name_a_starter_sutra_and_lists_what_the_pe
     assert r.returncode == 0, r.stderr
     o = json.loads(r.stdout.strip().splitlines()[-1])
     assert o["slug"] == ["sales-by-region", "report-2026-plan", "report-x", "report", True], "the Sutra name is kebab, starts with a letter, at most 64"
-    assert o["starter"] == 'rachana: 1.7\nsutra: sales-by-region\nmodel: "trades@1"\npage:\n  title: "Sales \\"by\\" region"\npanels: []\n'
+    assert o["starter"] == 'rachana: 1.7\nsutra: sales-by-region\nversion: 1\nmodel: "trades@1"\npage:\n  title: "Sales \\"by\\" region"\npanels: []\n'
     assert o["choices"] == [["Models", "trades@2", "Trades (trades@2)"], ["Your datasets", "dataset:mine", "Mine (dataset:mine)"], ["Pack eco", "dataset:eco.gdp", "GDP (dataset:eco.gdp)"]], "models first, a compat model and an empty dataset left out"
     assert o["writable"] == [{"id": "me", "name": "Me (private)"}, {"id": "ws1", "name": "Risk"}], "the shipped folder and a viewer's workspace are not offered; the private one first"
     assert o["drafts"] == [{"id": "a", "title": "A", "status": "draft", "workspace": "Me (private)"}]

@@ -80,7 +80,7 @@ def main() -> int:
         pg.wait_for_function("document.body.textContent.trim() === 'canvas'", timeout=10000)
         item = [x for x in posts if x[0].endswith("/items")]
         step("Start designing posts a report item with the starter Sutra in the chosen workspace", len(item) == 1 and item[0][0] == "/bi/api/workspaces/me/items" and item[0][1]["kind"] == "report"
-             and item[0][1]["body"] == 'rachana: 1.7\nsutra: sales-by-region\nmodel: "trades@1"\npage:\n  title: "Sales by region"\npanels: []\n', str(item))
+             and item[0][1]["body"] == 'rachana: 1.7\nsutra: sales-by-region\nversion: 1\nmodel: "trades@1"\npage:\n  title: "Sales by region"\npanels: []\n', str(item))
         step("and opens the new item in the canvas", ("goto", "/bi/studio/new/1") in posts, str(posts[-1]))
         step("no console error", not errs, "; ".join(errs[:3]))
         b.close()
