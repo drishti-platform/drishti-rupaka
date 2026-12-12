@@ -1361,11 +1361,12 @@ class BiReportApiTest {
         assertThat(vmPanel(p, "total").has("error")).as("a metric of wells is painted").isFalse();
         assertThat(vmPanel(p, "note").path("error").asText()).as("a panel that is not drawn is said in words, not left out").contains("no wells");
         assertThat(vmPanel(p, "note").path("srcLine").asInt()).isEqualTo(lineOf(ASK_SUTRA, "id: note"));
-        JsonNode shown = vmPanel(p, "by-desk").path("data").path("options").path("answer");
-        assertThat(shown.path("rows")).as("the rows of the draft are the published answer's: the same function asked them").isEqualTo(panel(asked, "by-desk").path("rows"));
+        assertThat(vmPanel(p, "by-desk").path("kind").asText()).as("a chart of wells is a chart panel over the answer's rows, not a bridge").isEqualTo("chart");
+        JsonNode shown = p.path("viewModel").path("datasets").path("by-desk").path("values");
+        assertThat(shown).as("the rows of the draft are the published answer's: the same function asked them").isEqualTo(panel(asked, "by-desk").path("rows"));
         assertThat(p.path("marks")).as("the marks of the answers, per panel").isNotEmpty();
         JsonNode mine = studio("preview", hana(), ASK_SUTRA);
-        assertThat(byFirst(vmPanel(mine, "by-desk").path("data").path("options").path("answer"), 1)).as("a desk head sees her desk in a draft too: the preview is as the person").containsOnlyKeys("DESK-A");
+        assertThat(java.util.stream.StreamSupport.stream(mine.path("viewModel").path("datasets").path("by-desk").path("values").spliterator(), false).map(r -> r.get(0).asText()).toList()).as("a desk head sees her desk in a draft too: the preview is as the person").containsExactly("DESK-A");
     }
 
     @Test @Order(102)
