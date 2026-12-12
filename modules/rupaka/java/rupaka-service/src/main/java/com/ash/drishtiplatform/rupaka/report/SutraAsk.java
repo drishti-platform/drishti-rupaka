@@ -231,7 +231,10 @@ public final class SutraAsk {
             } catch (RuntimeException e) {
                 shown = StudioPreview.undrawn(panel, String.valueOf(e.getMessage()).lines().findFirst().orElse(e.getClass().getSimpleName()));
             }
-            shown.put(StudioPreview.SOURCE_LINE, lines.of(panel.location() == null || !"sutra.yaml".equals(panel.location().file()) ? 0 : panel.location().line()));
+            int at = lines.of(panel.location() == null || !"sutra.yaml".equals(panel.location().file()) ? 0 : panel.location().line());
+            if (at > 0) {
+                shown.put(StudioPreview.SOURCE_LINE, at);                    // absent when unknown (a fragment's panel), never 0
+            }
             panels.add(shown);
         }
         Map<String, Object> view = new LinkedHashMap<>(frame);

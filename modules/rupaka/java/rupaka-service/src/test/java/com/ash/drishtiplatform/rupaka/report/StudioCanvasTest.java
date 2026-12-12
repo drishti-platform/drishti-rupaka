@@ -125,4 +125,18 @@ class StudioCanvasTest {
         assertThat(migrated).as("some reports of the module's fixtures convert").isPositive();
         assertThatThrownBy(() -> StudioOpen.open("report: x\nrachana: 9\npages: 3\n")).isInstanceOf(DrishtiException.class);
     }
+
+    @Test
+    void theUndrawnReportTypesOnlyShrink() {
+        assertThat(java.util.Set.of("box", "gauge", "matrix", "text", "button")).as("the report types the canvas has no painter for: shrink-only, remove an entry when it is drawn")
+                .containsAll(StudioPreview.undrawnTypes());
+    }
+
+    @Test
+    void aBodyIsASutraByItsFirstLevelKey() {
+        assertThat(StudioOpen.isSutra("report: x\ndescription: |\n  sutra: not a key\n")).isFalse();
+        assertThat(StudioOpen.isSutra("rachana: 1.7\nsutra: a\n")).isTrue();
+        assertThat(StudioOpen.isSutra("not: [valid")).isFalse();
+        assertThat(ReportParser.parse("rachana: 1.7\nsutra: a\n").firstError()).contains("canvas").doesNotContain("unknown key");
+    }
 }

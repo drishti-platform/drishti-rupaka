@@ -80,6 +80,16 @@ public final class ReportMigrator {
     private static final List<String> OKABE_ITO = List.of("#0072b2", "#e69f00", "#009e73", "#cc79a7", "#56b4e9", "#d55e00", "#f0e442", "#666666");
     private static final Set<String> RESERVED = Set.of("shape");
     /** The report visual types that stay host kinds of the module (C3 section 2.4, class H). */
+    /** The report visual type a Sutra panel kind stands for: {@link Kinds} read in reverse (the canvas draws a panel as the visual the published path draws). */
+    public static String visualType(String kind, Map<String, Object> options) {
+        return Kinds.typeOf(kind, options);
+    }
+
+    /** Every report visual type the migrator maps to a panel kind. */
+    public static Set<String> reportTypes() {
+        return Kinds.types();
+    }
+
     static final Set<String> HOST_TYPES = Set.of("tile", "python", "vega-lite", "entity-view", "decomposition", "perspective-grid", "perspective-pivot",
             "perspective-chart", "live-chart", "image");
     private static final Set<String> SLICER_FORMAT = Set.of("mode", "style", "scope", "syncGroup", "default", "options");

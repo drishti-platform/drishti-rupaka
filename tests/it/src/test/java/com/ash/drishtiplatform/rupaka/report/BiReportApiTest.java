@@ -1279,5 +1279,7 @@ class BiReportApiTest {
         assertThat(saved.path("etag").asText()).as("the version moves with the save").isNotEqualTo(etag);
         refused(call("PUT", "/api/v1/bi/items/" + id, wes(), json.createObjectNode().put("body", ASK_SUTRA).put("baseEtag", etag)), 409, "DRS-9007");
         assertThat(ok(call("GET", "/api/v1/bi/items/" + id, wes(), null)).path("body").asText()).as("the refused save wrote nothing").isEqualTo(edited);
+        call("GET", "/api/v1/bi/reports/" + id, wes(), null).andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("DRS-9030"))
+                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("open it in the canvas")));     // the report page says so in words, never a parser error about unknown keys
     }
 }

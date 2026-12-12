@@ -71,8 +71,10 @@
       },
       offer: function () {
         var ref = modelOf(st.latest || st.text);
-        if (!ref) { return Promise.resolve({ tables: [] }); }
-        return call('GET', '/bi/model-api/fields?ref=' + encodeURIComponent(ref)).then(offerOf).catch(function () { return { tables: [] }; });
+        if (!ref) { return Promise.resolve({ tables: [], words: 'No fields on offer: the text names no model yet (model: <name>@<major>).' }); }
+        return call('GET', '/bi/model-api/fields?ref=' + encodeURIComponent(ref)).then(offerOf).catch(function (e) {
+          return { tables: [], words: 'No fields on offer: the model ' + ref + ' could not be read (' + String((e && e.message) || e).split('\n')[0] + ').' };
+        });
       },
       check: function (text) { st.latest = text; return api('POST', '/studio/check', { sutra: text }); },
       preview: function (text, ctx, opts) { st.latest = text; return api('POST', '/studio/preview', { sutra: text }, opts && opts.signal); },

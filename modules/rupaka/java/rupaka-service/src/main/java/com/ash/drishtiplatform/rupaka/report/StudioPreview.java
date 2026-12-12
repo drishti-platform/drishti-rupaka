@@ -17,6 +17,7 @@ package com.ash.drishtiplatform.rupaka.report;
 
 import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
 import com.ash.drishtiplatform.rachana.model.Panel;
+import com.ash.drishtiplatform.rupaka.report.migrate.ReportMigrator;
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.core.JsonToken;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
@@ -114,19 +115,16 @@ final class StudioPreview {
         return new Report.Visual(panel.id(), type, panel.title() == null ? "" : panel.title(), null, w, List.of(), null, null, null, null, format, null, null, null, true, Map.of(), null);
     }
 
-    /** The report visual type a panel kind stands for: the reverse of the migrator's table ({@code Kinds}): a chart's {@code type} ({@code bar} is a {@code column} unless it is {@code horizontal}), a metric a {@code card}, a pivot a {@code matrix}, a tree its {@code mode}. */
+    /** The report visual types of the migrator's table that the canvas has no painter for: shrink-only ({@code StudioCanvasTest}); each is a panel with words, never a missing one. */
+    static java.util.Set<String> undrawnTypes() {
+        java.util.Set<String> t = new java.util.TreeSet<>(ReportMigrator.reportTypes());
+        t.removeAll(SutraViews.REPORT_KINDS);
+        return t;
+    }
+
+    /** The report visual type a panel kind stands for: the one table of the migrator ({@code Kinds}), read in reverse. */
     static String visualType(Panel panel) {
-        String kind = panel.kind().id();
-        return switch (kind) {
-            case "chart" -> {
-                String type = String.valueOf(panel.options().getOrDefault("type", "bar"));
-                yield "bar".equals(type) && !Boolean.TRUE.equals(panel.options().get("horizontal")) ? "column" : type;
-            }
-            case "metric" -> "card";
-            case "pivot" -> "matrix";
-            case "tree" -> String.valueOf(panel.options().getOrDefault("mode", "sunburst"));
-            default -> kind;
-        };
+        return ReportMigrator.visualType(panel.kind().id(), panel.options());
     }
 
     /** One painted panel of an answered panel: the ViewModel panel {@link SutraViews#panel} builds, or a panel with an {@code error} in words when the type is not drawn here. */

@@ -22,7 +22,6 @@ import com.ash.drishtiplatform.rupaka.report.migrate.ReportMigrator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.regex.Pattern;
 
 /**
  * What the canvas gets when it opens an item's body (a LOAD, never a command, never a write): a body that is already a Sutra comes back as the same bytes; the YAML of an old
@@ -31,14 +30,20 @@ import java.util.regex.Pattern;
  */
 final class StudioOpen {
 
-    /** A Sutra's own first-level keys: {@code sutra:} names the document (an old report names itself {@code report:}). */
-    private static final Pattern SUTRA = Pattern.compile("^sutra:", Pattern.MULTILINE);
+    private static final com.fasterxml.jackson.databind.ObjectMapper YAML = new com.fasterxml.jackson.databind.ObjectMapper(new com.fasterxml.jackson.dataformat.yaml.YAMLFactory());
 
     private StudioOpen() {}
 
-    /** Whether a body is a Sutra (not an old report). */
+    /** Whether a body is a Sutra (not an old report): {@code sutra:} is a first-level key of its parse (a block scalar that holds the word does not count). */
     static boolean isSutra(String body) {
-        return body != null && SUTRA.matcher(body).find();
+        if (body == null || body.isBlank()) {
+            return false;
+        }
+        try {
+            return YAML.readTree(body) instanceof com.fasterxml.jackson.databind.node.ObjectNode n && n.has("sutra");
+        } catch (java.io.IOException | RuntimeException e) {
+            return false;
+        }
     }
 
     /** {@code {text, migrated, notes}}; the refusal of a report that cannot be converted is an error in words (the old designer still opens it). */
