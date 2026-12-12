@@ -530,7 +530,8 @@ public final class BiReportService implements RunQuestionSource {
         boolean author = bi.mayAuthor(p);
         Map<String, Object> live = liveOf(p, pre);                  // read before the query: rows that change meanwhile are above its seq, so a client asking "since" misses none
         if (pre.lowered() != null) {
-            return served(p, pre, live, explain && author, ReportState.of(stateJson).limit());
+            ReportState asked = ReportState.of(stateJson);
+            return asked.rows() != null ? servedRows(p, pre, live, asked) : served(p, pre, live, explain && author, asked.limit());
         }
         VisualFit.Fitted fitted = VisualCatalogue.DISTRIBUTIONS.contains(pre.visual().type()) || pre.visual().type().startsWith("perspective-")
                 ? new VisualFit.Fitted(datasets.asked(p, pre.dsItem(), pre.built().query(), explain && author), pre.built().query(), null, null, null, false)
@@ -628,8 +629,22 @@ public final class BiReportService implements RunQuestionSource {
      * visual's query asked with that limit and answered past {@code drishti.bi.query.json-max-rows}, so nothing is cut at what one screen shows (QA2-01). The
      * row past {@code maxRows} tells the caller the table goes on, so it says so.
      */
-    public Map<String, Object> queryRows(Principal p, String id, String yaml, String pageId, String visualId, JsonNode stateJson, int maxRows) {
-        Prepared pre = prepare(p, id, yaml, pageId, visualId, stateJson, OldBuilder.QUERY_ROWS);
+    public Map<String, Object> queryRows(Principal p, String id, String yaml, String pageId, String visualId, JsonNode stateJson, int maxRows, boolean statement) {
+        Prepared pre = prepare(p, id, yaml, pageId, visualId, stateJson, statement ? Route.STATEMENT : Route.SUTRA);
+        if (pre.lowered() != null) {
+            int limit = Math.min(Math.max(1, maxRows) + 1, datasets.maxRows());
+            LoweredHost.Rows r = rowsOf(p, pre, LoweredHost.Want.whole(limit));
+            Map<String, Object> out = new LinkedHashMap<>(datasets.json(shortNames(pre, r.result()), limit));
+            if (r.unsorted() != null) {
+                out.put("unsorted", r.unsorted());
+            }
+            out.put("visual", pre.visual().id());
+            out.put("servedBy", pre.servedBy());
+            out.put("query", describe(SutraPlans.describing(r.mq())));
+            out.put("mq", r.mq());
+            out.put("limit", limit);
+            return out;
+        }
         ModelQuery q0 = pre.built().query();
         int limit = Math.min(Math.max(1, maxRows) + 1, datasets.maxRows());
         ModelQuery q = new ModelQuery(q0.fields(), q0.measures(), q0.filters(), q0.from(), q0.to(), q0.orderBy(), limit, q0.layer(), q0.detail());
@@ -716,9 +731,9 @@ public final class BiReportService implements RunQuestionSource {
     public record ArrowAnswer(byte[] bytes, Map<String, Object> meta, Map<String, Object> live) {}
 
     public ArrowAnswer queryArrow(Principal p, String id, String pageId, String visualId, JsonNode stateJson) {
-        Prepared pre = prepare(p, id, null, pageId, visualId, stateJson, OldBuilder.ARROW);
+        Prepared pre = prepare(p, id, null, pageId, visualId, stateJson, Route.SUTRA);
         Map<String, Object> live = liveOf(p, pre);
-        QueryResult r = shortNames(pre, datasets.ask(p, pre.dsItem(), pre.built().query(), false));
+        QueryResult r = shortNames(pre, pre.lowered() != null ? rowsOf(p, pre, LoweredHost.Want.AS_IS).result() : datasets.ask(p, pre.dsItem(), pre.built().query(), false));
         return new ArrowAnswer(datasets.arrow(r), datasets.meta(r), live);
     }
 
@@ -800,7 +815,7 @@ public final class BiReportService implements RunQuestionSource {
     private record Attempt(Prepared prepared, OldBuilder old) {}
 
     /** A visual served as the panel of its Sutra: the lowered query, the panel, what the reader did as slots, the host's time, and the reader's what-if values. */
-    private record Lowered(Map<String, Object> query, com.ash.drishtiplatform.rachana.model.Panel panel, LoweredHost.Slots slots, LoweredHost.Time time, Map<String, Object> whatIf, String model) {}
+    private record Lowered(Map<String, Object> query, com.ash.drishtiplatform.rachana.model.Panel panel, LoweredHost.Slots slots, LoweredHost.Time time, Map<String, Object> whatIf, String model, ReportState.Mark rows) {}
 
     private Prepared prepare(Principal p, String id, String yaml, String pageId, String visualId, JsonNode stateJson, OldBuilder entry) {
         return prepare(p, id, yaml, pageId, visualId, stateJson, Route.old(entry));
@@ -862,9 +877,6 @@ public final class BiReportService implements RunQuestionSource {
         if (visual.type().startsWith("python")) {
             return new Attempt(null, OldBuilder.PYTHON);
         }
-        if (asked.rows() != null) {
-            return new Attempt(null, OldBuilder.ROWS);
-        }
         if (asked.since() != null) {
             return new Attempt(null, OldBuilder.SINCE);
         }
@@ -911,7 +923,7 @@ public final class BiReportService implements RunQuestionSource {
         } catch (IllegalArgumentException e) {
             throw new DrishtiException(ErrorCode.REPORT_STATE, e.getMessage());
         }
-        Lowered lw = new Lowered(query, panel, slots, time, DatasetService.paramsOf(dsItem), dsItem.id());
+        Lowered lw = new Lowered(query, panel, slots, time, DatasetService.paramsOf(dsItem), dsItem.id(), asked.rows());
         return new Attempt(new Prepared(report, drawn, dsItem, own.dataset(), new VisualQueries.Built(SutraPlans.describing(filled), null, List.of()), drawn != visual, lw, OldBuilder.SUTRA), null);
     }
 
@@ -927,6 +939,39 @@ public final class BiReportService implements RunQuestionSource {
         } catch (IllegalArgumentException e) {
             throw new DrishtiException(ErrorCode.REPORT_STATE, e.getMessage());
         }
+    }
+
+    /** The rows of a visual served as a Sutra's panel, as {@code who} (their row rules, their masks): {@link LoweredHost#rows}, the one way rows are read. */
+    private LoweredHost.Rows rowsOf(Principal who, Prepared pre, LoweredHost.Want want) {
+        Lowered lw = pre.lowered();
+        String consumer = DatasetService.consumerOf(pre.dsItem());
+        try {
+            com.ash.drishtiplatform.framework.server.bi.mq.MqBound bound = consumer == null ? catalog.bind(who, lw.model()) : catalog.bindVia(who, lw.model(), consumer);
+            return LoweredHost.rows(mq, bound, pre.dataset(), lw.query(), lw.panel(), lw.slots(), props, lw.time(), m -> SutraPlans.withWhatIf(m, lw.whatIf()), want);
+        } catch (com.ash.drishtiplatform.framework.server.bi.mq.MqException e) {
+            throw e.legacy();
+        } catch (IllegalArgumentException e) {
+            throw new DrishtiException(ErrorCode.REPORT_STATE, e.getMessage());
+        }
+    }
+
+    /** "Show the rows" of a visual served as a Sutra's panel: the rows of the table behind it (the mark's, when the reader chose one), shaped as every visual's answer is. */
+    private Map<String, Object> servedRows(Principal p, Prepared pre, Map<String, Object> live, ReportState asked) {
+        LoweredHost.Rows r = rowsOf(p, pre, LoweredHost.Want.behind(asked.rows(), asked.limit()));
+        Map<String, Object> out = new LinkedHashMap<>(datasets.json(r.result()));
+        out.put("highlight", null);
+        out.put("visual", pre.visual().id());
+        out.put("servedBy", pre.servedBy());
+        if (pre.resolved()) {
+            out.put("wells", pre.visual().wells());
+        }
+        out.put("query", describe(SutraPlans.describing(r.mq())));
+        out.put("limit", r.mq().get("limit"));
+        out.put("mq", r.mq());
+        if (live != null) {
+            out.put("live", live);
+        }
+        return out;
     }
 
     /** What a report test of a visual reads: the table the visual's panel answers and the measures it asks. */

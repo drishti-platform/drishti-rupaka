@@ -25,8 +25,6 @@ import java.util.Set;
  */
 public enum OldBuilder {
 
-    /** The rows behind a mark ({@code state.rows}). */
-    ROWS,
     /** The rows since a live generation ({@code state.since}) of a Perspective visual. */
     SINCE,
     /** A report on a dataset, not on a model: it has no {@code MqBound}. */
@@ -35,10 +33,6 @@ public enum OldBuilder {
     VISUAL_DATASET,
     /** A Python visual. */
     PYTHON,
-    /** {@link BiReportService#queryRows}: every row of a table for a file. */
-    QUERY_ROWS,
-    /** {@link BiReportService#queryArrow}: the rows of a visual as an Arrow stream. */
-    ARROW,
     /** {@link BiReportService#footprint}: what a visual would read, sized from metadata. */
     FOOTPRINT,
     /** {@link BiReportService#accessProfile}: the profile an answer may be shared under. */
