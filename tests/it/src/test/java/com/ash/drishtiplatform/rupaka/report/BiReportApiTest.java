@@ -139,6 +139,7 @@ class BiReportApiTest {
                           - { id: bookb, type: slicer, title: Book of desk B, at: { x: 9, y: 0, w: 3, h: 2 }, wells: { field: [trades.book] }, format: { mode: list },
                               filters: [{ field: trades.desk, op: in, values: [DESK-B] }] }
                           - { id: rows, type: table, title: Trades, at: { x: 0, y: 2, w: 12, h: 4 }, wells: { columns: [trades.tradeId, trades.desk, Notional] } }
+                          - { id: bymtm, type: table, title: By MTM, at: { x: 0, y: 6, w: 12, h: 4 }, wells: { columns: [trades.tradeId, trades.mtm] }, sort: { by: trades.mtm, desc: true } }
                     """);
             Files.writeString(reports.resolve("uses-restricted.report.yaml"), "report: uses-restricted\nmodel: restricted@1\npages:\n  - id: p\n    visuals:\n"
                     + "      - { id: n, type: card, at: { x: 0, y: 0, w: 3, h: 2 }, wells: { values: [Trades] } }\n");
@@ -515,7 +516,7 @@ class BiReportApiTest {
     void aVisualAndASlicerAreServedAsTheirSutra() throws Exception {
         assertThat(visual(rita(), "main", "total", "{}").path("servedBy").asText()).isEqualTo("sutra");
         assertThat(visual(rita(), "main", "ccy", "{}").path("servedBy").asText()).isEqualTo("sutra");
-        assertThat(visual(rita(), "main", "total", "{\"rows\":{\"field\":\"trades.desk\",\"values\":[\"DESK-A\"]}}").path("servedBy").asText()).isEqualTo("old:ROWS");
+        assertThat(visual(rita(), "main", "total", "{\"rows\":{\"field\":\"trades.desk\",\"values\":[\"DESK-A\"]}}").path("servedBy").asText()).as("the rows behind a mark are the Sutra's too").isEqualTo("sutra");
     }
 
     /** The value lists the old builder gave (checked on the old builder before it was retired for slicers), for two reports and seven slicer states. */
@@ -669,6 +670,27 @@ class BiReportApiTest {
             soft.assertThat(res.getHeader("X-Bi-Rows") + "|" + res.getHeader("X-Bi-Masked") + "|" + hash(res.getContentAsByteArray())).as(c[0] + " " + c[1] + " " + c[2]).isEqualTo(c[3]);
         }
         soft.assertAll();
+    }
+
+    /** A table sorted by a column masked for the reader is read whole in its own order, and says so (QA2-18), as it did on the old builder. */
+    @Test @Order(20)
+    void aTableSortedByAColumnMaskedForTheReaderIsReadUnsortedAndSaysSo() throws Exception {
+        String state = "\"state\":{\"dates\":{\"from\":\"2026-10-08\",\"to\":\"2026-10-08\"}}";
+        String body = "{\"type\":\"report\",\"id\":\"" + TWO + "\",\"page\":\"main\",\"visual\":\"bymtm\"," + state + "}";
+        String ann = workbook(call("POST", "/api/v1/export/xlsx", ann(), body).andReturn().getResponse().getContentAsByteArray());
+        assertThat(ann).contains("Not sorted").doesNotContain("No rows");
+        assertThat(workbook(call("POST", "/api/v1/export/xlsx", rita(), body).andReturn().getResponse().getContentAsByteArray())).doesNotContain("Not sorted");
+    }
+
+    /** Every part of a workbook as text. */
+    static String workbook(byte[] xlsx) throws Exception {
+        StringBuilder out = new StringBuilder();
+        try (java.util.zip.ZipInputStream z = new java.util.zip.ZipInputStream(new java.io.ByteArrayInputStream(xlsx))) {
+            for (java.util.zip.ZipEntry e = z.getNextEntry(); e != null; e = z.getNextEntry()) {
+                out.append(new String(z.readAllBytes(), StandardCharsets.UTF_8));
+            }
+        }
+        return out.toString();
     }
 
     @Autowired com.ash.drishtiplatform.framework.server.analytics.host.runs.RunQuestionSource reportService;   // the platform's port; the hosted module answers behind it
