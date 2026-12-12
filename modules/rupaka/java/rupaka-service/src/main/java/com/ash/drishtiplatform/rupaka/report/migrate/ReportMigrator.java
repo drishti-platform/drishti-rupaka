@@ -239,7 +239,7 @@ public final class ReportMigrator {
             ordered.put(e.getKey(), e.getValue());
         }
         String yaml = header(text) + MigrationYaml.write(ordered);
-        return new Migration(sutra, yaml, item, List.copyOf(notes), List.of());
+        return new Migration(sutra, yaml, item, List.copyOf(notes), List.of(), new Migration.Ids(Map.copyOf(pageIds), copy(panelIds), copy(controlIds)));
     }
 
     /** The report as YAML again, when a place was snapped (the report parser checks what the migrator will write). */
@@ -288,6 +288,12 @@ public final class ReportMigrator {
             pi++;
         }
         return any;
+    }
+
+    private static Map<String, Map<String, String>> copy(Map<String, Map<String, String>> in) {
+        Map<String, Map<String, String>> out = new LinkedHashMap<>();
+        in.forEach((k, v) -> out.put(k, Map.copyOf(v)));
+        return java.util.Collections.unmodifiableMap(out);
     }
 
     private Migration result(String name, String yaml, Map<String, Object> item) {

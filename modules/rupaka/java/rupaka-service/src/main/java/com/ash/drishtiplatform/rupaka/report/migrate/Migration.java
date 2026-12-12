@@ -27,8 +27,21 @@ import java.util.Map;
  *     workspace item, not of the document (C3 section 2.1); empty when refused
  * @param notes what the migration changed or could not carry as written (never silent); each is also written into the Sutra's {@code notes:}
  * @param refusals why the report was not migrated ({@code MIG-101} to {@code MIG-105}); empty when it was
+ * @param ids the ids the Sutra gave the report's pages, visuals and slicers (what a host that serves the report by its old ids needs); {@link Ids#NONE} when refused
  */
-public record Migration(String sutraName, String yaml, Map<String, Object> item, List<Finding> notes, List<Finding> refusals) {
+public record Migration(String sutraName, String yaml, Map<String, Object> item, List<Finding> notes, List<Finding> refusals, Ids ids) {
+
+    /**
+     * The new ids of the old names, by the report's own page id: the Sutra's page id, each visual's panel id and each slicer's control id (both by the visual's report id).
+     */
+    public record Ids(Map<String, String> pages, Map<String, Map<String, String>> panels, Map<String, Map<String, String>> controls) {
+        public static final Ids NONE = new Ids(Map.of(), Map.of(), Map.of());
+    }
+
+    /** A migration that carries no ids (a Sutra that was already one, a refusal). */
+    public Migration(String sutraName, String yaml, Map<String, Object> item, List<Finding> notes, List<Finding> refusals) {
+        this(sutraName, yaml, item, notes, refusals, Ids.NONE);
+    }
 
     /** One finding: a code ({@code MIG-0xx} a note, {@code MIG-1xx} a refusal), the path of the key in the report, and words. */
     public record Finding(String code, String path, String message) {
