@@ -125,9 +125,14 @@ public class RupakaConfiguration {
 
     @Bean
     public BiReportService biReportService(BiService bi, DatasetService datasets, BiReportProperties props, com.ash.drishtiplatform.rupaka.python.PythonItems pythonItems,
-            ModelCatalog catalog, com.ash.drishtiplatform.framework.server.analytics.host.mq.MqService mq) {
+            ModelCatalog catalog, com.ash.drishtiplatform.framework.server.analytics.host.mq.MqService mq,
+            org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.api.kernel.services.Kernel> kernel) {
         BiReportService reports = new BiReportService(bi, datasets, props);
         reports.pythonItems(pythonItems);
+        reports.staleSince(kind -> {                                    // the kernel API's (preview) freshness: since when the data of a kind has been behind
+            com.ash.drishtiplatform.api.kernel.services.Kernel k = kernel.getIfAvailable();
+            return k == null ? java.util.Optional.empty() : k.freshness().staleSince(kind);
+        });
         reports.serving(catalog, mq);                                   // a report on a model is served as its Sutra, asked by LoweredHost
         return reports;
     }

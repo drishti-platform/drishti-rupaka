@@ -79,10 +79,7 @@ public final class BiReportService implements RunQuestionSource {
 
     private volatile java.util.function.Function<String, java.util.Optional<java.time.Instant>> staleSince = kind -> java.util.Optional.empty();
 
-    /**
-     * Where the {@code staleSince} mark comes from: since when the data of a kind has been behind its connector's {@code stale-after}. A module may not reach the source registry
-     * ({@code SourceRegistry.staleSince} is a kernel internal, conformance check C1), so nothing is wired until the kernel API offers it (open item); the mark is then left out.
-     */
+    /** Where the {@code staleSince} mark comes from: the kernel API's (preview) {@code Freshness}, wired by the configuration; none wired, no mark. */
     public void staleSince(java.util.function.Function<String, java.util.Optional<java.time.Instant>> staleSince) {
         this.staleSince = staleSince;
     }
