@@ -51,11 +51,11 @@ import java.util.Set;
 public final class SutraViews {
 
     /** The visual types drawn from a ViewModel panel of their own kind. */
-    public static final Set<String> PANEL_KINDS = Set.of("table", "multirow-card", "card", "kpi", "gauge", "histogram", "waterfall", "treemap", "scatter", "bubble", "sunburst", "icicle",
+    public static final Set<String> PANEL_KINDS = Set.of("matrix", "table", "multirow-card", "card", "kpi", "gauge", "histogram", "waterfall", "treemap", "scatter", "bubble", "sunburst", "icicle",
             "bar", "column", "line", "area", "combo", "pie", "donut", "funnel", "calendar", "heatmap");
 
     /** Every visual type the Sutra painter draws. */
-    public static final Set<String> REPORT_KINDS = Set.of("table", "multirow-card", "card", "kpi", "gauge", "histogram", "waterfall", "treemap", "scatter", "bubble", "sunburst", "icicle", "bar", "column", "line",
+    public static final Set<String> REPORT_KINDS = Set.of("matrix", "table", "multirow-card", "card", "kpi", "gauge", "histogram", "waterfall", "treemap", "scatter", "bubble", "sunburst", "icicle", "bar", "column", "line",
             "area", "combo", "pie", "donut", "funnel", "calendar", "heatmap");
 
     private static final Set<String> ROWLESS = Set.of("metric", "gauge");
@@ -121,7 +121,7 @@ public final class SutraViews {
         }
         PanelWords.Mapped m = PanelWords.of(source, cols, rows, answer.get("levels") instanceof List<?> l ? l : List.of(), formats(source, cols, dataset),
                 dataset == null || dataset.measures() == null ? Set.of() : dataset.measures().keySet(), totals(answer),
-                new ChartWords.Extras(answer.get("highlight") instanceof Map<?, ?> h && h.get("rows") instanceof List<?> hr ? hr : List.of(), selected == null ? List.of() : selected));
+                new ChartWords.Extras(answer.get("highlight") instanceof Map<?, ?> h && h.get("rows") instanceof List<?> hr ? hr : List.of(), selected == null ? List.of() : selected), answer.get("totals") instanceof List<?> t ? t : List.of());
         if (m == null) {
             return null;
         }
@@ -154,7 +154,9 @@ public final class SutraViews {
         }
         Map<String, Object> entry = new LinkedHashMap<>();
         entry.put("rows", m.rows());
-        if (!m.totals().isEmpty()) {
+        if (m.matrixTotals() != null) {
+            entry.put("totals", m.matrixTotals());            // a matrix: every subtotal and total the engine worked out (totalsFrom: $.totals)
+        } else if (!m.totals().isEmpty()) {
             entry.put("totals", m.totals());                  // the engine's own row of totals (table.totalFrom)
         }
         Entity data = new Entity(EntityRef.of("record", visual.id()), Node.of(entry));
