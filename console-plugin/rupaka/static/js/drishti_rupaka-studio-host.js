@@ -99,7 +99,7 @@
           return api('POST', '/studio/open', { body: it.body || '' }).then(function (c) {
             st.id = it.id; st.workspace = it.workspace; st.title = it.title || ''; st.description = it.description || '';
             st.text = st.latest = c.text; st.migrated = !!c.migrated; st.origin = it;
-            return { path: it.id, text: c.text, version: it.etag, migrated: !!c.migrated, readOnly: !(it.can && it.can.edit) && !c.migrated, notes: c.notes || [], reviewRequired: it.workspaceReviewRequired !== false, proposed: it.status === 'proposed' };
+            return { path: it.id, label: it.title || '', text: c.text, version: it.etag, migrated: !!c.migrated, readOnly: !(it.can && it.can.edit) && !c.migrated, notes: c.notes || [], reviewRequired: it.workspaceReviewRequired !== false, proposed: it.status === 'proposed' };
           });
         });
       },
