@@ -21,6 +21,7 @@ import com.ash.drishtiplatform.api.error.ErrorCode;
 import com.ash.drishtiplatform.framework.identity.bi.BiStore;
 import com.ash.drishtiplatform.framework.server.bi.BiService;
 import com.ash.drishtiplatform.framework.server.analytics.host.query.DatasetService;
+import com.ash.drishtiplatform.framework.server.bi.layer.ImplicitModels;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
 import com.ash.drishtiplatform.framework.server.bi.dataset.DatasetParser;
 import com.ash.drishtiplatform.api.analytics.ModelQuery;
@@ -48,11 +49,7 @@ public final class BiReportService implements RunQuestionSource {
 
     /** A report with what is needed to use it. */
     private record Loaded(BiStore.Item item, ReportParser.Result parsed, BiStore.Item datasetItem, Dataset dataset, List<ReportParser.Problem> problems, DatasetSet sets,
-            Map<String, com.ash.drishtiplatform.framework.server.bi.layer.ModelDef.Parameter> params, String text) {
-
-        Loaded(BiStore.Item item, ReportParser.Result parsed, BiStore.Item datasetItem, Dataset dataset, List<ReportParser.Problem> problems, DatasetSet sets, String text) {
-            this(item, parsed, datasetItem, dataset, problems, sets, Map.of(), text);
-        }
+            Map<String, com.ash.drishtiplatform.framework.server.bi.layer.ModelDef.Parameter> params, String text, Map<String, String> tables) {
 
         /** The dataset one visual reads: its own when it names one, else the report's. */
         DatasetSet.Entry of(Report.Visual v) {
@@ -75,6 +72,24 @@ public final class BiReportService implements RunQuestionSource {
     public void serving(com.ash.drishtiplatform.framework.server.bi.mq.ModelCatalog catalog, com.ash.drishtiplatform.framework.server.analytics.host.mq.MqService mq) {
         this.catalog = catalog;
         this.mq = mq;
+    }
+
+    private volatile java.util.function.Function<String, java.util.Optional<java.time.Instant>> staleSince = kind -> java.util.Optional.empty();
+
+    /**
+     * Where the {@code staleSince} mark comes from: since when the data of a kind has been behind its connector's {@code stale-after}. A module may not reach the source registry
+     * ({@code SourceRegistry.staleSince} is a kernel internal, conformance check C1), so nothing is wired until the kernel API offers it (open item); the mark is then left out.
+     */
+    public void staleSince(java.util.function.Function<String, java.util.Optional<java.time.Instant>> staleSince) {
+        this.staleSince = staleSince;
+    }
+
+    /**
+     * The marks the server gives an answer (the names the linked and live UI reads from {@code marks}): {@code asOf} (the date the figures are as of, ISO), {@code count} (the rows
+     * in all) and, when a source behind the visual's tables is past its {@code stale-after}, {@code staleSince} (epoch milliseconds: the oldest last update among them).
+     */
+    private Map<String, Object> marksOf(Prepared pre, int rows, Integer total) {
+        return LoweredHost.marks(pre.lowered().time(), pre.dataset().tables().values().stream().map(Dataset.Table::kind).toList(), staleSince, rows, total);
     }
 
     /** How many answers each way of serving has given since start: {@code sutra}, {@code statement} and one count per {@code old:<reason>} ({@link OldBuilder}). */
@@ -136,71 +151,80 @@ public final class BiReportService implements RunQuestionSource {
         return r.dataset() == null ? "" : r.dataset().name();
     }
 
+    /**
+     * The declared name of the table a report's {@code dataset:} names (a catalogue id, a file name, the name or the title), remembered in {@code tables} as the report writes it:
+     * the migrator writes {@code model: table:<name>}, the one reference the model layer binds the table's implicit model by.
+     */
+    private String tableNamed(Principal p, String ref, boolean viaPublished, Map<String, String> tables) {
+        String name = declaredName(p, datasetFor(p, ref, viaPublished));
+        if (name.isBlank()) {
+            throw new DrishtiException(ErrorCode.REPORT_DATASET, "'" + ref + "' is not a table");
+        }
+        tables.put(ref, name);
+        return name;
+    }
+
     private Loaded load(Principal p, BiStore.Item item, String yaml, boolean viaPublished) {
         ReportParser.Result parsed = ReportParser.parse(yaml);
         List<ReportParser.Problem> problems = new ArrayList<>(parsed.problems());
         BiStore.Item dsItem = null;
         Dataset ds = null;
         DatasetSet sets = new DatasetSet();
-        if (parsed.report() != null && parsed.report().model() != null) {
-            String model = parsed.report().model();                             // a report bound to a model: its visuals are model queries on it
-            String consumer = viaPublished && item != null ? item.id() : null;  // the published text: a reader without read on the model asks within its envelope
-            Map<String, com.ash.drishtiplatform.framework.server.bi.layer.ModelDef.Parameter> params = Map.of();
+        Map<String, String> tables = new LinkedHashMap<>();
+        Report report = parsed.report();
+        String model = report == null ? null : report.model();
+        boolean onTable = report != null && model == null && !report.dataset().isBlank();      // "dataset:" is a table: the report reads the table's implicit model
+        if (onTable) {
             try {
-                ds = consumer == null ? datasets.modelDataset(p, model) : datasets.modelDataset(p, model, consumer);
-                params = datasets.modelParameters(p, model, consumer);         // field parameters a well may name (param.<name>, 2.6.0)
-                Map<String, String> define = new LinkedHashMap<>();
-                for (Report.LocalMeasure lm : parsed.report().measures().values()) {
-                    if (ds.measures().containsKey(lm.name())) {
-                        problems.add(ReportParser.error("DRS-9154", "measures." + lm.name(), "'" + lm.name() + "' is a measure of the model: a report's own measure takes another name"));
-                    } else {
-                        define.put(lm.name(), lm.expr());
-                    }
-                }
-                ds = withLocal(ds, parsed.report().measures().values().stream().filter(x -> define.containsKey(x.name())).toList());
-                dsItem = DatasetService.modelRef(model, consumer, define, parsed.report().perspective());
-                sets.put(parsed.report().dataset(), new DatasetSet.Entry(dsItem, ds));
-            } catch (DrishtiException e) {
-                problems.add(ReportParser.error(e.errorCode().code(), "model", e.getMessage()));
-            }
-            if (ds != null) {
-                for (String ref : parsed.report().datasets()) {
-                    if (sets.of(ref) == null) {
-                        problems.add(ReportParser.error("DRS-9141", "dataset", "a visual of a report on a model reads that model; '" + ref + "' is another dataset (add it to the model)"));
-                    }
-                }
-                problems.addAll(ReportValidator.validate(parsed.report(), ds, sets));
-                problems.addAll(FieldParams.check(parsed.report(), ds, params));
-                problems.addAll(StatementSpec.checkParams(parsed.report(), params.keySet()));      // {param.nope} in a statement (QA2-02)
-            }
-            return new Loaded(item, parsed, dsItem, ds, problems, sets, params, yaml);
-        }
-        if (parsed.report() != null && !parsed.report().dataset().isBlank()) {
-            try {
-                dsItem = datasetFor(p, parsed.report().dataset(), viaPublished);
-                ds = datasets.parsedDataset(p, dsItem);
-                sets.put(parsed.report().dataset(), new DatasetSet.Entry(dsItem, ds));
+                model = ImplicitModels.TABLE_PREFIX + tableNamed(p, report.dataset(), viaPublished, tables);
             } catch (DrishtiException e) {
                 problems.add(ReportParser.error(e.errorCode().code(), "dataset", e.getMessage()));
+                return new Loaded(item, parsed, null, null, problems, sets, Map.of(), yaml, tables);
             }
         }
+        if (model == null) {
+            return new Loaded(item, parsed, null, null, problems, sets, Map.of(), yaml, tables);
+        }
+        String consumer = viaPublished && item != null ? item.id() : null;      // the published text: a reader without read on the model asks within its envelope
+        Map<String, com.ash.drishtiplatform.framework.server.bi.layer.ModelDef.Parameter> params = Map.of();
+        try {
+            ds = consumer == null ? datasets.modelDataset(p, model) : datasets.modelDataset(p, model, consumer);
+            params = datasets.modelParameters(p, model, consumer);             // field parameters a well may name (param.<name>, 2.6.0)
+            Map<String, String> define = new LinkedHashMap<>();
+            for (Report.LocalMeasure lm : report.measures().values()) {
+                if (ds.measures().containsKey(lm.name())) {
+                    problems.add(ReportParser.error("DRS-9154", "measures." + lm.name(), "'" + lm.name() + "' is a measure of the model: a report's own measure takes another name"));
+                } else {
+                    define.put(lm.name(), lm.expr());
+                }
+            }
+            ds = withLocal(ds, report.measures().values().stream().filter(x -> define.containsKey(x.name())).toList());
+            dsItem = DatasetService.modelRef(model, consumer, define, report.perspective());
+            sets.put(report.dataset(), new DatasetSet.Entry(dsItem, ds));
+        } catch (DrishtiException e) {
+            problems.add(ReportParser.error(e.errorCode().code(), onTable ? "dataset" : "model", e.getMessage()));
+        }
         if (ds != null) {
-            for (String ref : parsed.report().datasets()) {                      // the datasets visuals name for themselves
+            for (String ref : report.datasets()) {
                 if (sets.of(ref) != null) {
                     continue;
                 }
-                try {
-                    BiStore.Item other = datasetFor(p, ref, viaPublished);
-                    sets.put(ref, new DatasetSet.Entry(other, datasets.parsedDataset(p, other)));
+                if (!onTable) {
+                    problems.add(ReportParser.error("DRS-9141", "dataset", "a visual of a report on a model reads that model; '" + ref + "' is another dataset (add it to the model)"));
+                    continue;
+                }
+                try {                                                           // a visual's own table: its implicit model, bound for that panel alone
+                    String own = ImplicitModels.TABLE_PREFIX + tableNamed(p, ref, viaPublished, tables);
+                    sets.put(ref, new DatasetSet.Entry(DatasetService.modelRef(own, consumer), consumer == null ? datasets.modelDataset(p, own) : datasets.modelDataset(p, own, consumer)));
                 } catch (DrishtiException e) {
                     problems.add(ReportParser.error(e.errorCode().code(), "dataset", "visual dataset '" + ref + "': " + e.getMessage()));
                 }
             }
-            problems.addAll(ReportValidator.validate(parsed.report(), ds, sets));
-            problems.addAll(FieldParams.check(parsed.report(), ds, Map.of()));     // a field parameter in a well needs a report on a model (DRS-9037)
-            problems.addAll(StatementSpec.checkParams(parsed.report(), java.util.Set.of()));
+            problems.addAll(ReportValidator.validate(report, ds, sets));
+            problems.addAll(FieldParams.check(report, ds, params));
+            problems.addAll(StatementSpec.checkParams(report, params.keySet()));      // {param.nope} in a statement (QA2-02)
         }
-        return new Loaded(item, parsed, dsItem, ds, problems, sets, yaml);
+        return new Loaded(item, parsed, dsItem, ds, problems, sets, params, yaml, tables);
     }
 
     /**
@@ -821,7 +845,7 @@ public final class BiReportService implements RunQuestionSource {
     private record Attempt(Prepared prepared, OldBuilder old) {}
 
     /** A visual served as the panel of its Sutra: the lowered query, the panel, what the reader did as slots, the host's time, and the reader's what-if values. */
-    private record Lowered(Map<String, Object> query, com.ash.drishtiplatform.rachana.model.Panel panel, LoweredHost.Slots slots, LoweredHost.Time time, Map<String, Object> whatIf, String model, ReportState.Mark rows) {}
+    private record Lowered(Map<String, Object> query, com.ash.drishtiplatform.rachana.model.Panel panel, LoweredHost.Slots slots, LoweredHost.Time time, Map<String, Object> whatIf, String model, ReportState.Mark rows, Long since) {}
 
     private Prepared prepare(Principal p, String id, String yaml, String pageId, String visualId, JsonNode stateJson, OldBuilder entry) {
         return prepare(p, id, yaml, pageId, visualId, stateJson, Route.old(entry));
@@ -880,25 +904,13 @@ public final class BiReportService implements RunQuestionSource {
         if (catalog == null || mq == null) {
             throw new IllegalStateException("the report service serves no Sutra: BiReportService.serving(catalog, mq) was never called");
         }
-        if (visual.type().startsWith("python")) {
-            return new Attempt(null, OldBuilder.PYTHON);
-        }
-        if (asked.since() != null) {
-            return new Attempt(null, OldBuilder.SINCE);
-        }
-        if (report.model() == null || report.model().startsWith("dataset:")) {           // "model: dataset:<name>" binds a report to a dataset (a promoted run)
-            return new Attempt(null, OldBuilder.DATASET);
-        }
-        if (!report.datasetOf(visual).equals(report.dataset())) {
-            return new Attempt(null, OldBuilder.VISUAL_DATASET);
-        }
-        java.util.Optional<SutraPlans.Plan> plan = l.text() == null ? java.util.Optional.empty() : SutraPlans.of(l.text());
+        java.util.Optional<SutraPlans.Plan> plan = l.text() == null ? java.util.Optional.empty() : SutraPlans.of(l.text(), l.tables());
         if (plan.isEmpty()) {
-            String refused = l.text() == null ? null : SutraPlans.refusal(l.text());
+            String refused = l.text() == null ? null : SutraPlans.refusal(l.text(), l.tables());
             if (refused != null) {
                 return new Attempt(null, OldBuilder.MIGRATION_REFUSED);                      // the migrator names what it refuses, in words; the old builder serves it until that has a form
             }
-            throw new DrishtiException(ErrorCode.REPORT_DATASET, "the report migrates to a Sutra that does not compile, so it cannot be served: " + SutraPlans.compileError(l.text()));
+            throw new DrishtiException(ErrorCode.REPORT_DATASET, "the report migrates to a Sutra that does not compile, so it cannot be served: " + SutraPlans.compileError(l.text(), l.tables()));
         }
         boolean isSlicer = "slicer".equals(visual.type());                                  // a control: its list of values is one model query on the control's field, no panel
         Map<String, Object> query = isSlicer ? plan.get().valuesOf(page.id(), visual.id(), visual.limit() != null ? visual.limit() : props.slicerValues()) : plan.get().queryOf(page.id(), visual.id());
@@ -919,7 +931,7 @@ public final class BiReportService implements RunQuestionSource {
         if (!asked.drill().isEmpty() && query.get("slots") instanceof List<?> sl && sl.stream().noneMatch(x -> x instanceof Map<?, ?> m && "drill-down".equals(m.get("kind")))) {
             throw new DrishtiException(ErrorCode.REPORT_STATE, "the visual '" + visual.id() + "' has no hierarchy to drill down");
         }
-        LoweredHost.Slots slots = SutraPlans.slots(plan.get(), page.id(), visual, asked, l.params());
+        LoweredHost.Slots slots = SutraPlans.slots(plan.get(), page.id(), visual, asked, l.params(), report, l.sets());
         String from = asked.from() != null ? asked.from() : asked.to();                       // one date is the day asked, as a report has always read it
         String to = asked.to() != null ? asked.to() : asked.from();
         LoweredHost.Time time = new LoweredHost.Time(datasets::currentDate, datasets.calendar(), d -> datasets.alignedDate(own.dataset(), d), from, to);
@@ -929,7 +941,7 @@ public final class BiReportService implements RunQuestionSource {
         } catch (IllegalArgumentException e) {
             throw new DrishtiException(ErrorCode.REPORT_STATE, e.getMessage());
         }
-        Lowered lw = new Lowered(query, panel, slots, time, DatasetService.paramsOf(dsItem), dsItem.id(), asked.rows());
+        Lowered lw = new Lowered(query, panel, slots, time, DatasetService.paramsOf(dsItem), dsItem.id(), asked.rows(), asked.since());
         return new Attempt(new Prepared(report, drawn, dsItem, own.dataset(), new VisualQueries.Built(SutraPlans.describing(filled), null, List.of()), drawn != visual, lw, OldBuilder.SUTRA), null);
     }
 
@@ -939,7 +951,7 @@ public final class BiReportService implements RunQuestionSource {
         String consumer = DatasetService.consumerOf(pre.dsItem());
         try {
             com.ash.drishtiplatform.framework.server.bi.mq.MqBound bound = consumer == null ? catalog.bind(who, lw.model()) : catalog.bindVia(who, lw.model(), consumer);
-            return LoweredHost.ask(mq, bound, pre.dataset(), lw.query(), lw.panel(), lw.slots(), props, lw.time(), m -> SutraPlans.withWhatIf(m, lw.whatIf()), options);
+            return LoweredHost.ask(mq, bound, pre.dataset(), lw.query(), lw.panel(), lw.slots(), props, lw.time(), m -> LoweredHost.since(SutraPlans.withWhatIf(m, lw.whatIf()), pre.dataset(), lw.panel(), lw.since()), options);
         } catch (com.ash.drishtiplatform.framework.server.bi.mq.MqException e) {
             throw e.legacy();
         } catch (IllegalArgumentException e) {
@@ -953,7 +965,7 @@ public final class BiReportService implements RunQuestionSource {
         String consumer = DatasetService.consumerOf(pre.dsItem());
         try {
             com.ash.drishtiplatform.framework.server.bi.mq.MqBound bound = consumer == null ? catalog.bind(who, lw.model()) : catalog.bindVia(who, lw.model(), consumer);
-            return LoweredHost.rows(mq, bound, pre.dataset(), lw.query(), lw.panel(), lw.slots(), props, lw.time(), m -> SutraPlans.withWhatIf(m, lw.whatIf()), want);
+            return LoweredHost.rows(mq, bound, pre.dataset(), lw.query(), lw.panel(), lw.slots(), props, lw.time(), m -> want.table() ? SutraPlans.withWhatIf(m, lw.whatIf()) : LoweredHost.since(SutraPlans.withWhatIf(m, lw.whatIf()), pre.dataset(), lw.panel(), lw.since()), want);
         } catch (com.ash.drishtiplatform.framework.server.bi.mq.MqException e) {
             throw e.legacy();
         } catch (IllegalArgumentException e) {
@@ -1021,6 +1033,7 @@ public final class BiReportService implements RunQuestionSource {
             out.put("truncated", true);
         }
         out.put("mq", a.mq());
+        out.put("marks", marksOf(pre, r.rows(), fit.total()));
         List<Map<String, Object>> totals = totals(p, pre);
         if (!totals.isEmpty()) {
             out.put("totals", totals);

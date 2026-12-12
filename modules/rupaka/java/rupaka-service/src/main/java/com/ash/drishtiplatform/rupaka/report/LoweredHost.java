@@ -32,6 +32,7 @@ import com.ash.drishtiplatform.rachana.model.Sutra;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -88,10 +89,17 @@ public final class LoweredHost {
     /**
      * What the person and the page supply at run time, by slot: the values of each control (by control id; {@code between} takes two), the marks chosen on other panels
      * (by panel id), the drill-down path, the drill-through arguments (by field), the field each field parameter names (by control id; {@link #params} works it out) and
-     * the conditions a run carries (Check's tests). A slot not in the query is ignored.
+     * the conditions a run carries (Check's tests). A slot not in the query is ignored. {@code as} is the field a control's choice is on in THIS panel's model when it is not
+     * the control's own (a link of the report maps one model's field to another's, {@link SutraPlans#slots}); a control with no entry filters its own field.
      */
     public record Slots(Map<String, List<Object>> controls, Map<String, Selection> selections, List<String> drill, Map<String, List<Object>> args, Map<String, String> params,
-            List<ReportState.Carry> carry) {
+            List<ReportState.Carry> carry, Map<String, String> as) {
+
+        /** No field of a control is mapped. */
+        public Slots(Map<String, List<Object>> controls, Map<String, Selection> selections, List<String> drill, Map<String, List<Object>> args, Map<String, String> params,
+                List<ReportState.Carry> carry) {
+            this(controls, selections, drill, args, params, carry, Map.of());
+        }
 
         public static final Slots NONE = new Slots(Map.of(), Map.of(), List.of(), Map.of(), Map.of());
 
@@ -102,7 +110,12 @@ public final class LoweredHost {
 
         /** The same slots with the conditions a run carries. */
         public Slots carrying(List<ReportState.Carry> conditions) {
-            return new Slots(controls, selections, drill, args, params, conditions);
+            return new Slots(controls, selections, drill, args, params, conditions, as);
+        }
+
+        /** The same slots with the field each control's choice is on in the panel's model. */
+        public Slots mapping(Map<String, String> fields) {
+            return new Slots(controls, selections, drill, args, params, carry, fields);
         }
     }
 
@@ -231,6 +244,9 @@ public final class LoweredHost {
         if (options.limit() != null) {
             readerLimit(mq, panel, options.limit());
         }
+        if (panel != null && keyedGroup(panel)) {
+            keyed(mq, ds, "perspective".equals(group(panel)));                                       // the table's own rows carry their key (Perspective updates by it, Python's rows are the table's)
+        }
         Integer limit = mq.get("limit") instanceof Number n ? n.intValue() : null;
         boolean fitting = options.report() && (panel == null || fits(panel));                       // no panel: a control's list of values, cut with its count and never bucketed
         String axis = fitting && panel != null ? axisOf(ds, panel, mq) : null;
@@ -339,8 +355,8 @@ public final class LoweredHost {
             if (want.limit() != null) {
                 mq.put("limit", want.limit());
             }
-            if (panel != null && "perspective".equals(group(panel))) {
-                keyed(mq, ds);
+            if (panel != null && keyedGroup(panel)) {
+                keyed(mq, ds, "perspective".equals(group(panel)));
             }
         }
         MqService.Answer a;
@@ -363,7 +379,7 @@ public final class LoweredHost {
      * client asks "changed since" by), after the fields the visual names.
      */
     @SuppressWarnings("unchecked")
-    private static void keyed(Map<String, Object> mq, Dataset ds) {
+    private static void keyed(Map<String, Object> mq, Dataset ds, boolean withSeq) {
         List<String> fields = (List<String>) ((Map<String, Object>) mq.get("select")).get("fields");
         Resolver resolver = new Resolver(ds);
         String table = fields.stream().map(f -> VisualQueries.tableOf(resolver, f)).filter(t -> t != null).findFirst().orElse(null);
@@ -373,9 +389,67 @@ public final class LoweredHost {
         if (!fields.contains(table + "." + Dataset.ID)) {
             fields.add(table + "." + Dataset.ID);
         }
-        if (ds.tables().get(table).isLive() && !fields.contains(table + "." + Dataset.SEQ)) {
+        if (withSeq && ds.tables().get(table).isLive() && !fields.contains(table + "." + Dataset.SEQ)) {
             fields.add(table + "." + Dataset.SEQ);
         }
+    }
+
+    /**
+     * The marks the server gives an answer (the names the linked and live UI reads from {@code marks}): {@code asOf} (the date the figures are as of, ISO: the date asked, else
+     * the current business date), {@code count} (the rows in all: {@code total} when the answer was cut, else {@code rows}) and, when a source serving one of {@code kinds} is past
+     * its {@code stale-after}, {@code staleSince} (epoch milliseconds: the oldest last update among them).
+     */
+    public static Map<String, Object> marks(Time time, Collection<String> kinds, Function<String, java.util.Optional<java.time.Instant>> staleSince, int rows, Integer total) {
+        Map<String, Object> marks = new LinkedHashMap<>();
+        String asOf = time.to() != null ? time.to() : time.current() == null ? null : String.valueOf(time.current().get());
+        if (asOf != null) {
+            marks.put("asOf", asOf);
+        }
+        marks.put("count", total != null ? total : rows);
+        java.time.Instant oldest = null;
+        for (String kind : kinds) {
+            java.time.Instant since = kind == null ? null : staleSince.apply(kind).orElse(null);
+            if (since != null && (oldest == null || since.isBefore(oldest))) {
+                oldest = since;
+            }
+        }
+        if (oldest != null) {
+            marks.put("staleSince", oldest.toEpochMilli());
+        }
+        return marks;
+    }
+
+    /** A Perspective or Python panel reads the table's own rows: they carry the table's row id (a Perspective panel of a live table also its change counter). */
+    private static boolean keyedGroup(Panel panel) {
+        String g = group(panel);
+        return "perspective".equals(g) || "python".equals(g);
+    }
+
+    /**
+     * Live {@code since}: a Perspective panel over a live table asks only the rows whose change counter ({@code updateSeq}) is greater than the one the client holds. Any other
+     * panel, a table that is not live, or no {@code since}, leaves the query as it is.
+     */
+    @SuppressWarnings("unchecked")
+    public static Map<String, Object> since(Map<String, Object> mq, Dataset ds, Panel panel, Long since) {
+        return panel == null || !"perspective".equals(group(panel)) ? mq : sinceOf(mq, ds, since);
+    }
+
+    /** {@link #since} for a query already known to be a Perspective panel's. */
+    @SuppressWarnings("unchecked")
+    static Map<String, Object> sinceOf(Map<String, Object> mq, Dataset ds, Long since) {
+        if (since == null) {
+            return mq;
+        }
+        List<String> fields = (List<String>) ((Map<String, Object>) mq.get("select")).get("fields");
+        Resolver resolver = new Resolver(ds);
+        String table = fields.stream().map(f -> VisualQueries.tableOf(resolver, f)).filter(t -> t != null).findFirst().orElse(null);
+        if (table == null || !ds.tables().get(table).isLive()) {
+            return mq;
+        }
+        List<Object> where = new ArrayList<>((List<Object>) mq.get("where"));
+        where.add(filter(table + "." + Dataset.SEQ, "gt", List.of(since)));
+        mq.put("where", where);
+        return mq;
     }
 
     /** The query as the rows of the table behind it: every column of its table, no measure, ordered by the row id, the drill-down path and the mark as filters. */
@@ -679,7 +753,7 @@ public final class LoweredHost {
                 List<Object> v = slots.controls().get(String.valueOf(slot.get("control")));
                 if (v != null && !v.isEmpty()) {
                     String op = String.valueOf(slot.get("op"));
-                    where.add(filter(String.valueOf(slot.get("field")), op, "eq".equals(op) || "contains".equals(op) ? List.of(v.get(0)) : v));
+                    where.add(filter(slots.as().getOrDefault(String.valueOf(slot.get("control")), String.valueOf(slot.get("field"))), op, "eq".equals(op) || "contains".equals(op) ? List.of(v.get(0)) : v));
                 }
             }
             case "selection" -> {

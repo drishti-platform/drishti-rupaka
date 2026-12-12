@@ -25,8 +25,8 @@ columns:
   DESK:            { path: "$.DESK", type: string }
   PORTFOLIO:       { path: "$.PORTFOLIO", type: string }
   CURRENCY:        { path: "$.CURRENCY", type: string }
-  NOTIONAL:        { path: "$.NOTIONAL", type: decimal, format: amount0 }
-  MTM:             { path: "$.MTM", type: decimal, format: signed0 }
+  NOTIONAL:        { path: "$.NOTIONAL", type: decimal, format: amount0, aggregate: sum }
+  MTM:             { path: "$.MTM", type: decimal, format: signed0, aggregate: sum }
   TRADE_DATE:      { path: "$.TRADE_DATE", type: date }
 refresh: { on-load: true }
 materialize: on-load

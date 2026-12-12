@@ -159,12 +159,82 @@ class BiReportApiTest {
                           - { id: gauge, type: gauge, title: Gauge, at: { x: 4, y: 6, w: 4, h: 4 }, wells: { values: [Notional] } }
                           - { id: sun, type: sunburst, title: Sunburst, at: { x: 8, y: 6, w: 4, h: 4 }, wells: { axis: [trades.desk, trades.book], values: [Notional] } }
                     """);
+            Files.writeString(reports.resolve("live-report.report.yaml"), """
+                    report: live-report
+                    title: Live report
+                    model: lake-report@1
+                    pages:
+                      - id: main
+                        title: Main
+                        visuals:
+                          - { id: total, type: card, title: Notional, at: { x: 0, y: 0, w: 3, h: 2 }, wells: { values: [Notional] } }
+                          - { id: lgrid, type: perspective-grid, title: Live trades, at: { x: 0, y: 2, w: 12, h: 4 }, wells: { columns: [trades.tradeId, trades.desk, trades.notional] } }
+                          - { id: py, type: python, title: Python, at: { x: 0, y: 6, w: 12, h: 4 }, wells: { columns: [trades.desk, trades.notional] }, format: { python: no-such-item } }
+                    """);
             Files.writeString(reports.resolve("uses-restricted.report.yaml"), "report: uses-restricted\nmodel: restricted@1\npages:\n  - id: p\n    visuals:\n"
                     + "      - { id: n, type: card, at: { x: 0, y: 0, w: 3, h: 2 }, wells: { values: [Trades] } }\n");
             Files.writeString(reports.resolve("one-bad.report.yaml"), "report: one-bad\nmodel: lake-report@1\npages:\n  - id: p\n    visuals:\n"
                     + "      - { id: good, type: card, at: { x: 0, y: 0, w: 3, h: 2 }, wells: { values: [Notional] } }\n"
                     + "      - { id: bad, type: card, at: { x: 3, y: 0, w: 3, h: 2 }, wells: { values: [NoSuchMeasure] } }\n");
             Files.writeString(reports.resolve("broken.report.yaml"), "report: broken\ndataset: no-such-dataset\npages:\n  - { id: p, visuals: [] }\n");
+            Files.writeString(reports.resolve("ds-lake.report.yaml"), """
+                    report: ds-lake
+                    title: A report on a table
+                    dataset: bi.lake_report_trades
+                    pages:
+                      - id: main
+                        title: Main
+                        visuals:
+                          - { id: total, type: card, title: Notional, at: { x: 0, y: 0, w: 3, h: 2 }, wells: { values: [Sum of notional] } }
+                          - { id: mtm, type: card, title: MTM, at: { x: 3, y: 0, w: 3, h: 2 }, wells: { values: [Sum of mtm] } }
+                          - { id: ccy, type: slicer, title: Currency, at: { x: 6, y: 0, w: 3, h: 2 }, wells: { field: [lake_report_trades.currency] }, format: { mode: list } }
+                          - { id: by-desk, type: bar, title: Notional by desk, at: { x: 0, y: 2, w: 6, h: 4 }, wells: { axis: [lake_report_trades.desk], values: [Sum of notional] } }
+                          - { id: rows, type: table, title: Trades, at: { x: 6, y: 2, w: 6, h: 4 }, wells: { columns: [lake_report_trades.tradeId, lake_report_trades.desk, Sum of notional] }, limit: 5 }
+                    """);
+            Files.writeString(reports.resolve("ds-model.report.yaml"), """
+                    report: ds-model
+                    title: The same report on the table's model
+                    model: lake-report@1
+                    pages:
+                      - id: main
+                        title: Main
+                        visuals:
+                          - { id: total, type: card, title: Notional, at: { x: 0, y: 0, w: 3, h: 2 }, wells: { values: [Notional] } }
+                          - { id: mtm, type: card, title: MTM, at: { x: 3, y: 0, w: 3, h: 2 }, wells: { values: [MTM] } }
+                          - { id: by-desk, type: bar, title: Notional by desk, at: { x: 0, y: 2, w: 6, h: 4 }, wells: { axis: [trades.desk], values: [Notional] } }
+                    """);
+            Files.writeString(reports.resolve("ds-restricted.report.yaml"), "report: ds-restricted\ndataset: bi.restricted_trades\npages:\n  - id: main\n    visuals:\n"
+                    + "      - { id: n, type: card, at: { x: 0, y: 0, w: 3, h: 2 }, wells: { values: [Count of restricted_trades] } }\n");
+            Files.writeString(reports.resolve("ds-two.report.yaml"), """
+                    report: ds-two
+                    title: Two tables
+                    dataset: bi.lake_report_trades
+                    links:
+                      - fields: [restricted_trades.desk, lake_report_trades.desk]
+                    pages:
+                      - id: main
+                        title: Main
+                        visuals:
+                          - { id: total, type: card, title: Notional, at: { x: 0, y: 0, w: 3, h: 2 }, wells: { values: [Sum of notional] } }
+                          - { id: desk, type: slicer, title: Desk (restricted), dataset: bi.restricted_trades, at: { x: 3, y: 0, w: 3, h: 2 }, wells: { field: [restricted_trades.desk] }, format: { mode: list } }
+                          - { id: book, type: slicer, title: Book (restricted), dataset: bi.restricted_trades, at: { x: 6, y: 0, w: 3, h: 2 }, wells: { field: [restricted_trades.book] }, format: { mode: list } }
+                          - { id: by-desk, type: bar, title: Notional by desk, at: { x: 0, y: 2, w: 6, h: 4 }, wells: { axis: [lake_report_trades.desk], values: [Sum of notional] } }
+                          - { id: by-book, type: donut, title: Restricted by book, dataset: bi.restricted_trades, at: { x: 6, y: 2, w: 6, h: 4 }, wells: { axis: [restricted_trades.book], values: [Sum of notional] } }
+                    """);
+            Files.writeString(reports.resolve("ds-pack.report.yaml"), "report: ds-pack\nmodel: \"dataset:pack.finance.trade\"\npages:\n  - id: main\n    visuals:\n"
+                    + "      - { id: n, type: card, at: { x: 0, y: 0, w: 3, h: 2 }, wells: { values: [Count of trade] } }\n"
+                    + "      - { id: by-desk, type: bar, at: { x: 0, y: 2, w: 6, h: 4 }, wells: { axis: [trade.desk], values: [Count of trade] } }\n");
+            Files.writeString(reports.resolve("ds-run.report.yaml"), """
+                    report: ds-run
+                    title: A promoted run
+                    model: "dataset:bi.lake_report_trades"
+                    pages:
+                      - id: main
+                        title: Main
+                        visuals:
+                          - { id: total, type: card, title: Notional, at: { x: 0, y: 0, w: 3, h: 2 }, wells: { values: [Sum of notional] } }
+                          - { id: by-desk, type: bar, title: Notional by desk, at: { x: 0, y: 2, w: 6, h: 4 }, wells: { axis: [lake_report_trades.desk], values: [Sum of notional] } }
+                    """);
             com.ash.drishtiplatform.framework.server.bi.TablesFolder.place(datasets.getParent(), "BiReportApiTest");
         } catch (java.io.IOException e) {
             throw new java.io.UncheckedIOException(e);
@@ -740,6 +810,115 @@ class BiReportApiTest {
         return out.toString();
     }
 
+    // ---- reports on a table: the table's implicit model, served as the Sutra (i10b lanes B and C) -----------------------
+
+    /** One visual of a published report under a state (the day is the 8th), as {@code who}. */
+    JsonNode askDs(String report, String who, String visual, String state) throws Exception {
+        com.fasterxml.jackson.databind.node.ObjectNode st = (com.fasterxml.jackson.databind.node.ObjectNode) json.readTree(state);
+        st.putObject("dates").put("from", "2026-10-08").put("to", "2026-10-08");
+        return ok(call("POST", "/api/v1/bi/reports/file:report:" + report + "/query", who, "{\"page\":\"main\",\"visual\":\"" + visual + "\",\"state\":" + st + "}"));
+    }
+
+    static double one(JsonNode a) {
+        return a.path("rows").get(0).get(0).asDouble();
+    }
+
+    @Test @Order(21)
+    void aReportOnATableIsServedAsItsSutraAndEachReaderGetsTheirRowsAndMasks() throws Exception {
+        double all = notional(i -> true, 1);
+        for (String visual : List.of("total", "mtm", "ccy", "by-desk", "rows")) {
+            assertThat(askDs("ds-lake", rita(), visual, "{}").path("servedBy").asText()).as(visual).isEqualTo("sutra");
+        }
+        assertThat(one(askDs("ds-lake", rita(), "total", "{}"))).isEqualTo(all);
+        assertThat(byFirst(askDs("ds-lake", rita(), "by-desk", "{}"), 1)).containsEntry("DESK-A", notional(i -> i % 3 == 0, 1)).containsEntry("DESK-B", notional(i -> i % 3 == 1, 1)).hasSize(3);
+        assertThat(byFirst(askDs("ds-lake", hana(), "by-desk", "{}"), 1)).as("the row rule of the table: a desk head sees her desk").containsOnlyKeys("DESK-A");
+        assertThat(byFirst(askDs("ds-lake", rita(), "by-desk", "{\"slicers\":{\"ccy\":[\"USD\"]}}"), 1).values().stream().mapToDouble(Double::doubleValue).sum()).as("a slicer of the table's own").isLessThan(all).isPositive();
+        assertThat(askDs("ds-lake", rita(), "rows", "{}").path("rows")).hasSize(5);
+        // the mask (MTM is masked for an analyst) is the model layer's: the table's report answers each reader as the model's report over the same table does
+        for (String who : List.of(rita(), ann(), hana())) {
+            for (String visual : List.of("total", "mtm", "by-desk")) {
+                var onTable = call("POST", "/api/v1/bi/reports/file:report:ds-lake/query", who, "{\"page\":\"main\",\"visual\":\"" + visual + "\",\"state\":{\"dates\":{\"from\":\"2026-10-08\",\"to\":\"2026-10-08\"}}}").andReturn().getResponse();
+                var onModel = call("POST", "/api/v1/bi/reports/file:report:ds-model/query", who, "{\"page\":\"main\",\"visual\":\"" + visual + "\",\"state\":{\"dates\":{\"from\":\"2026-10-08\",\"to\":\"2026-10-08\"}}}").andReturn().getResponse();
+                assertThat(onTable.getStatus()).as(visual).isEqualTo(onModel.getStatus());
+                if (onTable.getStatus() == 200) {
+                    assertThat(json.readTree(onTable.getContentAsString()).path("rows")).as(visual).isEqualTo(json.readTree(onModel.getContentAsString()).path("rows"));
+                } else {
+                    assertThat(json.readTree(onTable.getContentAsString()).path("code")).as(visual).isEqualTo(json.readTree(onModel.getContentAsString()).path("code"));
+                }
+            }
+        }
+        // a report's own measures belong to a report on a model: refused on a table, as before
+        String own = "report: own\ndataset: bi.lake_report_trades\nmeasures:\n  Big: { expr: \"max(lake_report_trades.notional)\" }\npages:\n  - id: p\n    visuals: []\n";
+        assertThat(ok(call("POST", "/api/v1/bi/reports/validate", wes(), Map.of("yaml", own))).path("problems").toString()).contains("DRS-9140");
+    }
+
+    @Test @Order(22)
+    void aPublishedReportOnATableTheReaderCannotReadIsAnsweredWithinThePublishersEnvelope() throws Exception {
+        refused(call("GET", "/api/v1/bi/datasets/file:table:bi.restricted_trades", ann(), null), 404, "DRS-9001");
+        JsonNode a = askDs("ds-restricted", ann(), "n", "{}");
+        assertThat(a.path("servedBy").asText()).isEqualTo("sutra");
+        assertThat(one(a)).isEqualTo(24);
+    }
+
+    @Test @Order(23)
+    void aPromotedRunAndATableReportAreTheSameImplicitModel() throws Exception {
+        assertThat(askDs("ds-run", rita(), "total", "{}").path("servedBy").asText()).isEqualTo("sutra");
+        assertThat(one(askDs("ds-run", rita(), "total", "{}"))).isEqualTo(one(askDs("ds-lake", rita(), "total", "{}")));
+        assertThat(byFirst(askDs("ds-run", rita(), "by-desk", "{}"), 1)).isEqualTo(byFirst(askDs("ds-lake", rita(), "by-desk", "{}"), 1));
+    }
+
+    @Test @Order(24)
+    void aVisualWithATableOfItsOwnReadsThatTableAndAChoiceCrossesOnlyThroughALink() throws Exception {
+        String two = "ds-two";
+        for (String visual : List.of("total", "desk", "book", "by-desk", "by-book")) {
+            assertThat(askDs(two, rita(), visual, "{}").path("servedBy").asText()).as(visual).isEqualTo("sutra");
+        }
+        double all = notional(i -> true, 1);
+        double deskB = notional(i -> i % 3 == 1, 1);
+        assertThat(one(askDs(two, rita(), "total", "{}"))).isEqualTo(all);
+        assertThat(byFirst(askDs(two, rita(), "by-book", "{}"), 1).values().stream().mapToDouble(Double::doubleValue).sum()).isEqualTo(all);
+        // a slicer with its own table lists that table's values
+        assertThat(listedAs(two, "desk", "{}")).containsExactly("DESK-A", "DESK-B", "DESK-C");
+        assertThat(listedAs(two, "book", "{}")).containsExactly("BOOK-1", "BOOK-2", "BOOK-3");
+        // restricted_trades.desk is linked to lake_report_trades.desk: the choice reaches the visuals of the other table, mapped to its field
+        String deskChoice = "{\"slicers\":{\"desk\":[\"DESK-B\"]}}";
+        assertThat(one(askDs(two, rita(), "total", deskChoice))).as("across the link").isEqualTo(deskB);
+        assertThat(byFirst(askDs(two, rita(), "by-desk", deskChoice), 1)).containsOnlyKeys("DESK-B");
+        assertThat(byFirst(askDs(two, rita(), "by-book", deskChoice), 1).values().stream().mapToDouble(Double::doubleValue).sum()).as("on its own table").isEqualTo(deskB);
+        assertThat(listedAs(two, "book", deskChoice)).as("another slicer of the table is narrowed by the choice").containsExactly("BOOK-2");
+        // no link names the book: the choice does not reach the other table
+        String bookChoice = "{\"slicers\":{\"book\":[\"BOOK-1\"]}}";
+        assertThat(one(askDs(two, rita(), "total", bookChoice))).as("no link, no filter").isEqualTo(all);
+        assertThat(byFirst(askDs(two, rita(), "by-book", bookChoice), 1)).containsOnlyKeys("BOOK-1");
+        // a click on a mark of the trades' bar crosses the link to the other table's donut
+        String click = "{\"selections\":[{\"visual\":\"by-desk\",\"field\":\"lake_report_trades.desk\",\"values\":[\"DESK-A\"]}]}";
+        assertThat(byFirst(askDs(two, rita(), "by-book", click), 1).values().stream().mapToDouble(Double::doubleValue).sum()).isEqualTo(notional(i -> i % 3 == 0, 1));
+        assertThat(byFirst(askDs(two, rita(), "by-desk", click), 1)).as("the selecting visual is not filtered by itself").hasSize(3);
+        // a click on the donut's book has no link to the trades: it does not reach them
+        String slice = "{\"selections\":[{\"visual\":\"by-book\",\"field\":\"restricted_trades.book\",\"values\":[\"BOOK-1\"]}]}";
+        assertThat(one(askDs(two, rita(), "total", slice))).isEqualTo(all);
+        // the reader with no read on the second table is answered within the publisher's envelope, and the row rules still apply
+        assertThat(byFirst(askDs(two, hana(), "by-book", "{}"), 1)).as("her desk only").hasSize(1);
+        assertThat(one(askDs(two, ann(), "total", "{}"))).isEqualTo(all);
+    }
+
+    @Test @Order(25)
+    void aPackGeneratedTableIsTheSameImplicitModelAndTheFactsAnswersDoNotMove() throws Exception {
+        JsonNode n = askDs("ds-pack", rita(), "n", "{}");
+        assertThat(n.path("servedBy").asText()).isEqualTo("sutra");
+        assertThat(one(n)).isEqualTo(24);
+        assertThat(byFirst(askDs("ds-pack", rita(), "by-desk", "{}"), 1)).containsEntry("DESK-A", 8.0).hasSize(3);
+    }
+
+    List<String> listedAs(String report, String slicer, String state) throws Exception {
+        JsonNode a = askDs(report, rita(), slicer, state);
+        assertThat(a.path("servedBy").asText()).isEqualTo("sutra");
+        List<String> out = new ArrayList<>();
+        a.path("rows").forEach(r -> out.add(r.get(0).asText()));
+        java.util.Collections.sort(out);
+        return out;
+    }
+
     @Autowired com.ash.drishtiplatform.framework.server.analytics.host.runs.RunQuestionSource reportService;   // the platform's port; the hosted module answers behind it
 
     /**
@@ -760,5 +939,44 @@ class BiReportApiTest {
         assertThat(profile.get("hana")).isNotEqualTo(profile.get("rita")).isNotEqualTo(profile.get("ann"));
         JsonNode mine = json.readTree("{\"dates\":{\"from\":\"2026-10-08\",\"to\":\"2026-10-08\"},\"selections\":[{\"visual\":\"total\",\"field\":\"trades.desk\",\"values\":[\"@me\"]}]}");
         assertThat(reportService.accessProfile(new com.ash.drishtiplatform.api.kernel.security.Principal("rita", List.of("bi-risk")), REPORT, "main", "by-desk", mine)).isEmpty();
+    }
+
+    static final String LIVE = "file:report:live-report";
+
+    /** What the old builder answered, as a record: the columns, the row count and a hash of the rows. */
+    static String live(JsonNode a) throws Exception {
+        return rec(a);
+    }
+
+    /**
+     * Live {@code since} and a Python visual, as the old builder answered them (recorded on the old builder before the two reasons were retired). The file lake here is not a live
+     * source, so a {@code since} is not used (the table has no change counter) and every answer holds the table's rows; the live filter itself is held in {@code LiveSinceTest}.
+     */
+    @Test @Order(21)
+    void aSinceAndAPythonVisualGiveTheSameRowsTheOldBuilderGave() throws Exception {
+        var soft = new org.assertj.core.api.SoftAssertions();
+        String plain = "tradeId,desk,notional,id,|24|2ec3265e54e5d385";
+        soft.assertThat(live(ask(LIVE, rita(), "lgrid", "{}"))).as("a grid: the fields, then the table's id").isEqualTo(plain);
+        soft.assertThat(live(ask(LIVE, rita(), "lgrid", "{\"since\":3}"))).as("a since over a table that is not live is not used").isEqualTo(plain);
+        soft.assertThat(live(ask(LIVE, rita(), "lgrid", "{\"since\":3,\"limit\":5}"))).as("a client may ask for fewer rows").isEqualTo("tradeId,desk,notional,id,|5|6fce7a6f2f3b2409");
+        soft.assertThat(live(ask(LIVE, ann(), "lgrid", "{\"since\":3}"))).as("a reader with no row rule").isEqualTo(plain);
+        soft.assertThat(live(ask(LIVE, rita(), "py", "{}"))).as("a python visual's rows: the columns it names, then the table's id").isEqualTo("desk,notional,id,|24|a54f066d51f84e59");
+        soft.assertThat(live(ask(LIVE, hana(), "py", "{}"))).as("a python visual as a desk head: her row rule").isEqualTo("desk,notional,id,|8|56fff83d9557a552");
+        soft.assertThat(live(ask(LAKE, rita(), "pgrid", "{}"))).as("the grid of the lake report: the id column").isEqualTo(plain);
+        soft.assertAll();
+    }
+
+    @Test @Order(22)
+    void aSinceAndAPythonVisualAreServedAsTheirSutraWithTheServersMarks() throws Exception {
+        var soft = new org.assertj.core.api.SoftAssertions();
+        for (String[] c : new String[][] {{"lgrid", "{}"}, {"lgrid", "{\"since\":3}"}, {"py", "{}"}}) {
+            JsonNode a = ask(LIVE, rita(), c[0], c[1]);
+            soft.assertThat(a.path("servedBy").asText()).as(c[0] + " " + c[1]).isEqualTo("sutra");
+            soft.assertThat(a.path("marks").path("asOf").asText()).as("the date the figures are as of").isEqualTo("2026-10-08");
+            soft.assertThat(a.path("marks").path("count").asInt()).as("the rows in all").isEqualTo(24);
+            soft.assertThat(a.path("marks").has("staleSince")).as("a source that is not behind says nothing").isFalse();
+        }
+        soft.assertThat(ask(LAKE, rita(), "pgrid", "{}").path("columns").findValuesAsText("name")).as("the Perspective JSON answer carries the table's id").containsExactly("tradeId", "desk", "notional", "id");
+        soft.assertAll();
     }
 }

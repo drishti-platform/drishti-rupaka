@@ -26,6 +26,7 @@
   if (!canvas || canvas.getAttribute('data-bi-page') !== 'report') { return; }
   const B = window.drishtiBi;
   const h = B.h, q = (s, sc) => B.q(s, sc || canvas);
+  if (document.querySelector('[data-personal-data][data-refused]')) { return; }         // the page says in words why the numbers are not shown to this reader (core/personal_data.py)
   const reportId = canvas.getAttribute('data-item');
   // a visual's own keys (visualKey, bound on each frame): described to the one keymap so ? lists them
   [['bi.visual.walk', ['Tab'], 'Next visual, in reading order'], ['bi.visual.marks', ['ArrowLeft', 'ArrowRight'], 'In a chart: the next mark; Enter selects it'],

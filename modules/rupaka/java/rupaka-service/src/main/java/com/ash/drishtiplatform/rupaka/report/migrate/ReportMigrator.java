@@ -27,7 +27,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.function.Predicate;
+import java.util.function.Function;
 import java.util.regex.Pattern;
 
 /**
@@ -92,13 +92,13 @@ public final class ReportMigrator {
     /**
      * What the migrator may ask of its host.
      *
-     * @param isTable whether a v1 report's {@code dataset:} names a table (so {@code model: table:<name>} reads it); the default accepts
-     *     {@code <domain>.<name>}
+     * @param tableName the declared name of the table a v1 report's {@code dataset:} (a catalogue id, a file name, a title or the name itself) names, so that
+     *     {@code model: table:<name>} reads it; null when it names no table. The default takes {@code <domain>.<name>} as the name.
      */
-    public record Options(Predicate<String> isTable) {
+    public record Options(Function<String, String> tableName) {
         /** The defaults. */
         public static Options defaults() {
-            return new Options(d -> TABLE.matcher(d).matches());
+            return new Options(d -> TABLE.matcher(d).matches() ? d : null);
         }
     }
 
@@ -111,6 +111,8 @@ public final class ReportMigrator {
     private final Map<String, Map<String, String>> controlIds = new LinkedHashMap<>();
     /** A slicer's own filters by control id: the host narrows that control's list of values with them (a Sutra control has no filter key). */
     private final Map<String, List<Object>> slicerFilters = new LinkedHashMap<>();
+    /** A slicer's own dataset by control id, as {@code table:<name>}: the model that lists the control's values. */
+    private final Map<String, String> slicerModels = new LinkedHashMap<>();
     private final Set<String> usedControls = new LinkedHashSet<>();
     /** The model's field parameters the report's wells name ({@code param.<name>}) to the id of the control that stands for each. */
     private final Map<String, String> paramControls = new LinkedHashMap<>();
@@ -241,7 +243,7 @@ public final class ReportMigrator {
             ordered.put(e.getKey(), e.getValue());
         }
         String yaml = header(text) + MigrationYaml.write(ordered);
-        return new Migration(sutra, yaml, item, List.copyOf(notes), List.of(), new Migration.Ids(Map.copyOf(pageIds), copy(panelIds), copy(controlIds), Map.copyOf(slicerFilters)));
+        return new Migration(sutra, yaml, item, List.copyOf(notes), List.of(), new Migration.Ids(Map.copyOf(pageIds), copy(panelIds), copy(controlIds), Map.copyOf(slicerFilters), Map.copyOf(slicerModels)));
     }
 
     /** The report as YAML again, when a place was snapped (the report parser checks what the migrator will write). */
@@ -329,7 +331,7 @@ public final class ReportMigrator {
                     refuse("MIG-101", at + ".type", "the visual type '" + type + "' is not carried by the analytic profile or the module's host kinds");
                 }
                 String ds = str(vm.get("dataset"));
-                if (!ds.isBlank() && !options.isTable().test(ds)) {
+                if (!ds.isBlank() && options.tableName().apply(ds) == null) {
                     refuse("MIG-102", at + ".dataset", "the dataset '" + ds + "' is not a table: make a model of it first, then name the model");
                 }
             }
@@ -337,19 +339,20 @@ public final class ReportMigrator {
         }
     }
 
-    /** {@code model:} as written, or a table dataset as {@code table:<name>}; a dataset that is no table is {@code MIG-102}. */
+    /** {@code model:} as written ({@code dataset:<name>}, the form a promoted run is stored in, as {@code table:<name>}), or a table dataset as {@code table:<name>}; a dataset that is no table is {@code MIG-102}. */
     private String modelOf(String model, String dataset, String path) {
         if (!model.isBlank()) {
-            return model;
+            return model.startsWith("dataset:") ? "table:" + model.substring("dataset:".length()).strip() : model;       // a promoted run's "dataset:<name>" is the written form "table:<name>"
         }
         if (dataset.isBlank()) {
             return "";
         }
-        if (!options.isTable().test(dataset)) {
+        String name = options.tableName().apply(dataset);
+        if (name == null) {
             refuse("MIG-102", path, "the dataset '" + dataset + "' is not a table: make a model of it first, then name the model");
             return "";
         }
-        return "table:" + dataset;
+        return "table:" + name;
     }
 
     // ---- names -------------------------------------------------------------------------------------------------------
@@ -861,6 +864,9 @@ public final class ReportMigrator {
         if (!own.isEmpty()) {
             slicerFilters.put(id, own);
         }
+        if (!str(v.get("dataset")).isBlank()) {
+            slicerModels.put(id, "table:" + tableName(str(v.get("dataset"))));
+        }
         if (!"relative-date".equals(mode) && !"range".equals(mode)) {
             put(c, "style", style.isBlank() ? "list" : style);
         }
@@ -945,8 +951,9 @@ public final class ReportMigrator {
         return panelIds.get(page).get(visual);
     }
 
-    Predicate<String> isTable() {
-        return options.isTable();
+    /** The declared name of the table a {@code dataset:} names; null when it names none. */
+    String tableName(String dataset) {
+        return options.tableName().apply(dataset);
     }
 
     void addNote(String code, String path, String message) {

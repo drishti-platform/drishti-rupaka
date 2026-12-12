@@ -1,0 +1,28 @@
+# Project Drishti · Any data. Any domain. One grammar.
+#
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+# All rights reserved.
+#
+# PROPRIETARY AND CONFIDENTIAL.
+#
+# This file is the confidential and proprietary property of Ashutosh Sinha.
+# Unauthorised copying, use, modification, distribution or disclosure of this
+# file, via any medium, is strictly prohibited except with the express prior
+# written permission of the copyright holder.
+#
+# See the LICENSE file in the root of this repository for the full terms.
+# A report bound to a table (dataset: names the table): the dataset-bound proof's first fixture. Its fields are the table's alias (fp_trade) and column; its measures are
+# the table's default ones (Count of fp_trade, Sum of NOTIONAL, Sum of MTM). Recorded on the old builder before the switch (bi/fold-fixtures/expected).
+rachana: 1
+report: fold-ds-trade
+title: Fold proof, a report on a table
+dataset: fold.fp_trade
+pages:
+  - id: overview
+    title: Overview
+    visuals:
+      - { id: trades,   type: card,   title: Trades,    at: { x: 0, y: 0, w: 3, h: 2 }, wells: { values: [Count of fp_trade] } }
+      - { id: notional, type: card,   title: Notional,  at: { x: 3, y: 0, w: 3, h: 2 }, wells: { values: [Sum of NOTIONAL] } }
+      - { id: ccy,      type: slicer, title: Currency,  at: { x: 6, y: 0, w: 3, h: 2 }, wells: { field: [fp_trade.CURRENCY] }, format: { mode: dropdown } }
+      - { id: by-desk,  type: bar,    title: MTM by desk, at: { x: 0, y: 2, w: 6, h: 5 }, wells: { axis: [fp_trade.DESK], values: [Sum of MTM] } }
+      - { id: table,    type: table,  title: Trades by portfolio, at: { x: 6, y: 2, w: 6, h: 5 }, wells: { columns: [fp_trade.PORTFOLIO, fp_trade.CURRENCY, Sum of NOTIONAL, Sum of MTM] } }

@@ -24,6 +24,8 @@ import com.ash.drishtiplatform.rachana.analytic.Lowering;
 import com.ash.drishtiplatform.rachana.model.Panel;
 import com.ash.drishtiplatform.rachana.model.Sutra;
 import com.ash.drishtiplatform.rupaka.report.BiReportProperties;
+import com.ash.drishtiplatform.rupaka.report.DatasetSet;
+import com.ash.drishtiplatform.rupaka.report.SutraPlans;
 import com.ash.drishtiplatform.rupaka.report.FieldParams;
 import com.ash.drishtiplatform.rupaka.report.LoweredHost;
 import com.ash.drishtiplatform.rupaka.report.Report;
@@ -41,6 +43,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
@@ -78,6 +81,7 @@ final class FoldCompare {
     private final Sutra sutra;
     private final Migration migration;
     private final Dataset ds;
+    private FoldExecute.Bound bound;
     private final Map<String, Map<String, Object>> queries = new LinkedHashMap<>();
     private int panels;
     private int plans;
@@ -107,6 +111,11 @@ final class FoldCompare {
         return r.model() == null || r.model().calculation() == null ? Map.of() : r.model().calculation().parameters();
     }
 
+    /** A promoted run's {@code dataset:<name>} is written {@code table:<name>} in the Sutra (one reference to a table's implicit model). */
+    private static String tableForm(String model) {
+        return model.startsWith("dataset:") ? "table:" + model.substring("dataset:".length()).strip() : model;
+    }
+
     /** Runs both paths on one report file and compares them. */
     static Outcome compare(String text, Path file, FoldDatasets catalogue) {
         return compare(text, file, catalogue, java.util.function.UnaryOperator.identity(), true);
@@ -130,6 +139,7 @@ final class FoldCompare {
             return new Outcome(List.of(new Diff("F-NEW-UNREADABLE", "", "the migrated Sutra does not compile: " + e.getMessage())), 0, 0, 0, 0, 0, "", Set.of());
         }
         Dataset ds = null;
+        FoldExecute.Bound bound = null;
         String note = "";
         if (old.model() != null) {
             FoldDatasets.Result r = catalogue.resolve(old.model(), file);
@@ -139,12 +149,37 @@ final class FoldCompare {
                 old.measures().values().forEach(x -> ms.putIfAbsent(x.name(), new Dataset.Measure(x.name(), x.expr(), x.format(), x.description(), null)));
                 ds = ds.withMeasures(ms);
             }
-            note = ds == null ? "no dataset: " + r.why() : "";
+            note = ds == null ? old.model().startsWith("dataset:") ? "a promoted run: its rows are the run store's, run by the hosted test" : "no dataset: " + r.why() : "";
+        } else if (!blank(old.dataset()).isBlank()) {                                          // a report on a table: the table's implicit model, as the host binds it
+            Map<String, FoldDatasets.Home> homes = new LinkedHashMap<>();
+            DatasetSet sets = new DatasetSet();
+            Map<String, String> tables = new LinkedHashMap<>();
+            List<String> refs = new ArrayList<>(List.of(old.dataset()));
+            old.datasets().stream().filter(x -> !refs.contains(x)).forEach(refs::add);
+            for (String ref : refs) {
+                FoldDatasets.Home home = catalogue.implicit(ref, file);
+                if (home == null) {
+                    note = "no dataset: the table '" + ref + "' is in no repository of the corpus";
+                    break;
+                }
+                homes.put(ref, home);
+                tables.put(ref, ref);
+                sets.put(ref, new DatasetSet.Entry(FoldDatasets.item(ref), home.flat()));
+            }
+            if (note.isEmpty()) {
+                ds = homes.get(old.dataset()).flat();
+                Optional<SutraPlans.Plan> plan = SutraPlans.of(text, tables);
+                if (plan.isEmpty()) {
+                    return new Outcome(List.of(new Diff("F-NEW-UNREADABLE", "", "the host cannot make a plan of the report: " + SutraPlans.compileError(text, tables))), 0, 0, 0, 0, 0, "", Set.of());
+                }
+                bound = new FoldExecute.Bound(plan.get(), sets, homes);
+            }
         } else {
             note = "no model";
         }
         FoldDatasets.Texts texts = old.model() == null ? null : catalogue.texts(old.model(), file);
         FoldCompare c = new FoldCompare(old, sutra, m, ds, texts == null ? Map.of() : parametersOf(texts));
+        c.bound = bound;
         c.run();
         if (execute && ds != null) {
             c.execute(texts, file);
@@ -197,7 +232,7 @@ final class FoldCompare {
     /** Runs both queries of every data panel on the engine, as seven readers, and compares the tables ({@link FoldExecute}). */
     private void execute(FoldDatasets.Texts texts, Path file) {
         try {
-            FoldExecute.Done d = FoldExecute.run(old, ds, texts, queries, this::panelId, this::panelModel, this::controlId, new FoldExecute.Extras(params, paramControls, old.tests()), (code, a) -> diff(code, a[0], a[1]), Path.of("target", "fold-exec", file.getFileName().toString().replace(".report.yaml", "")));
+            FoldExecute.Done d = FoldExecute.run(old, ds, texts, queries, this::panelId, this::panelModel, this::controlId, new FoldExecute.Extras(params, paramControls, old.tests()), bound, (code, a) -> diff(code, a[0], a[1]), Path.of("target", "fold-exec", file.getFileName().toString().replace(".report.yaml", "")));
             runs = d.asked();
             execNote = d.note();
         } catch (Exception e) {
@@ -209,7 +244,7 @@ final class FoldCompare {
 
     private void document() {
         same("F-ITEM", "name", "the item keeps the report's name", old.name(), migration.item().get("name"));
-        String model = old.model() != null ? old.model() : blank(old.dataset()).isBlank() ? "" : "table:" + old.dataset();
+        String model = old.model() != null ? tableForm(old.model()) : blank(old.dataset()).isBlank() ? "" : "table:" + old.dataset();
         same("F-MODEL", "model", "the model", model, Objects.toString(sutra.extension("model"), ""));
         same("F-TITLE", "title", "the title", blank(old.title()), sutra.page() == null ? "" : blank(sutra.page().title()));
         same("F-DESCRIPTION", "description", "the description", blank(old.description()).strip(), blank(sutra.description()).strip());
@@ -651,10 +686,12 @@ final class FoldCompare {
         Map<String, Object> mq = (Map<String, Object>) q.get("mq");
         Map<String, Object> select = (Map<String, Object>) mq.get("select");
         VisualQueries.Built built = null;
+        Dataset own = bound == null ? ds : bound.homes().get(old.datasetOf(v)).flat();                // a visual with a dataset of its own reads that table
         if (ds != null) {
             try {
-                built = VisualQueries.build(old, op, FieldParams.resolve(v, params, Map.of()), FoldTime.old(old, ReportState.of(JSON.createObjectNode())), ds, BiReportProperties.defaults(), (field, n, by, desc, ctx, from, to) -> List.of(TOP_MARK + field + "|" + n + "|" + by
-                        + "|" + (desc ? "desc" : "asc")));
+                VisualQueries.TopValues top = (field, n, by, desc, ctx, from, to) -> List.of(TOP_MARK + field + "|" + n + "|" + by + "|" + (desc ? "desc" : "asc"));
+                built = bound == null ? VisualQueries.build(old, op, FieldParams.resolve(v, params, Map.of()), FoldTime.old(old, ReportState.of(JSON.createObjectNode())), ds, BiReportProperties.defaults(), top)
+                        : VisualQueries.build(old, op, FieldParams.resolve(v, params, Map.of()), FoldTime.old(old, ReportState.of(JSON.createObjectNode())), own, BiReportProperties.defaults(), top, bound.sets());
             } catch (RuntimeException e) {
                 diff("F-OLD-QUERY", at, "the old path cannot build the query: " + e.getMessage());
                 return;
@@ -665,7 +702,7 @@ final class FoldCompare {
             Map<String, Object> host;
             try {
                 LoweredHost.Slots chosen = new LoweredHost.Slots(Map.of(), Map.of(), List.of(), Map.of(), LoweredHost.params(paramControls, params, Map.of()));         // the defaults of the parameters
-                host = LoweredHost.query(q, ds, p, chosen, BiReportProperties.defaults(), FoldTime.HOST);
+                host = LoweredHost.query(q, own, p, chosen, BiReportProperties.defaults(), FoldTime.HOST);
             } catch (RuntimeException e) {
                 diff("F-NEW-QUERY", at, "the host function refuses the lowered query: " + e.getMessage());
                 return;
@@ -747,7 +784,7 @@ final class FoldCompare {
         String nf = window instanceof Map<?, ?> w ? blank((String) w.get("from")) : "";
         String nt = window instanceof Map<?, ?> w ? blank((String) w.get("to")) : "";
         same("F-QUERY-DATES", at, "the query's dates", oldFrom + ".." + oldTo, nf + ".." + nt);
-        same("F-QUERY-MODEL", at, "the query's model", blank(this.old.model()), blank((String) mq.get("model")));
+        same("F-QUERY-MODEL", at, "the query's model", this.old.model() != null ? tableForm(blank(this.old.model())) : bound != null ? "table:" + this.old.datasetOf(v) : "", blank((String) mq.get("model")));
     }
 
     private boolean ruleOnly(Report.Visual v, List<String> extra) {
