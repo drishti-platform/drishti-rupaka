@@ -94,6 +94,8 @@ class OfferSourceTest {
         assertThat(m.fields().stream().filter(f -> f.name().equals("notional")).findFirst().orElseThrow().type()).isEqualTo("number");
         assertThat(m.fields().stream().filter(f -> f.name().equals("desk")).findFirst().orElseThrow().type()).isEqualTo("string");
         assertThat(m.fields().stream().filter(f -> f.name().equals("Trading book")).findFirst().orElseThrow().folder()).isEqualTo("Organisation");
+        assertThat(m.fields().stream().filter(f -> f.name().equals("Trading book")).findFirst().orElseThrow().written()).as("a Sutra writes alias.column, not the display name").isEqualTo("trades.book");
+        assertThat(m.measures().get(0).written()).isEqualTo("Notional");
         assertThat(m.measures().get(0).additive()).isTrue();
         assertThat(m.measures().get(0).format()).isEqualTo("amount0");
         assertThat(m.perspectives()).extracting(Offer.Perspective::name).containsExactly("Overview");

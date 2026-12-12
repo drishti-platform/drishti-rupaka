@@ -63,7 +63,7 @@ class PassageRouteTest {
                 return OfferSourceTest.describe(p == rita);
             }
         };
-        PassageService service = new PassageService(bi, new OfferSource(models, p -> List.of()), new StrictReadEngine());
+        PassageService service = new PassageService(bi, new OfferSource(models, p -> List.of()), new StrictPipelineEngine());
         mvc = MockMvcBuilders.standaloneSetup(new PassageController(service)).build();
     }
 
@@ -79,12 +79,13 @@ class PassageRouteTest {
         return "\"" + s.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n") + "\"";
     }
 
+    static final String FRONT = "---\nmodel: acc-trades\n---\n";
+
     @Test
-    void readAnswersThePlanAndNeverCachesIt() throws Exception {
-        call(rita, json("read", "# Desks\n- bar: Notional by desk\n- table: Notional by Trading book")).andExpect(status().isOk()).andExpect(header().string("Cache-Control", "no-store"))
-                .andExpect(jsonPath("$.state").value("ready")).andExpect(jsonPath("$.plan[0].title").value("Desks"))
-                .andExpect(jsonPath("$.plan[0].sections[0].panels.length()").value(2)).andExpect(jsonPath("$.questions.length()").value(0))
-                .andExpect(jsonPath("$.textDigest").value(Canon.sha256("")));
+    void readAnswersThePlanAndTheReportButAppliesNothingAndNeverCachesIt() throws Exception {
+        call(rita, json("read", FRONT + "# Desks\n- bar: Notional by desk\n- table: Notional by Trading book")).andExpect(status().isOk()).andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(jsonPath("$.state").value("ready")).andExpect(jsonPath("$.plan.entries").isNotEmpty()).andExpect(jsonPath("$.questions.length()").value(0))
+                .andExpect(jsonPath("$.ops").doesNotExist()).andExpect(jsonPath("$.text").doesNotExist()).andExpect(jsonPath("$.textDigest").value(Canon.sha256("")));
     }
 
     @Test
@@ -95,7 +96,7 @@ class PassageRouteTest {
 
     @Test
     void whatThePersonMayNotSeeCannotBeNamed() throws Exception {
-        String passage = "- bar: MTM by desk";
+        String passage = FRONT + "- bar: MTM by desk";
         call(rita, json("read", passage)).andExpect(jsonPath("$.state").value("ready"));
         call(ann, json("read", passage)).andExpect(jsonPath("$.state").value("questions")).andExpect(jsonPath("$.questions[0].subject").exists());
     }
@@ -114,9 +115,20 @@ class PassageRouteTest {
     }
 
     @Test
-    void composeAndDescribeSayInWordsThatTheirEngineIsNotInThisBuildYet() throws Exception {
-        call(rita, json("compose", "- bar: Notional by desk").replace("\"models\"", "\"textDigest\":\"" + Canon.sha256("") + "\",\"models\"")).andExpect(jsonPath("$.state").value("unavailable")).andExpect(jsonPath("$.words").exists());
-        call(rita, "{\"op\":\"describe\",\"panel\":\"p\",\"textDigest\":\"" + Canon.sha256("") + "\"}").andExpect(jsonPath("$.state").value("none"));
+    void composeOfAnEmptyDocumentAnswersTheWholeTextWrittenWithTheNamesTheModelGaveAndDescribeSaysItIsNotHereYet() throws Exception {
+        String digest = ",\"textDigest\":\"" + Canon.sha256("") + "\"";
+        call(rita, json("compose", FRONT + "- bar: Notional by desk").replace(",\"models\"", digest + ",\"models\"")).andExpect(jsonPath("$.state").value("ready"))
+                .andExpect(jsonPath("$.text").value(org.hamcrest.Matchers.allOf(org.hamcrest.Matchers.containsString("wells:"), org.hamcrest.Matchers.containsString("trades.desk"))))
+                .andExpect(jsonPath("$.ops").doesNotExist());
+        call(rita, "{\"op\":\"describe\",\"panel\":\"p\"" + digest + "}").andExpect(jsonPath("$.state").value("none"));
+    }
+
+    @Test
+    void composeAsTwoPeopleWritesOnlyWhatEachMayName() throws Exception {
+        String digest = ",\"textDigest\":\"" + Canon.sha256("") + "\"";
+        String body = json("compose", FRONT + "- bar: MTM by desk").replace(",\"models\"", digest + ",\"models\"");
+        call(rita, body).andExpect(jsonPath("$.text").value(org.hamcrest.Matchers.containsString("MTM")));
+        call(ann, body).andExpect(jsonPath("$.text").value(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("MTM"))));
     }
 
     @Test

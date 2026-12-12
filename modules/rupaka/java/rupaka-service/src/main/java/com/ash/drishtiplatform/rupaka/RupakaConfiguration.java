@@ -164,7 +164,7 @@ public class RupakaConfiguration {
                     public java.util.Map<String, Object> describe(com.ash.drishtiplatform.api.kernel.security.Principal p, String ref) {
                         return catalog.describe(p, ref);
                     }
-                }, themes::list), new com.ash.drishtiplatform.rupaka.passage.StrictReadEngine());
+                }, themes::list), new com.ash.drishtiplatform.rupaka.passage.StrictPipelineEngine());
     }
 
     @Bean
