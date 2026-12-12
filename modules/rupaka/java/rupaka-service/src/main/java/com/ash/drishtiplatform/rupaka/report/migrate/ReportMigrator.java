@@ -267,7 +267,7 @@ public final class ReportMigrator {
         }
         bookmarks(root.get("bookmarks"), out);
         if (root.get("tests") instanceof List<?> t && !t.isEmpty()) {
-            out.put("tests", t);
+            out.put("tests", tests(t));
         }
         if (root.get("board") instanceof Map<?, ?> b && !b.isEmpty()) {
             out.put("board", b);
@@ -993,6 +993,32 @@ public final class ReportMigrator {
 
     String pageId(String report) {
         return pageIds.get(report);
+    }
+
+    /**
+     * The report's tests as the Sutra holds them: the old words, but a test that names a {@code visual} names the {@code panel} that visual became (the id the migrator gave it;
+     * the first page that holds the visual, as the old runner found it). A visual no page holds keeps its id under {@code panel}, so the Sutra's own check names it.
+     */
+    private List<Object> tests(List<?> old) {
+        List<Object> out = new ArrayList<>();
+        for (Object o : old) {
+            if (!(o instanceof Map<?, ?> m) || !m.containsKey("visual")) {
+                out.add(o);
+                continue;
+            }
+            Map<String, Object> t = new LinkedHashMap<>();
+            for (Map.Entry<?, ?> e : m.entrySet()) {
+                if ("visual".equals(e.getKey())) {
+                    String visual = str(e.getValue());
+                    String panel = panelIds.values().stream().map(x -> x.get(visual)).filter(java.util.Objects::nonNull).findFirst().orElse(visual);
+                    t.put("panel", panel);
+                } else {
+                    t.put(String.valueOf(e.getKey()), e.getValue());
+                }
+            }
+            out.add(t);
+        }
+        return out;
     }
 
     String panelOf(String page, String visual) {
