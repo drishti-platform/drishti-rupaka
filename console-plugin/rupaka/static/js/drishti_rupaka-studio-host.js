@@ -49,17 +49,42 @@
   var api = function (m, p, b, s) { return call(m, '/bi/api' + p, b, s); };
   var itemPath = function (id) { return '/items/' + String(id).split('/').map(encodeURIComponent).join('/'); };
 
-  /** The tables of the Fields pane from the console's fields answer: tables with their columns (masked marked, role), the model's measures as one table. */
+  /** The tables of the Fields pane from the console's fields answer: tables with their columns (masked marked, role, and what the model says of each: display name, description, folder, hidden,
+      key), the model's measures as one table (with their folder, description and hidden), the hierarchies and the perspectives (`{name, title, fields?, measures?}`: the lists when the answer has them). */
   function offerOf(f) {
+    function props(c) {
+      var o = {};
+      if (c.display) { o.label = String(c.display); }
+      if (c.description) { o.description = String(c.description); }
+      if (c.folder) { o.folder = String(c.folder); }
+      if (c.hidden) { o.hidden = true; }
+      if (c.key) { o.key = true; }
+      return o;
+    }
     var tables = (f.tables || []).map(function (t) {
       return { name: t.name, label: t.title || t.display || t.name, personal: !!t.personal, declared: true, columns: (t.columns || []).map(function (c) {
-        return { name: c.name, type: c.type || 'string', masked: !!c.masked, role: c.role || (c.measure ? 'measure' : 'dimension') };
+        return Object.assign({ name: c.name, type: c.type || 'string', masked: !!c.masked, role: c.role || (c.measure ? 'measure' : 'dimension') }, props(c));
       }) };
     });
-    if ((f.measures || []).length) { tables.push({ name: 'Measures', label: 'Measures', declared: true, columns: f.measures.map(function (m) { return { name: m.name, type: 'decimal', masked: false, role: 'measure' }; }) }); }
+    if ((f.measures || []).length) { tables.push({ name: 'Measures', label: 'Measures', declared: true, columns: f.measures.map(function (m) { return Object.assign({ name: m.name, type: 'decimal', masked: false, role: 'measure' }, props(m)); }) }); }
     var hs = f.hierarchies, hierarchies = Array.isArray(hs) ? hs.map(function (x) { return { name: x.name || x.id, levels: (x.levels || []).map(function (l) { return l.field || l; }) }; })
       : hs && typeof hs === 'object' ? Object.keys(hs).map(function (n) { return { name: n, levels: hs[n] }; }) : [];
-    return { tables: tables, hierarchies: hierarchies };
+    var ps = f.perspectives, perspectives = ps && typeof ps === 'object' ? Object.keys(ps).map(function (n) {
+      var p = ps[n] || {}, o = { name: n, title: p.title || n };
+      if (Array.isArray(p.fields) && Array.isArray(p.measures)) { o.fields = p.fields; o.measures = p.measures; }
+      return o;
+    }) : [];
+    return { tables: tables, hierarchies: hierarchies, perspectives: perspectives };
+  }
+  /** A perspective whose lists the answer left out: the server says them (`fields?ref=&perspective=`), one call each; one that cannot be read narrows nothing (it has no lists). */
+  function withLists(o, ref) {
+    return Promise.all((o.perspectives || []).map(function (p) {
+      if (p.fields && p.measures) { return null; }
+      return call('GET', '/bi/model-api/fields?ref=' + encodeURIComponent(ref) + '&perspective=' + encodeURIComponent(p.name)).then(function (one) {
+        p.fields = [].concat.apply([], (one.tables || []).map(function (t) { return (t.columns || []).map(function (c) { return t.name + '.' + c.name; }); }));
+        p.measures = (one.measures || []).map(function (m) { return m.name; });
+      }, function () { return null; });
+    })).then(function () { return o; });
   }
 
   /** The host for one item: `make({item: <id of the report item>})`. */
@@ -81,7 +106,7 @@
       offer: function () {
         var ref = modelOf(st.latest || st.text);
         if (!ref) { return Promise.resolve({ tables: [], words: 'No fields on offer: the text names no model yet (model: <name>@<major>).' }); }
-        return call('GET', '/bi/model-api/fields?ref=' + encodeURIComponent(ref)).then(offerOf).then(function (o) {
+        return call('GET', '/bi/model-api/fields?ref=' + encodeURIComponent(ref)).then(offerOf).then(function (o) { return withLists(o, ref); }).then(function (o) {
           if (ref.indexOf('dataset:') === 0) { return o; }                              // an implicit model has no page of its own to move a measure to
           return call('GET', '/bi/model-api/datasets').then(function (d) {                // the model's page (the old designer's Move to the model): the Build page of the model item
             var name = ref.split('@')[0], it = (d.models || []).filter(function (x) { return x.kind === 'model' && x.name === name; })[0];
