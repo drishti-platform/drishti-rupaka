@@ -133,6 +133,11 @@
         }
         return api('PUT', itemPath(path), { body: text, baseEtag: opts && opts.version, message: 'Saved from the canvas' }).then(function (n) { st.text = text; return { saved: n.id, version: n.etag, bytes: text.length }; });
       },
+      /* The document's tests: the item API's one endpoint, with the draft text (the Sutra's own tests: run as the person, or as the role asked); answers {total, passed, failed, errors, results[]}. */
+      tests: function (text, ctx, opts) {
+        var path = ctx && ctx.path; if (!path) { return Promise.resolve({ total: 0, passed: 0, failed: 0, errors: 0, results: [] }); }
+        return api('POST', itemPath(path) + '/tests', opts && opts.role ? { yaml: text, role: opts.role } : { yaml: text });
+      },
       /* Four eyes (the old designer's flow): the item API's /propose with the person's note for the reviewer, or /publish where the workspace needs no review (open says reviewRequired). The text was saved first. */
       propose: function (path, text, note) {
         return api('GET', itemPath(path)).then(function (it) {
