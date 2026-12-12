@@ -89,6 +89,26 @@ public final class BiReportService implements RunQuestionSource {
         return LoweredHost.marks(pre.lowered().time(), pre.dataset().tables().values().stream().map(Dataset.Table::kind).toList(), staleSince, rows, total);
     }
 
+    /**
+     * The marks an answer carries when the engine cut it, under the names of the engine's {@code ScaleMarks.Names} (a test holds them equal; the module does not reach the engine's package):
+     * {@code partial} (with {@code cap}, {@code rowsSeen}, {@code cut}, {@code reason}, {@code why}) when the visual's row limit left rows out, and {@code thinned} (false: this path
+     * draws every row it returns, it thins none). The server computes them; the page only shows them.
+     */
+    static Map<String, Object> scaleMarked(Map<String, Object> marks, LoweredHost.Fit fit) {
+        Map<String, Object> out = new LinkedHashMap<>(marks);
+        boolean cut = fit.total() != null && fit.limit() != null && fit.total() > fit.limit();
+        out.put("partial", cut);
+        if (cut) {
+            out.put("cap", (long) fit.limit());
+            out.put("rowsSeen", (long) fit.total());
+            out.put("cut", "only the first " + fit.limit() + " of " + fit.total() + " rows are shown");
+            out.put("reason", "row-cap");
+            out.put("why", "a request returns at most " + fit.limit() + " rows (the row cap)");
+        }
+        out.put("thinned", false);
+        return out;
+    }
+
     /** How many answers each way of serving has given since start: {@code sutra}, {@code statement} and one count per {@code old:<reason>} ({@link OldBuilder}). */
     public Map<String, Long> servedCounts() {
         Map<String, Long> out = new java.util.TreeMap<>();
@@ -1033,7 +1053,7 @@ public final class BiReportService implements RunQuestionSource {
             out.put("truncated", true);
         }
         out.put("mq", a.mq());
-        out.put("marks", marksOf(pre, r.rows(), fit.total()));
+        out.put("marks", scaleMarked(marksOf(pre, r.rows(), fit.total()), fit));
         List<Map<String, Object>> totals = totals(p, pre);
         if (!totals.isEmpty()) {
             out.put("totals", totals);
