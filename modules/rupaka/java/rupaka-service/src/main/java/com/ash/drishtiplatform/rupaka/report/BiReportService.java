@@ -587,9 +587,10 @@ public final class BiReportService implements RunQuestionSource {
         if (live != null) {
             out.put("live", live);
         }
-        Map<String, Object> view = SutraViews.panel(pre.visual(), out, java.util.List.of());   // the old builder computes the figures; the painter of the type is the same either way
+        SutraViews.Painted view = SutraViews.panel(pre.visual(), out, java.util.List.of(), pre.dataset());   // the old builder computes the figures; the painter of the type is the same either way
         if (view != null) {
-            out.put("view", view);
+            out.put("view", view.view());
+            out.put("viewFields", view.fields());
         }
         out.put("paintedBy", SutraViews.paintedBy(pre.visual(), view));
         return out;
@@ -1037,9 +1038,10 @@ public final class BiReportService implements RunQuestionSource {
         if (live != null) {
             out.put("live", live);
         }
-        Map<String, Object> view = SutraViews.panel(pre.visual(), out, java.util.List.of());
+        SutraViews.Painted view = SutraViews.panel(pre.visual(), out, java.util.List.of(), pre.dataset());
         if (view != null) {
-            out.put("view", view);                  // the ViewModel panel of the Elements painter (SutraViews); the answer above is unchanged
+            out.put("view", view.view());           // the ViewModel Rachana's ViewBuilder bound over the rows above (SutraViews); the answer above is unchanged
+            out.put("viewFields", view.fields());   // the field of the view's rows by the answer's column name
         }
         out.put("paintedBy", SutraViews.paintedBy(pre.visual(), view));
         return out;
