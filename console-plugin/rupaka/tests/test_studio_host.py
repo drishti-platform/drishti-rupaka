@@ -42,6 +42,7 @@ global.fetch = async (u, o) => {
     if (body.baseEtag !== it.etag) return ok({ code: 'DRS-9007', detail: 'was saved since you opened it' }, 409);
     it.body = body.body; it.etag = 'e' + (Number(it.etag.slice(1)) + 1); return ok(it); }
   if ((m = /^\/bi\/api\/items\/([^/]+)\/(propose|publish)$/.exec(u)) && o.method === 'POST') return ok({ id: m[1], status: m[2] === 'propose' ? 'proposed' : 'published' });
+  if ((m = /^\/bi\/api\/items\/([^/]+)\/tests$/.exec(u)) && o.method === 'POST') return ok({ total: 1, passed: 1, failed: 0, errors: 0, results: [] });
   if (u === '/bi/api/studio/preview') return ok({ viewModel: { panels: [{ id: 'p', srcLine: 3 }] }, marks: [] });
   if (u === '/bi/api/studio/check') return ok({ problems: [] });
   if (u === '/bi/api/studio/visuals') return ok({ visuals: [{ id: 'card', label: 'Card', panel: { kind: 'metric' }, wells: ['values', 'target'] }] });
@@ -93,6 +94,7 @@ require(%(host)s);
   items['sutra-3'] = { id: 'sutra-3', workspace: 'ws1', title: 'Waiting', body: 'rachana: 1.7\nsutra: c\n', etag: 'e1', can: { edit: true }, status: 'proposed' };
   const o3 = await H.make({ item: 'sutra-3' }).open('sutra-3'); let refused = ''; try { await H.make({ item: 'sutra-3' }).save('sutra-3', 'x', { version: 'e1' }); } catch (e) { refused = String(e.message || e); }
   out.reopen = [o1.proposed, o3.proposed, /frozen/.test(refused)];
+  const tt = await s.tests('rachana: 1.7\ntests: []\n', { path: 'sutra-1' }, { role: 'reader' }); const t0 = await s.tests('x', {}); out.tests = [tt.total, t0.total, calls.filter(([m, u]) => m === 'POST' && /\/tests$/.test(u)).map((c) => [c[1], c[2]])];
   console.log(JSON.stringify(out));
 })();
 """
@@ -125,6 +127,7 @@ def test_the_host_opens_converts_saves_as_a_new_item_and_keeps_the_bytes_of_a_su
     assert o["sample"] == [True, "new-2", "rachana: 1.7\nsutra: sample\n", "rachana: 1.7\nsutra: sample\n# mine\n", 1], "a shipped sample opens read-only; Save a copy writes a NEW item in the person's own workspace and never the sample"
     assert o["reopen"] == [False, True, True], "open answers proposed from the item's status; a save of a proposed item is refused by the server (DRS-9004), not by the button"
     assert o["propose"] == [True, False, True, False, True, [["/bi/api/items/sutra-1/propose", {"note": "please look at the bars"}], ["/bi/api/items/sutra-2/publish", {}]]], "four eyes: the note goes to /propose where the workspace needs a review, else the item is published"
+    assert o["tests"][2] == [["/bi/api/items/sutra-1/tests", {"yaml": "rachana: 1.7\ntests: []\n", "role": "reader"}]] and o["tests"][1] == 0, "the Sutra's tests: the draft text and the role go to the one tests endpoint of the item; without a path nothing is asked"
     assert o["modelHref"] == "/build/tables?kind=model&item=file:model:trades", "the offer carries the model's page: Studio's Move to the model link"
     assert o["hierarchies"] == [{"name": "Desk and book", "levels": ["trade.desk", "trade.book"]}], "the offer lists the model's hierarchies: Studio's Drill choice"
     assert o["extra"] == [["Trading desk/Who booked it/Who//", "///true/", "////true"], "Mark to market/Value",
