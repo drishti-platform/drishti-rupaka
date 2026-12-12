@@ -72,7 +72,7 @@
           return api('POST', '/studio/open', { body: it.body || '' }).then(function (c) {
             st.id = it.id; st.workspace = it.workspace; st.title = it.title || ''; st.description = it.description || '';
             st.text = st.latest = c.text; st.migrated = !!c.migrated; st.origin = it;
-            return { path: it.id, text: c.text, version: it.etag, migrated: !!c.migrated, readOnly: !(it.can && it.can.edit) && !c.migrated, notes: c.notes || [] };
+            return { path: it.id, text: c.text, version: it.etag, migrated: !!c.migrated, readOnly: !(it.can && it.can.edit) && !c.migrated, notes: c.notes || [], reviewRequired: it.workspaceReviewRequired !== false };
           });
         });
       },
@@ -97,6 +97,13 @@
           });
         }
         return api('PUT', itemPath(path), { body: text, baseEtag: opts && opts.version, message: 'Saved from the canvas' }).then(function (n) { st.text = text; return { saved: n.id, version: n.etag, bytes: text.length }; });
+      },
+      /* Four eyes (the old designer's flow): the item API's /propose with the person's note for the reviewer, or /publish where the workspace needs no review (open says reviewRequired). The text was saved first. */
+      propose: function (path, text, note) {
+        return api('GET', itemPath(path)).then(function (it) {
+          var review = it.workspaceReviewRequired !== false;
+          return api('POST', itemPath(path) + (review ? '/propose' : '/publish'), review ? { note: note || '' } : {}).then(function () { return { proposed: review ? true : false, published: !review }; });
+        });
       },
       addData: function () {
         return new Promise(function (resolve) {

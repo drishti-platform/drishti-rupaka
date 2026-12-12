@@ -39,6 +39,7 @@ global.fetch = async (u, o) => {
   if ((m = /^\/bi\/api\/items\/([^/]+)$/.exec(u)) && o.method === 'PUT') {
     const it = items[m[1]]; if (body.baseEtag !== it.etag) return ok({ code: 'DRS-9007', detail: 'was saved since you opened it' }, 409);
     it.body = body.body; it.etag = 'e' + (Number(it.etag.slice(1)) + 1); return ok(it); }
+  if ((m = /^\/bi\/api\/items\/([^/]+)\/(propose|publish)$/.exec(u)) && o.method === 'POST') return ok({ id: m[1], status: m[2] === 'propose' ? 'proposed' : 'published' });
   if (u === '/bi/api/studio/preview') return ok({ viewModel: { panels: [{ id: 'p', srcLine: 3 }] }, marks: [] });
   if (u === '/bi/api/studio/check') return ok({ problems: [] });
   if (u === '/bi/api/studio/visuals') return ok({ visuals: [{ id: 'card', label: 'Card', panel: { kind: 'metric' }, wells: ['values', 'target'] }] });
@@ -72,6 +73,10 @@ require(%(host)s);
   const pr = await s.passage('read', { passage: '- bar: MTM by desk' }); out.passage = [pr.state, pr.echo.op, pr.echo.models, pr.echo.passage, pr.echo.text === 'rachana: 1.7\nmodel: trades@1\n', /^[0-9a-f]{64}$/.test(pr.echo.textDigest)];
   const pc = await s.passage('compose', { passage: 'p', text: 'mine', models: ['other'] }); out.passageArgs = [pc.echo.op, pc.echo.text, pc.echo.models];
   global.__deny = true; const pd = await s.passage('read', { passage: 'p' }); out.passageDenied = [pd.state, pd.words];
+  items['sutra-2'] = { id: 'sutra-2', workspace: 'ws1', title: 'Free', body: 'rachana: 1.7\nsutra: b\n', etag: 'e1', can: { edit: true }, workspaceReviewRequired: false };
+  const o2 = await H.make({ item: 'sutra-2' }).open('sutra-2'); const o1 = await s.open('sutra-1');
+  const pa = await s.propose('sutra-1', 'x', 'please look at the bars'); const pb = await H.make({ item: 'sutra-2' }).propose('sutra-2', 'x', 'n');
+  out.propose = [o1.reviewRequired, o2.reviewRequired, pa.proposed, pb.proposed, pb.published, calls.filter(([m, u]) => m === 'POST' && /\/(propose|publish)$/.test(u)).map((c) => [c[1], c[2]])];
   console.log(JSON.stringify(out));
 })();
 """
@@ -99,6 +104,7 @@ def test_the_host_opens_converts_saves_as_a_new_item_and_keeps_the_bytes_of_a_su
     assert o["passage"] == ["ready", "read", ["trades@1"], "- bar: MTM by desk", True, True], "the port posts the passage with the draft text, its SHA-256 and the model the text names"
     assert o["passageArgs"] == ["compose", "mine", ["other"]], "what the pane sends wins over the defaults"
     assert o["passageDenied"][0] == "denied" and "rupaka:passage" in o["passageDenied"][1], "no permission is said in words, not a failed pane"
+    assert o["propose"] == [True, False, True, False, True, [["/bi/api/items/sutra-1/propose", {"note": "please look at the bars"}], ["/bi/api/items/sutra-2/publish", {}]]], "four eyes: the note goes to /propose where the workspace needs a review, else the item is published"
     assert o["offer"] == [["trade", ["desk/false/dimension", "cpty/true/dimension", "mtm/false/measure"]], ["Measures", ["MTM/false/measure"]]]
 
 
