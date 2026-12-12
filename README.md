@@ -9,7 +9,7 @@ Drishti, granted per user or role, and as a **standalone application** with its 
 
 ## Status
 
-**Rūpaka 0.9.0 (pre-1.0), with Drishti i10a.** The module `rupaka` is built and released: reports, boards, governance, BI AI, themes, Python visuals, the designer and their screens live here; the framework does not depend on this
+**Rūpaka (pre-1.0).** The module `rupaka` is built and released: reports, boards, governance, BI AI, themes, Python visuals, the designer and their screens live here; the framework does not depend on this
 repository. Rupaka is a module on one exact framework revision (the line `-Drevision=` of `.mvn/maven.config`). **Drishti Banking requires it.** **The standalone application** has its first mode, **on-Drishti** (a thin host of its own that reads a Drishti server through the published API; see [Standalone host](#standalone-host-on-drishti-mode)); files and JDBC modes and the Studio fold are planned for Rupaka 1.1. Design: [docs/ARCHITECTURE_AND_DESIGN.md](docs/ARCHITECTURE_AND_DESIGN.md).
 
 ## Layout
@@ -67,7 +67,7 @@ note. The vendored Elements are in `standalone/vendor/` (see `VENDOR.md` there).
 | Document | What it is |
 |---|---|
 | [docs/DEPLOYMENT_GUIDE.md](docs/DEPLOYMENT_GUIDE.md) ([PDF](docs/DEPLOYMENT_GUIDE.pdf)) | build, pack, install into its own folder, start with the framework, verify, upgrade, remove; Linux and Windows. The install and deploy page |
-| [docs/WINDOWS_DEPLOYMENT_0.9.0.md](docs/WINDOWS_DEPLOYMENT_0.9.0.md) ([PDF](docs/WINDOWS_DEPLOYMENT_0.9.0.pdf)) | the numbered Windows walkthrough, PowerShell only, no `.exe` |
+| [docs/WINDOWS_DEPLOYMENT.md](docs/WINDOWS_DEPLOYMENT.md) ([PDF](docs/WINDOWS_DEPLOYMENT.pdf)) | the numbered Windows walkthrough, PowerShell only, no `.exe` |
 | [docs/QA_GUIDE.md](docs/QA_GUIDE.md) ([PDF](docs/QA_GUIDE.pdf)) | the suites, the manual checks, what green looks like, how to report a failure |
 | [docs/IDE_GUIDE.md](docs/IDE_GUIDE.md) ([PDF](docs/IDE_GUIDE.pdf)) | IntelliJ IDEA, PyCharm and VS Code: the checked-in launchers (`run-configs/`, `drishti-rupaka.code-workspace`) |
 | [docs/ARCHITECTURE_AND_DESIGN.md](docs/ARCHITECTURE_AND_DESIGN.md) | the design |

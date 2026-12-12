@@ -152,9 +152,21 @@ final class FoldDatasets {
             if (file == null) {
                 continue;                                              // the flattening says which table is missing
             }
-            String body = Files.readString(file, StandardCharsets.UTF_8);
+            String body = withSampleColumns(t, Files.readString(file, StandardCharsets.UTF_8));
             texts.add(body);
             collect(body, near, wanted, texts);                       // a table that reads (from:) or extends another
         }
+    }
+
+    /**
+     * The harness lake's trade data carries a CURRENCY of its own: the tutorial's {@code bi.rates_trades} declares no such column, yet the statement
+     * tutorial lays out {@code trade.CURRENCY}, so without it the report would be refused on both paths and never executed. Added to the text the
+     * harness reads (the corpus file is untouched), after the last column of the table.
+     */
+    private static String withSampleColumns(String table, String body) {
+        if (!"bi.rates_trades".equals(table) || body.contains("\n  CURRENCY:")) {
+            return body;
+        }
+        return body.replaceFirst("(?m)^(  PNL_1D:[^\\n]*\\n)", "$1" + Matcher.quoteReplacement("  CURRENCY:     { path: \"$.CURRENCY\", type: string }\n"));
     }
 }

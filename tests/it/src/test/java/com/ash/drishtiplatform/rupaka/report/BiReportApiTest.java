@@ -119,9 +119,27 @@ class BiReportApiTest {
                           - { id: top2, type: bar, title: Top 2 desks, at: { x: 0, y: 6, w: 6, h: 4 }, wells: { axis: [trades.desk], values: [Notional] },
                               filters: [{ field: trades.desk, op: top, n: 2, by: Notional }] }
                           - { id: rows, type: table, title: Trades, at: { x: 6, y: 6, w: 6, h: 4 }, wells: { columns: [trades.tradeId, trades.desk, Notional] }, limit: 5 }
+                          - { id: pgrid, type: perspective-grid, title: Trades grid, at: { x: 0, y: 10, w: 12, h: 4 }, wells: { columns: [trades.tradeId, trades.desk, trades.notional] } }
                       - id: other
                         title: Other
                         visuals: []
+                    """);
+            Files.writeString(reports.resolve("slicer-lists.report.yaml"), """
+                    report: slicer-lists
+                    title: Slicer lists
+                    model: lake-report@1
+                    filters: [{ field: trades.desk, op: in, values: [DESK-A, DESK-B] }]
+                    pages:
+                      - id: main
+                        title: Main
+                        visuals:
+                          - { id: total, type: card, title: Notional, at: { x: 0, y: 0, w: 3, h: 2 }, wells: { values: [Notional] } }
+                          - { id: book, type: slicer, title: Book, at: { x: 3, y: 0, w: 3, h: 2 }, wells: { field: [trades.book] }, format: { mode: list } }
+                          - { id: desk, type: slicer, title: Desk, at: { x: 6, y: 0, w: 3, h: 2 }, wells: { field: [trades.desk] }, format: { mode: dropdown } }
+                          - { id: bookb, type: slicer, title: Book of desk B, at: { x: 9, y: 0, w: 3, h: 2 }, wells: { field: [trades.book] }, format: { mode: list },
+                              filters: [{ field: trades.desk, op: in, values: [DESK-B] }] }
+                          - { id: rows, type: table, title: Trades, at: { x: 0, y: 2, w: 12, h: 4 }, wells: { columns: [trades.tradeId, trades.desk, Notional] } }
+                          - { id: bymtm, type: table, title: By MTM, at: { x: 0, y: 6, w: 12, h: 4 }, wells: { columns: [trades.tradeId, trades.mtm] }, sort: { by: trades.mtm, desc: true } }
                     """);
             Files.writeString(reports.resolve("uses-restricted.report.yaml"), "report: uses-restricted\nmodel: restricted@1\npages:\n  - id: p\n    visuals:\n"
                     + "      - { id: n, type: card, at: { x: 0, y: 0, w: 3, h: 2 }, wells: { values: [Trades] } }\n");
@@ -198,6 +216,18 @@ class BiReportApiTest {
     }
 
     /** One visual under a state; the lake holds 2026-10-07 and 2026-10-08, so unless the state names dates the query reads the 8th. */
+    /** The values a slicer lists, sorted, with the way it was served. */
+    List<String> listed(String report, String visual, String state, String servedBy) throws Exception {
+        com.fasterxml.jackson.databind.node.ObjectNode st = (com.fasterxml.jackson.databind.node.ObjectNode) json.readTree(state);
+        st.putObject("dates").put("from", "2026-10-08").put("to", "2026-10-08");
+        JsonNode a = ok(call("POST", "/api/v1/bi/reports/" + report + "/query", rita(), "{\"page\":\"main\",\"visual\":\"" + visual + "\",\"state\":" + st + "}"));
+        assertThat(a.path("servedBy").asText()).isEqualTo(servedBy);
+        List<String> out = new ArrayList<>();
+        a.path("rows").forEach(r -> out.add(r.get(0).asText()));
+        java.util.Collections.sort(out);
+        return out;
+    }
+
     JsonNode visual(String who, String page, String visual, String state) throws Exception {
         com.fasterxml.jackson.databind.node.ObjectNode st = (com.fasterxml.jackson.databind.node.ObjectNode) json.readTree(state);
         if (!st.has("dates")) {
@@ -476,6 +506,191 @@ class BiReportApiTest {
         assertThat(ds.path("refresh").path("scheduled").asBoolean()).isFalse();
         assertThat(ds.path("refresh").path("calendar").asText()).isNotEmpty();
         assertThat(ok(call("GET", "/api/v1/bi/datasets/file:table:bi.lake_report_trades/refresh", rita(), null)).path("scheduled").asBoolean()).isFalse();
+    }
+
+    // ---- what the fold switch-over carries: served as the Sutra, with the report path's features ------------------------------------
+
+    static final String BOTH_DAYS = "{\"dates\":{\"from\":\"2026-10-07\",\"to\":\"2026-10-08\"}}";
+
+    @Test @Order(12)
+    void aVisualAndASlicerAreServedAsTheirSutra() throws Exception {
+        assertThat(visual(rita(), "main", "total", "{}").path("servedBy").asText()).isEqualTo("sutra");
+        assertThat(visual(rita(), "main", "ccy", "{}").path("servedBy").asText()).isEqualTo("sutra");
+        assertThat(visual(rita(), "main", "total", "{\"rows\":{\"field\":\"trades.desk\",\"values\":[\"DESK-A\"]}}").path("servedBy").asText()).as("the rows behind a mark are the Sutra's too").isEqualTo("sutra");
+    }
+
+    /** The value lists the old builder gave (checked on the old builder before it was retired for slicers), for two reports and seven slicer states. */
+    @Test @Order(12)
+    void aSlicerListsTheSameValuesAsTheOldBuilderDid() throws Exception {
+        String lake = "file:report:lake-report";
+        assertThat(listed(lake, "ccy", "{}", "sutra")).containsExactly("EUR", "USD");
+        assertThat(listed(lake, "ccy", "{\"slicers\":{\"ccy\":[\"USD\"]}}", "sutra")).as("a slicer never narrows its own list").containsExactly("EUR", "USD");
+        String two = "file:report:slicer-lists";
+        assertThat(listed(two, "book", "{}", "sutra")).as("the report's filter narrows the list").containsExactly("BOOK-1", "BOOK-2");
+        assertThat(listed(two, "desk", "{}", "sutra")).containsExactly("DESK-A", "DESK-B");
+        assertThat(listed(two, "book", "{\"slicers\":{\"desk\":[\"DESK-B\"]}}", "sutra")).as("another slicer's choice narrows it").containsExactly("BOOK-2");
+        assertThat(listed(two, "desk", "{\"slicers\":{\"desk\":[\"DESK-B\"]}}", "sutra")).containsExactly("DESK-A", "DESK-B");
+        assertThat(listed(two, "desk", "{\"slicers\":{\"book\":[\"BOOK-1\"]}}", "sutra")).containsExactly("DESK-A");
+        assertThat(listed(two, "bookb", "{}", "sutra")).as("a slicer's own filters narrow its list, as they did on the old builder").containsExactly("BOOK-2");
+        assertThat(listed(two, "bookb", "{\"slicers\":{\"desk\":[\"DESK-A\"]}}", "sutra")).as("and another slicer's choice narrows it further").isEmpty();
+    }
+
+    @Test @Order(13)
+    void explainIsPassedToTheModelLayerForAnAuthorOnly() throws Exception {
+        String visual = "{ id: c, type: card" + AT + ", wells: { values: [Notional] } }";
+        Map<String, Object> body = Map.of("yaml", DRAFT_HEAD + "      - " + visual + "\n", "page", "p", "visual", "c", "state", json.readTree(DAY));
+        JsonNode plain = ok(call("POST", "/api/v1/bi/reports/query", wes(), body));
+        JsonNode explained = ok(call("POST", "/api/v1/bi/reports/query?explain=true", wes(), body));
+        assertThat(plain.path("servedBy").asText()).isEqualTo("sutra");
+        assertThat(explained.path("servedBy").asText()).isEqualTo("sutra");
+        assertThat(plain.path("meta").path("sql").asText()).as("the SQL is the author's view of an explained query").isEmpty();
+        assertThat(explained.path("meta").path("sql").asText()).as("the explained query shows what ran").contains("SELECT").contains("Notional");
+        assertThat(explained.path("rows")).isEqualTo(plain.path("rows"));
+        JsonNode reader = ok(call("POST", "/api/v1/bi/reports/" + REPORT + "/query?explain=true", rita(), "{\"page\":\"main\",\"visual\":\"total\",\"state\":" + DAY + "}"));
+        assertThat(reader.path("meta").path("sql").asText()).as("a reader is never given the SQL").isEmpty();
+    }
+
+    @Test @Order(14)
+    void aCutAnswerSaysHowManyRowsThereAreInAllAndShowAllHonoursTheReadersLimit() throws Exception {
+        JsonNode cut = visual(rita(), "main", "rows", "{}");                                                       // the report's table: limit 5, 24 trades on the 8th
+        assertThat(cut.path("rows").size()).isEqualTo(5);
+        assertThat(cut.path("limit").asInt()).isEqualTo(5);
+        assertThat(cut.path("truncated").asBoolean()).isTrue();
+        assertThat(cut.path("total").asInt()).isEqualTo(24);
+        assertThat(cut.path("totalMore").asBoolean()).isFalse();
+        JsonNode all = visual(rita(), "main", "rows", "{\"limit\":100}");                                         // "Show all"
+        assertThat(all.path("rows").size()).isEqualTo(24);
+        assertThat(all.path("truncated").asBoolean()).isFalse();
+        assertThat(all.path("total").isMissingNode()).isTrue();
+        assertThat(visual(rita(), "main", "rows", "{\"limit\":3}").path("rows").size()).as("fewer than the visual's own").isEqualTo(3);
+        assertThat(all.path("servedBy").asText()).isEqualTo("sutra");
+    }
+
+    @Test @Order(15)
+    void aTimeSeriesThatDoesNotFitIsAskedAgainByPeriodAndTheAxisKeepsItsName() throws Exception {
+        String axis = "wells: { axis: [trades.tradeDate], values: [Notional] }";
+        JsonNode auto = draft(wes(), "{ id: ts, type: line" + AT + ", " + axis + ", limit: 1 }", "ts", BOTH_DAYS);      // two days, one row allowed: by week (both days are one week)
+        assertThat(auto.path("period").asText()).isEqualTo("week");
+        assertThat(auto.path("rows").size()).isEqualTo(1);
+        assertThat(auto.path("columns").get(0).path("name").asText()).as("the axis keeps its own name").isEqualTo("trades.tradeDate");
+        JsonNode whole = draft(wes(), "{ id: ts, type: line" + AT + ", " + axis + " }", "ts", BOTH_DAYS);                                    // it fits: asked as it is, by day
+        double days = 0;
+        for (JsonNode r : whole.path("rows")) {
+            days += r.get(1).asDouble();
+        }
+        assertThat(whole.path("period").isMissingNode()).isTrue();
+        assertThat(days).isPositive();
+        assertThat(auto.path("rows").get(0).get(1).asDouble()).as("the week holds what its days hold").isEqualTo(days);
+        assertThat(auto.path("total").isMissingNode()).isTrue();
+        assertThat(auto.path("highlight").isNull()).isTrue();
+        JsonNode day = draft(wes(), "{ id: ts, type: line" + AT + ", " + axis + ", limit: 1, format: { period: day } }", "ts", BOTH_DAYS);     // "never bucket": counted instead
+        assertThat(day.path("period").isMissingNode()).isTrue();
+        assertThat(day.path("rows").size()).isEqualTo(1);
+        assertThat(day.path("total").asInt()).as("the rows in all, counted").isEqualTo(whole.path("rows").size());
+        assertThat(day.path("truncated").asBoolean()).isTrue();
+        JsonNode month = draft(wes(), "{ id: ts, type: column" + AT + ", " + axis + ", format: { period: month } }", "ts", BOTH_DAYS);         // a fixed period is always that period
+        assertThat(month.path("period").asText()).isEqualTo("month");
+        assertThat(month.path("rows").size()).isEqualTo(1);
+    }
+
+    @Test @Order(16)
+    void aSunburstWithAColourMeasureCarriesTheAnswerOfEachPrefixOfItsFields() throws Exception {
+        JsonNode a = draft(wes(), "{ id: s, type: sunburst" + AT + ", wells: { axis: [trades.desk, trades.book], values: [Notional], colour: [Average notional] } }", "s", DAY);
+        assertThat(a.path("servedBy").asText()).isEqualTo("sutra");
+        assertThat(a.path("levels").size()).as("one answer for the prefix [desk]").isEqualTo(1);
+        JsonNode level = a.path("levels").get(0);
+        assertThat(level.path("rows").size()).isEqualTo(3);
+        assertThat(level.path("columns").size()).isEqualTo(a.path("columns").size() - 1);
+        JsonNode plain = draft(wes(), "{ id: s, type: sunburst" + AT + ", wells: { axis: [trades.desk, trades.book], values: [Notional] } }", "s", DAY);
+        assertThat(plain.path("levels").isMissingNode()).as("no colour measure, no levels").isTrue();
+    }
+
+    // ---- one LoweredHost.rows: the rows behind a mark, a table read whole for a file, the Arrow stream ----------------------------------
+
+    /** What an answer's rows are, in short: the columns, the count and a hash of the rows (the rows themselves were compared on the old builder before it was retired for them). */
+    static String rec(JsonNode a) throws Exception {
+        java.security.MessageDigest sha = java.security.MessageDigest.getInstance("SHA-256");
+        StringBuilder cols = new StringBuilder();
+        a.path("columns").forEach(c -> cols.append(c.path("name").asText()).append(c.path("masked").asBoolean() ? "*" : "").append(','));
+        return cols + "|" + a.path("rows").size() + "|" + java.util.HexFormat.of().formatHex(sha.digest(a.path("rows").toString().getBytes(StandardCharsets.UTF_8))).substring(0, 16);
+    }
+
+    static String hash(byte[] b) throws Exception {
+        return java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(b)).substring(0, 16);
+    }
+
+    JsonNode ask(String report, String who, String visual, String state) throws Exception {
+        com.fasterxml.jackson.databind.node.ObjectNode st = (com.fasterxml.jackson.databind.node.ObjectNode) json.readTree(state);
+        if (!st.has("dates")) {
+            st.putObject("dates").put("from", "2026-10-08").put("to", "2026-10-08");
+        }
+        return ok(call("POST", "/api/v1/bi/reports/" + report + "/query", who, "{\"page\":\"main\",\"visual\":\"" + visual + "\",\"state\":" + st + "}"));
+    }
+
+    static final String LAKE = "file:report:lake-report";
+    static final String TWO = "file:report:slicer-lists";
+
+    @Test @Order(17)
+    void theRowsBehindAMarkAreTheSameRowsTheOldBuilderGaveAndAreServedAsTheReader() throws Exception {
+        var soft = new org.assertj.core.api.SoftAssertions();
+        JsonNode b = ask(LAKE, rita(), "by-desk", "{\"rows\":{\"field\":\"trades.desk\",\"values\":[\"DESK-B\"]}}");
+        soft.assertThat(b.path("servedBy").asText()).isEqualTo("sutra");
+        soft.assertThat(rec(b)).as("a mark: the rows of desk B").isEqualTo("trades.id,trades.tradeId,trades.desk,trades.book,trades.currency,trades.notional,trades.mtm,trades.tradeDate,trades.businessDate,|8|5627a65b21928a1e");
+        soft.assertThat(rec(ask(LAKE, rita(), "by-desk", "{\"rows\":true,\"limit\":7}"))).as("every row of the table, cut at the reader's limit").isEqualTo("trades.id,trades.tradeId,trades.desk,trades.book,trades.currency,trades.notional,trades.mtm,trades.tradeDate,trades.businessDate,|7|ebb3f83931c7c414");
+        soft.assertThat(rec(ask(LAKE, ann(), "by-desk", "{\"rows\":true,\"limit\":3}"))).as("masked for the reader").isEqualTo("trades.id,trades.tradeId,trades.desk,trades.book,trades.currency,trades.notional,trades.mtm*,trades.tradeDate,trades.businessDate,|3|2ede1ddf8e15828e");
+        soft.assertThat(rec(ask(LAKE, hana(), "by-desk", "{\"rows\":true}"))).as("the reader's row rule").isEqualTo("trades.id,trades.tradeId,trades.desk,trades.book,trades.currency,trades.notional,trades.mtm,trades.tradeDate,trades.businessDate,|8|93f81a333586c394");
+        soft.assertThat(rec(ask(LAKE, rita(), "by-desk", "{\"drill\":[\"DESK-A\"],\"rows\":true}"))).as("under a drill-down path").isEqualTo("trades.id,trades.tradeId,trades.desk,trades.book,trades.currency,trades.notional,trades.mtm,trades.tradeDate,trades.businessDate,|8|93f81a333586c394");
+        soft.assertThat(rec(ask(LAKE, rita(), "total", "{\"slicers\":{\"ccy\":[\"EUR\"]},\"rows\":true}"))).as("under a slicer").isEqualTo("trades.id,trades.tradeId,trades.desk,trades.book,trades.currency,trades.notional,trades.mtm,trades.tradeDate,trades.businessDate,|12|48af620d9e9c70c0");
+        soft.assertThat(rec(ask(TWO, rita(), "total", "{\"rows\":{\"field\":\"trades.book\",\"values\":[\"BOOK-2\"]}}"))).as("the report's own filter and a mark").isEqualTo("trades.id,trades.tradeId,trades.desk,trades.book,trades.currency,trades.notional,trades.mtm,trades.tradeDate,trades.businessDate,|8|5627a65b21928a1e");
+        soft.assertThat(rec(ask(TWO, rita(), "total", "{\"slicers\":{\"desk\":[\"DESK-B\"]},\"rows\":true}"))).as("another report, a slicer").isEqualTo("trades.id,trades.tradeId,trades.desk,trades.book,trades.currency,trades.notional,trades.mtm,trades.tradeDate,trades.businessDate,|8|5627a65b21928a1e");
+        soft.assertAll();
+    }
+
+    @Test @Order(18)
+    void aTableReadWholeForAFileIsTheSameRowsTheOldBuilderGave() throws Exception {
+        var soft = new org.assertj.core.api.SoftAssertions();
+        String state = "\"state\":{\"dates\":{\"from\":\"2026-10-08\",\"to\":\"2026-10-08\"}}";
+        byte[] lake = call("POST", "/api/v1/export/csv", rita(), "{\"type\":\"report\",\"id\":\"" + LAKE + "\",\"page\":\"main\",\"visual\":\"rows\"," + state + "}").andReturn().getResponse().getContentAsByteArray();
+        soft.assertThat(new String(lake, StandardCharsets.UTF_8).lines().count()).as("every row (the screen's visual is cut at 5), and the header").isEqualTo(25);
+        soft.assertThat(hash(lake)).isEqualTo("028b4186667faf56");
+        byte[] masked = call("POST", "/api/v1/export/csv", ann(), "{\"type\":\"report\",\"id\":\"" + LAKE + "\",\"page\":\"main\",\"visual\":\"rows\"," + state + "}").andReturn().getResponse().getContentAsByteArray();
+        soft.assertThat(hash(masked)).isEqualTo("028b4186667faf56");
+        byte[] two = call("POST", "/api/v1/export/csv", rita(), "{\"type\":\"report\",\"id\":\"" + TWO + "\",\"page\":\"main\",\"visual\":\"rows\"," + state + "}").andReturn().getResponse().getContentAsByteArray();
+        soft.assertThat(hash(two)).as("the report's own filter").isEqualTo("119272ec3e84ad5f");
+        soft.assertAll();
+    }
+
+    @Test @Order(19)
+    void theArrowStreamOfAVisualIsTheSameRowsTheOldBuilderGave() throws Exception {
+        var soft = new org.assertj.core.api.SoftAssertions();
+        String state = "\"state\":{\"dates\":{\"from\":\"2026-10-08\",\"to\":\"2026-10-08\"}}";
+        for (String[] c : new String[][] {{LAKE, "rita", "by-desk", "3||7b030e848a5085d9"}, {LAKE, "ann", "rows", "5||8f66c3755488bcd0"}, {TWO, "rita", "rows", "16||49e8a9fd15ff16ba"}, {LAKE, "rita", "pgrid", "24||e9e15cc9605b0a71"}}) {
+            var res = call("POST", "/api/v1/bi/reports/" + c[0] + "/query?format=arrow", c[1].equals("rita") ? rita() : ann(), "{\"page\":\"main\",\"visual\":\"" + c[2] + "\"," + state + "}").andReturn().getResponse();
+            soft.assertThat(res.getStatus()).isEqualTo(200);
+            soft.assertThat(res.getHeader("X-Bi-Rows") + "|" + res.getHeader("X-Bi-Masked") + "|" + hash(res.getContentAsByteArray())).as(c[0] + " " + c[1] + " " + c[2]).isEqualTo(c[3]);
+        }
+        soft.assertAll();
+    }
+
+    /** A table sorted by a column masked for the reader is read whole in its own order, and says so (QA2-18), as it did on the old builder. */
+    @Test @Order(20)
+    void aTableSortedByAColumnMaskedForTheReaderIsReadUnsortedAndSaysSo() throws Exception {
+        String state = "\"state\":{\"dates\":{\"from\":\"2026-10-08\",\"to\":\"2026-10-08\"}}";
+        String body = "{\"type\":\"report\",\"id\":\"" + TWO + "\",\"page\":\"main\",\"visual\":\"bymtm\"," + state + "}";
+        String ann = workbook(call("POST", "/api/v1/export/xlsx", ann(), body).andReturn().getResponse().getContentAsByteArray());
+        assertThat(ann).contains("Not sorted").doesNotContain("No rows");
+        assertThat(workbook(call("POST", "/api/v1/export/xlsx", rita(), body).andReturn().getResponse().getContentAsByteArray())).doesNotContain("Not sorted");
+    }
+
+    /** Every part of a workbook as text. */
+    static String workbook(byte[] xlsx) throws Exception {
+        StringBuilder out = new StringBuilder();
+        try (java.util.zip.ZipInputStream z = new java.util.zip.ZipInputStream(new java.io.ByteArrayInputStream(xlsx))) {
+            for (java.util.zip.ZipEntry e = z.getNextEntry(); e != null; e = z.getNextEntry()) {
+                out.append(new String(z.readAllBytes(), StandardCharsets.UTF_8));
+            }
+        }
+        return out.toString();
     }
 
     @Autowired com.ash.drishtiplatform.framework.server.analytics.host.runs.RunQuestionSource reportService;   // the platform's port; the hosted module answers behind it

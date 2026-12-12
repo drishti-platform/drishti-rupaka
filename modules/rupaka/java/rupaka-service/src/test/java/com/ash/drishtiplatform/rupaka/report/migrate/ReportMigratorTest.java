@@ -185,6 +185,16 @@ class ReportMigratorTest {
     }
 
     @Test
+    void aSlicersOwnFiltersAreCarriedBesideTheControl() throws Exception {
+        String pages = "  - id: p\n    title: P\n    visuals:\n      - { id: b, type: slicer, title: B, at: { x: 0, y: 0, w: 3, h: 2 }, wells: { field: [sales.book] }, format: { mode: list },"
+                + " filters: [{ field: sales.desk, op: in, values: [DESK-B] }] }\n" + bar("rev", 0, 2);
+        Migration m = clean(report("", pages));
+        assertThat(m.ids().slicerFilters().get("p_b")).hasSize(1);
+        assertThat(m.ids().slicerFilters().get("p_b").get(0)).isEqualTo(Map.of("field", "sales.desk", "op", "in", "values", List.of("DESK-B")));
+        assertThat(m.notes()).noneMatch(n -> n.path().endsWith(".filters"));
+    }
+
+    @Test
     void m5ADateFieldRangeSlicerIsADateRange() throws Exception {
         String pages = "  - id: p\n    title: P\n    visuals:\n      - { id: when, type: slicer, title: When, at: { x: 0, y: 0, w: 3, h: 2 }, wells: { field: [sales.trade_date] }, format: { mode: range } }\n" + bar("rev", 0, 2);
         assertThat(clean(report("", pages)).yaml()).contains("kind: date-range");

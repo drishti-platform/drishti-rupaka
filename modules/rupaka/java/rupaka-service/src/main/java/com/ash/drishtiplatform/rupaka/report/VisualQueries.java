@@ -458,15 +458,31 @@ public final class VisualQueries {
 
     /** The rows behind the visual: every column of the table the visual reads, under the same filters (and the mark, when one was chosen). */
     private ModelQuery rows(List<String> fields, List<String> measures, List<ModelQuery.Filter> base, LocalDate from, LocalDate to) {
+        List<String> cols = rowColumns(ds, fields, measures);
+        List<ModelQuery.Filter> filters = new ArrayList<>(base);
+        ReportState.Mark mark = state.rows();
+        if (mark.field() != null && !mark.values().isEmpty()) {
+            filters.add(new ModelQuery.Filter(mark.field(), "in", mark.values()));
+        }
+        int limit = Math.min(props.showRows(), state.limit() != null ? state.limit() : props.showRows());
+        return new ModelQuery(cols, List.of(), filters, from, to, List.of(new ModelQuery.Sort(cols.get(0), false)), limit, "auto");
+    }
+
+    /**
+     * The columns of the table behind a visual: the table of its first field (else of the first table its measures read), its {@code id}, its row index when it has one, its
+     * first forty columns and its date. The one way the rows behind a mark are named: the old builder's and {@link LoweredHost#rows}'s.
+     */
+    static List<String> rowColumns(Dataset ds, List<String> fields, List<String> measures) {
+        Resolver resolver = new Resolver(ds);
         String table = null;
         for (String f : fields) {
-            table = tableOf(f);
+            table = tableOf(resolver, f);
             if (table != null) {
                 break;
             }
         }
         for (int i = 0; table == null && i < measures.size(); i++) {
-            Set<String> tables = tablesOfMeasure(measures.get(i), new LinkedHashSet<>());
+            Set<String> tables = tablesOfMeasure(ds, measures.get(i), new LinkedHashSet<>());
             table = tables.isEmpty() ? null : tables.iterator().next();
         }
         if (table == null) {
@@ -481,16 +497,15 @@ public final class VisualQueries {
         }
         t.columns().keySet().stream().limit(40).forEach(c -> cols.add(from0 + "." + c));
         cols.add(from0 + "." + Dataset.DATE);
-        List<ModelQuery.Filter> filters = new ArrayList<>(base);
-        ReportState.Mark mark = state.rows();
-        if (mark.field() != null && !mark.values().isEmpty()) {
-            filters.add(new ModelQuery.Filter(mark.field(), "in", mark.values()));
-        }
-        int limit = Math.min(props.showRows(), state.limit() != null ? state.limit() : props.showRows());
-        return new ModelQuery(cols, List.of(), filters, from, to, List.of(new ModelQuery.Sort(cols.get(0), false)), limit, "auto");
+        return cols;
     }
 
     private String tableOf(String field) {
+        return tableOf(resolver, field);
+    }
+
+    /** The table a field of the dataset belongs to; null when the name is not a column. */
+    static String tableOf(Resolver resolver, String field) {
         try {
             return resolver.resolve(List.of(field.split("\\.")), null).table();
         } catch (IllegalArgumentException e) {
@@ -498,7 +513,7 @@ public final class VisualQueries {
         }
     }
 
-    private Set<String> tablesOfMeasure(String name, Set<String> seen) {
+    private static Set<String> tablesOfMeasure(Dataset ds, String name, Set<String> seen) {
         Set<String> tables = new LinkedHashSet<>();
         Dataset.Measure m = ds.measures().get(name);
         if (m == null || m.expr() == null || !seen.add(name)) {
@@ -508,7 +523,7 @@ public final class VisualQueries {
             if (n instanceof Node.Ref r && ds.tables().containsKey(r.parts().get(0))) {
                 tables.add(r.parts().get(0));
             } else if (n instanceof Node.MeasureRef mr) {
-                tables.addAll(tablesOfMeasure(mr.name(), seen));
+                tables.addAll(tablesOfMeasure(ds, mr.name(), seen));
             }
         });
         return tables;

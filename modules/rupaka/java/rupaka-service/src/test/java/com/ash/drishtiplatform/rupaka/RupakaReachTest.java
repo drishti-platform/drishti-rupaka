@@ -59,7 +59,7 @@ class RupakaReachTest {
                         // other products (tools, rachana, lake, drishti-ai's API) are not kernel internals
                         if (!pkg.equals("com.ash.drishtiplatform.api") && !pkg.startsWith("com.ash.drishtiplatform.api.")
                                 && !pkg.startsWith("com.ash.drishtiplatform.rupaka") && !pkg.startsWith("com.ash.drishtiplatform.tools.")
-                                && !pkg.startsWith("com.ash.drishtiplatform.rachana.") && !pkg.startsWith("com.ash.drishtiplatform.lake.")
+                                && !pkg.equals("com.ash.drishtiplatform.rachana") && !pkg.startsWith("com.ash.drishtiplatform.rachana.") && !pkg.startsWith("com.ash.drishtiplatform.lake.")
                                 && !pkg.equals("com.ash.drishtiplatform.ai.api") && !pkg.startsWith("com.ash.drishtiplatform.ai.api.")) {
                             reached.add(pkg);
                         }

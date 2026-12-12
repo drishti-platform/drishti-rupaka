@@ -129,10 +129,19 @@ public final class BiExporter {
      * screen holds (QA2-01). Any other visual the engine cut says so in its note.
      */
     Built section(Principal who, String reportId, String yaml, Report.Page p, Report.Visual v, JsonNode state, String name, Integer whole) {
-        boolean countries = "map".equals(v.type()) && !v.well("location").isEmpty();
+        return section(who, reportId, yaml, p, v, state, name, whole, false);
+    }
+
+    /**
+     * As above; {@code statement} true is a statement's band, which the statement runner keeps on the old query builder (owner decision 9). Every other export (a page, a visual,
+     * the whole report, a draft) asks the report service as the screen does: the visual as its Sutra's panel when it can be, else the old builder for the reason the answer names
+     * ({@code servedBy}, {@link com.ash.drishtiplatform.rupaka.report.OldBuilder}); a table or a matrix read whole is {@link com.ash.drishtiplatform.rupaka.report.LoweredHost#rows} too (a statement's band alone keeps the old builder).
+     */
+    Built section(Principal who, String reportId, String yaml, Report.Page p, Report.Visual v, JsonNode state, String name, Integer whole, boolean statement) {        boolean countries = "map".equals(v.type()) && !v.well("location").isEmpty();
         String type = CARDS.contains(v.type()) ? ExportDoc.CARD : BARS.contains(v.type()) || countries ? ExportDoc.CHART : ExportDoc.TABLE;
         try {
-            Map<String, Object> a = whole != null && WHOLE.contains(v.type()) ? reports.queryRows(who, reportId, yaml, p.id(), v.id(), state, whole)
+            Map<String, Object> a = whole != null && WHOLE.contains(v.type()) ? reports.queryRows(who, reportId, yaml, p.id(), v.id(), state, whole, statement)
+                    : statement ? reports.queryStatementBand(who, reportId, yaml, p.id(), v.id(), state)
                     : reports.query(who, reportId, yaml, p.id(), v.id(), state, false);
             @SuppressWarnings("unchecked")
             List<Map<String, Object>> cols = (List<Map<String, Object>>) a.get("columns");

@@ -3,7 +3,7 @@
 
 How to build Rupaka 0.9.0 against a Drishti framework install, install it into its own folder, start it, verify it, upgrade it and take it out, on Linux and
 Windows. A PDF copy is [DEPLOYMENT_GUIDE.pdf](DEPLOYMENT_GUIDE.pdf). The Windows walkthrough, numbered and copy-pasteable, is
-[WINDOWS_DEPLOYMENT_0.9.0.md](WINDOWS_DEPLOYMENT_0.9.0.md); the testers' companion is [QA_GUIDE.md](QA_GUIDE.md); the IDE setup is [IDE_GUIDE.md](IDE_GUIDE.md).
+[WINDOWS_DEPLOYMENT.md](WINDOWS_DEPLOYMENT.md); the testers' companion is [QA_GUIDE.md](QA_GUIDE.md); the IDE setup is [IDE_GUIDE.md](IDE_GUIDE.md).
 
 ## 1. The two forms
 
