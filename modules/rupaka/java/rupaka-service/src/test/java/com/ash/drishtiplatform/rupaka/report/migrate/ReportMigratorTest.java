@@ -528,7 +528,7 @@ class ReportMigratorTest {
         Migration kpi = ReportMigrator.migrate(report("", "  - id: p\n    visuals:\n      - { id: k, type: kpi, at: { x: 0, y: 0, w: 3, h: 2 }, wells: { values: [Revenue], axis: [sales.month] } }\n"));
         assertThat(kpi.refusals()).isEmpty();
         assertThat(has(kpi.notes(), "MIG-001")).as("the axis is carried, not dropped").isFalse();
-        assertThat(kpi.yaml()).contains("spark: $.rows[*].Revenue");
+        assertThat(kpi.yaml()).contains("spark: \"$.rows[*].Revenue\"");
         assertThat(kpi.yaml()).doesNotContain("axis");
     }
 
