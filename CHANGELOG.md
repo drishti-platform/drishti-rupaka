@@ -2,6 +2,7 @@
 # Changelog
 
 ## Unreleased (i10b)
+- **A histogram carries `interact: {brush: x}`.** `SutraViews` gives a histogram's panel the drag the old page's `reportBrush` listed: `brush: x` by the field the bins cover (the visual's measure), so a drag over bins is a from/to range of that field (Elements' linked brush, a `range` context), which reaches the page's selection through `selectionsOf` as a `between` of the report's field (the view's field is translated back through `viewFields`). Shift-click and the keys still pick. `SutraViewsTest`.
 - **The migrator names the panel in a test (Sutra `tests:`, slice 2).** A report test that said `visual: <id>` is written into the Sutra as `panel: <panel id>`, the id the migrator gave that visual (the first page that holds it); every other word of a test is copied as it was. A visual no page holds keeps its id, so the Sutra's own check names it.
 - **A dragged range on a scatter (the old page's drag brush).** A linked scatter or bubble carries `interact: {brush: x}` (it used to carry none on the Sutra route), so the linked brush drags a range over its x as the old report page did; `SutraViewsTest` proves it. A histogram panel names from/to/count, not an x field, so it has no drag yet (open item).
 - **The canvas host answers `proposed` on open.** `open` says `proposed: true` for an item whose status is proposed, so a reopened item that waits for its reviewer does not offer Propose again (Studio takes it). A save of it is still decided by the server (409 DRS-9004), not by the button; `test_studio_host.py` proves both.

@@ -143,6 +143,19 @@ public final class SutraViews {
             interact.put("by", List.of(panel.get("x")));
             panel.put("interact", interact);
         }
+        Map<String, String> fields = m.fields();
+        String binned = "histogram".equals(visual.type()) && visual.interacts() && !visual.well("values").isEmpty() ? visual.well("values").get(0) : null;
+        if (binned != null) {
+            // a histogram's rows are bins (from, to, count): a drag over them is a from/to range of the field the bins cover (the measure the server binned), which the report's filters take as
+            // a `between` of that field; the view names it by its identifier and the page translates it back through the fields
+            Map<String, Object> interact = new LinkedHashMap<>();
+            interact.put("as", "filter");
+            interact.put("brush", "x");
+            interact.put("by", List.of(PanelWords.fieldName(binned)));
+            panel.put("interact", interact);
+            fields = new LinkedHashMap<>(fields);
+            fields.put(binned, PanelWords.fieldName(binned));
+        }
         if (!ROWLESS.contains(String.valueOf(panel.get("kind")))) {
             panel.put("rows", "$.rows");                      // a metric and a gauge read their figure by an expression of the entry
         }
@@ -176,7 +189,7 @@ public final class SutraViews {
         }
         @SuppressWarnings("unchecked")
         Map<String, Object> tree = (Map<String, Object>) ViewJson.tree(built);
-        return new Painted(tree, m.fields());
+        return new Painted(tree, fields);
     }
 
     /**
