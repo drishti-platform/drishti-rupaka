@@ -58,6 +58,9 @@ public final class SutraViews {
     public static final Set<String> REPORT_KINDS = Set.of("matrix", "table", "multirow-card", "card", "kpi", "gauge", "histogram", "waterfall", "treemap", "scatter", "bubble", "sunburst", "icicle", "bar", "column", "line",
             "area", "combo", "pie", "donut", "funnel", "calendar", "heatmap", "text");
 
+    /** The old page dragged a range on these (a scatter by its x: the points inside it); the panel says `brush: x`. */
+    private static final Set<String> DRAGGED = Set.of("scatter", "bubble");
+
     private static final Set<String> ROWLESS = Set.of("metric", "gauge");
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final Rachana RACHANA = Rachana.at(ReportMigrator.LEVEL, RachanaOptions.DEFAULTS, Profile.core());
@@ -133,10 +136,10 @@ public final class SutraViews {
         Map<String, Object> panel = new LinkedHashMap<>(m.panel());
         panel.put("id", visual.id());
         panel.put("title", visual.title() == null ? "" : visual.title());
-        if (visual.interacts() && ChartWords.TYPES.contains(visual.type()) && panel.get("x") != null) {
+        if (visual.interacts() && (ChartWords.TYPES.contains(visual.type()) || DRAGGED.contains(visual.type())) && panel.get("x") != null) {
             Map<String, Object> interact = new LinkedHashMap<>();       // the page links this chart: it listens to the other visuals' brushes and gives its own (a line and an area by a range of x)
             interact.put("as", "filter");
-            interact.put("brush", Set.of("line", "area").contains(visual.type()) ? "x" : "pick");
+            interact.put("brush", DRAGGED.contains(visual.type()) || Set.of("line", "area").contains(visual.type()) ? "x" : "pick");
             interact.put("by", List.of(panel.get("x")));
             panel.put("interact", interact);
         }

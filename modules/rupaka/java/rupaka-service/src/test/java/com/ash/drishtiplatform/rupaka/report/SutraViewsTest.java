@@ -233,6 +233,9 @@ class SutraViewsTest {
         assertEquals(Map.of("as", "filter", "brush", "pick", "by", List.of("trade_DESK")), bar.get("interact"));
         Map<String, Object> line = panel(SutraViews.panel(visual("line", Map.of("axis", List.of("trade.DESK"), "values", List.of("MTM")), Map.of()), pts, List.of(), null));
         assertEquals("x", ((Map<String, Object>) line.get("interact")).get("brush"));
+        Map<String, Object> pairs = answer(List.of("trade.MTM", "trade.VAR"), List.of(List.of(1, 5), List.of(2, 7)));
+        Map<String, Object> sc = panel(SutraViews.panel(visual("scatter", Map.of("x", List.of("trade.MTM"), "y", List.of("trade.VAR")), Map.of()), pairs, List.of(), null));
+        assertEquals("x", ((Map<String, Object>) sc.get("interact")).get("brush"), "a scatter is dragged by its x, as the old page did");
         assertNull(panel(SutraViews.panel(visual("card", Map.of("values", List.of("MTM")), Map.of()), pts, List.of(), null)).get("interact"));
     }
 
