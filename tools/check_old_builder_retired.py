@@ -4,11 +4,14 @@
 
     python3 tools/check_old_builder_retired.py
 
-Passes only when the enum OldBuilder (the reasons a report is still served by the old builder) is empty and the statement band (BiReportService.queryStatementBand, the
-one place that asks the old builder by choice) has exactly one caller. EXPECTED TO FAIL until the builder is retired: it lists what is left. Exit 0 pass, 1 fail."""
+Passes only when the enum OldBuilder (the reasons a report is still served by the old builder) is empty, the enum OldPainter (the visual types the report page still draws
+with its old painter, `paintedBy: old:<TYPE>`) is empty, and the statement band (BiReportService.queryStatementBand, the one place that asks the old builder by choice) has
+exactly one caller. EXPECTED TO FAIL until the builder is retired: it lists what is left. Exit 0 pass, 1 fail."""
 from __future__ import annotations
 
+import os
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -23,6 +26,14 @@ def reasons() -> list[str]:
     return re.findall(r"^\s{4}([A-Z][A-Z_]+)\s*,?\s*$", body, flags=re.M)
 
 
+def painters() -> list[str]:
+    text = (MAIN / "report/OldPainter.java").read_text(encoding="utf-8")
+    body = text[text.index("public enum OldPainter {"):]
+    body = body[:body.index(";\n")]
+    body = re.sub(r"/\*.*?\*/", "", body, flags=re.S)
+    return re.findall(r"\b([A-Z][A-Z_]+)\(\"", body)
+
+
 def statement_callers() -> list[str]:
     out = []
     for f in sorted(MAIN.rglob("*.java")):
@@ -32,9 +43,22 @@ def statement_callers() -> list[str]:
     return out
 
 
+def second_builder() -> int:
+    """Elements' check of the second chart builder (--pre-drill); Elements is DRISHTI_ELEMENTS_HOME or the sibling folder drishti-elements."""
+    home = Path(os.environ.get("DRISHTI_ELEMENTS_HOME") or Path(__file__).resolve().parents[2] / "drishti-elements")
+    script = home / "tools" / "check_second_builder_retired.py"
+    if not script.is_file():
+        print(f"FAIL: {script} not found (set DRISHTI_ELEMENTS_HOME to the Elements checkout)")
+        return 1
+    return subprocess.run([sys.executable, str(script), "--pre-drill"], check=False).returncode
+
+
 def main() -> int:
-    left, callers = reasons(), statement_callers()
-    ok = True
+    left, callers, old = reasons(), statement_callers(), painters()
+    ok = second_builder() == 0
+    if old:
+        ok = False
+        print(f"FAIL: {len(old)} visual type(s) still painted by the old painter (paintedBy old:<TYPE>): {', '.join(old)}")
     if left:
         ok = False
         print(f"FAIL: {len(left)} reason(s) still served by the old builder: {', '.join(left)}")
@@ -42,7 +66,7 @@ def main() -> int:
         ok = False
         print(f"FAIL: the statement band has {len(callers)} caller(s), expected exactly 1: {callers}")
     if ok:
-        print("OK: no reason left, the statement band has one caller")
+        print("OK: no reason left, no type left on the old painter, the statement band has one caller")
     return 0 if ok else 1
 
 

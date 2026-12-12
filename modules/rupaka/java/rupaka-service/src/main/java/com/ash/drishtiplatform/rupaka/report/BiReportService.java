@@ -77,6 +77,24 @@ public final class BiReportService implements RunQuestionSource {
         this.mq = mq;
     }
 
+    private volatile java.util.function.Function<String, java.util.Optional<java.time.Instant>> staleSince = kind -> java.util.Optional.empty();
+
+    /**
+     * Where the {@code staleSince} mark comes from: since when the data of a kind has been behind its connector's {@code stale-after}. A module may not reach the source registry
+     * ({@code SourceRegistry.staleSince} is a kernel internal, conformance check C1), so nothing is wired until the kernel API offers it (open item); the mark is then left out.
+     */
+    public void staleSince(java.util.function.Function<String, java.util.Optional<java.time.Instant>> staleSince) {
+        this.staleSince = staleSince;
+    }
+
+    /**
+     * The marks the server gives an answer (the names the linked and live UI reads from {@code marks}): {@code asOf} (the date the figures are as of, ISO), {@code count} (the rows
+     * in all) and, when a source behind the visual's tables is past its {@code stale-after}, {@code staleSince} (epoch milliseconds: the oldest last update among them).
+     */
+    private Map<String, Object> marksOf(Prepared pre, int rows, Integer total) {
+        return LoweredHost.marks(pre.lowered().time(), pre.dataset().tables().values().stream().map(Dataset.Table::kind).toList(), staleSince, rows, total);
+    }
+
     /** How many answers each way of serving has given since start: {@code sutra}, {@code statement} and one count per {@code old:<reason>} ({@link OldBuilder}). */
     public Map<String, Long> servedCounts() {
         Map<String, Long> out = new java.util.TreeMap<>();
@@ -566,6 +584,11 @@ public final class BiReportService implements RunQuestionSource {
         if (live != null) {
             out.put("live", live);
         }
+        Map<String, Object> view = SutraViews.panel(pre.visual(), out, java.util.List.of());   // the old builder computes the figures; the painter of the type is the same either way
+        if (view != null) {
+            out.put("view", view);
+        }
+        out.put("paintedBy", SutraViews.paintedBy(pre.visual(), view));
         return out;
     }
 
@@ -815,7 +838,7 @@ public final class BiReportService implements RunQuestionSource {
     private record Attempt(Prepared prepared, OldBuilder old) {}
 
     /** A visual served as the panel of its Sutra: the lowered query, the panel, what the reader did as slots, the host's time, and the reader's what-if values. */
-    private record Lowered(Map<String, Object> query, com.ash.drishtiplatform.rachana.model.Panel panel, LoweredHost.Slots slots, LoweredHost.Time time, Map<String, Object> whatIf, String model, ReportState.Mark rows) {}
+    private record Lowered(Map<String, Object> query, com.ash.drishtiplatform.rachana.model.Panel panel, LoweredHost.Slots slots, LoweredHost.Time time, Map<String, Object> whatIf, String model, ReportState.Mark rows, Long since) {}
 
     private Prepared prepare(Principal p, String id, String yaml, String pageId, String visualId, JsonNode stateJson, OldBuilder entry) {
         return prepare(p, id, yaml, pageId, visualId, stateJson, Route.old(entry));
@@ -874,12 +897,6 @@ public final class BiReportService implements RunQuestionSource {
         if (catalog == null || mq == null) {
             throw new IllegalStateException("the report service serves no Sutra: BiReportService.serving(catalog, mq) was never called");
         }
-        if (visual.type().startsWith("python")) {
-            return new Attempt(null, OldBuilder.PYTHON);
-        }
-        if (asked.since() != null) {
-            return new Attempt(null, OldBuilder.SINCE);
-        }
         if (report.model() == null || report.model().startsWith("dataset:")) {           // "model: dataset:<name>" binds a report to a dataset (a promoted run)
             return new Attempt(null, OldBuilder.DATASET);
         }
@@ -923,7 +940,7 @@ public final class BiReportService implements RunQuestionSource {
         } catch (IllegalArgumentException e) {
             throw new DrishtiException(ErrorCode.REPORT_STATE, e.getMessage());
         }
-        Lowered lw = new Lowered(query, panel, slots, time, DatasetService.paramsOf(dsItem), dsItem.id(), asked.rows());
+        Lowered lw = new Lowered(query, panel, slots, time, DatasetService.paramsOf(dsItem), dsItem.id(), asked.rows(), asked.since());
         return new Attempt(new Prepared(report, drawn, dsItem, own.dataset(), new VisualQueries.Built(SutraPlans.describing(filled), null, List.of()), drawn != visual, lw, OldBuilder.SUTRA), null);
     }
 
@@ -933,7 +950,7 @@ public final class BiReportService implements RunQuestionSource {
         String consumer = DatasetService.consumerOf(pre.dsItem());
         try {
             com.ash.drishtiplatform.framework.server.bi.mq.MqBound bound = consumer == null ? catalog.bind(who, lw.model()) : catalog.bindVia(who, lw.model(), consumer);
-            return LoweredHost.ask(mq, bound, pre.dataset(), lw.query(), lw.panel(), lw.slots(), props, lw.time(), m -> SutraPlans.withWhatIf(m, lw.whatIf()), options);
+            return LoweredHost.ask(mq, bound, pre.dataset(), lw.query(), lw.panel(), lw.slots(), props, lw.time(), m -> LoweredHost.since(SutraPlans.withWhatIf(m, lw.whatIf()), pre.dataset(), lw.panel(), lw.since()), options);
         } catch (com.ash.drishtiplatform.framework.server.bi.mq.MqException e) {
             throw e.legacy();
         } catch (IllegalArgumentException e) {
@@ -947,7 +964,7 @@ public final class BiReportService implements RunQuestionSource {
         String consumer = DatasetService.consumerOf(pre.dsItem());
         try {
             com.ash.drishtiplatform.framework.server.bi.mq.MqBound bound = consumer == null ? catalog.bind(who, lw.model()) : catalog.bindVia(who, lw.model(), consumer);
-            return LoweredHost.rows(mq, bound, pre.dataset(), lw.query(), lw.panel(), lw.slots(), props, lw.time(), m -> SutraPlans.withWhatIf(m, lw.whatIf()), want);
+            return LoweredHost.rows(mq, bound, pre.dataset(), lw.query(), lw.panel(), lw.slots(), props, lw.time(), m -> want.table() ? SutraPlans.withWhatIf(m, lw.whatIf()) : LoweredHost.since(SutraPlans.withWhatIf(m, lw.whatIf()), pre.dataset(), lw.panel(), lw.since()), want);
         } catch (com.ash.drishtiplatform.framework.server.bi.mq.MqException e) {
             throw e.legacy();
         } catch (IllegalArgumentException e) {
@@ -1015,6 +1032,7 @@ public final class BiReportService implements RunQuestionSource {
             out.put("truncated", true);
         }
         out.put("mq", a.mq());
+        out.put("marks", marksOf(pre, r.rows(), fit.total()));
         List<Map<String, Object>> totals = totals(p, pre);
         if (!totals.isEmpty()) {
             out.put("totals", totals);
@@ -1022,6 +1040,11 @@ public final class BiReportService implements RunQuestionSource {
         if (live != null) {
             out.put("live", live);
         }
+        Map<String, Object> view = SutraViews.panel(pre.visual(), out, java.util.List.of());
+        if (view != null) {
+            out.put("view", view);                  // the ViewModel panel of the Elements painter (SutraViews); the answer above is unchanged
+        }
+        out.put("paintedBy", SutraViews.paintedBy(pre.visual(), view));
         return out;
     }
 
