@@ -6,9 +6,9 @@ Python (`py`) and Maven (its ZIP, unpacked) only; every command is `py -3.13 too
 
 **Two forms, one of them runnable.** Rūpaka runs **as a module in Drishti** (this walkthrough). **The standalone application is not runnable in this release**: the repository holds the module and its console part, nothing that starts without a framework install; the
 standalone host is planned for Rūpaka 1.1 ([ARCHITECTURE_AND_DESIGN.md](ARCHITECTURE_AND_DESIGN.md)). **Banking requires this module**: Banking's walkthrough
-([WINDOWS_DEPLOYMENT_1.1.0.md](https://github.com/drishti-platform/drishti-banking/blob/main/docs/WINDOWS_DEPLOYMENT_1.1.0.md)) builds and packs it as its step 4, so you need this page only to run Rūpaka without Banking.
+([WINDOWS_DEPLOYMENT.md](https://github.com/drishti-platform/drishti-banking/blob/main/docs/WINDOWS_DEPLOYMENT.md)) builds and packs it as its step 4, so you need this page only to run Rūpaka without Banking.
 
-**It needs the i10a framework**, built and set up by the framework's walkthrough, [WINDOWS_DEPLOYMENT_i10a.md](https://github.com/drishti-platform/drishti/blob/main/docs/WINDOWS_DEPLOYMENT_i10a.md), steps 1 to 7 and its step 4a (the module SDK).
+**It needs the i10a framework**, built and set up by the framework's walkthrough, [WINDOWS_DEPLOYMENT.md](https://github.com/drishti-platform/drishti/blob/main/docs/WINDOWS_DEPLOYMENT.md), steps 1 to 7 and its step 4a (the module SDK).
 Do not repeat them here. Folders below: the framework `C:\drishti-platform\drishti`, this repository `C:\drishti-platform\drishti-rupaka`, Rūpaka's own folder `C:\drishti-apps\rupaka`, the settings folder `$env:USERPROFILE\drishti-envs`.
 **After the release is tagged** the source is the application bundle `drishti-rupaka-0.9.0-source.zip` of the release page (the framework, this repository at `v0.9.0`, checksums); before it, this repository's `i10/develop` branch.
 
