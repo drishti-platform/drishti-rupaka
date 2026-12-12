@@ -25,10 +25,6 @@ import java.util.Set;
  */
 public enum OldBuilder {
 
-    /** The rows since a live generation ({@code state.since}) of a Perspective visual. */
-    SINCE,
-    /** A Python visual. */
-    PYTHON,
     /** {@link BiReportService#footprint}: what a visual would read, sized from metadata. */
     FOOTPRINT,
     /** {@link BiReportService#accessProfile}: the profile an answer may be shared under. */

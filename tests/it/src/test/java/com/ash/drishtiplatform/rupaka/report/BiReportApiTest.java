@@ -141,6 +141,18 @@ class BiReportApiTest {
                           - { id: rows, type: table, title: Trades, at: { x: 0, y: 2, w: 12, h: 4 }, wells: { columns: [trades.tradeId, trades.desk, Notional] } }
                           - { id: bymtm, type: table, title: By MTM, at: { x: 0, y: 6, w: 12, h: 4 }, wells: { columns: [trades.tradeId, trades.mtm] }, sort: { by: trades.mtm, desc: true } }
                     """);
+            Files.writeString(reports.resolve("live-report.report.yaml"), """
+                    report: live-report
+                    title: Live report
+                    model: lake-report@1
+                    pages:
+                      - id: main
+                        title: Main
+                        visuals:
+                          - { id: total, type: card, title: Notional, at: { x: 0, y: 0, w: 3, h: 2 }, wells: { values: [Notional] } }
+                          - { id: lgrid, type: perspective-grid, title: Live trades, at: { x: 0, y: 2, w: 12, h: 4 }, wells: { columns: [trades.tradeId, trades.desk, trades.notional] } }
+                          - { id: py, type: python, title: Python, at: { x: 0, y: 6, w: 12, h: 4 }, wells: { columns: [trades.desk, trades.notional] }, format: { python: no-such-item } }
+                    """);
             Files.writeString(reports.resolve("uses-restricted.report.yaml"), "report: uses-restricted\nmodel: restricted@1\npages:\n  - id: p\n    visuals:\n"
                     + "      - { id: n, type: card, at: { x: 0, y: 0, w: 3, h: 2 }, wells: { values: [Trades] } }\n");
             Files.writeString(reports.resolve("one-bad.report.yaml"), "report: one-bad\nmodel: lake-report@1\npages:\n  - id: p\n    visuals:\n"
@@ -880,5 +892,44 @@ class BiReportApiTest {
         assertThat(profile.get("hana")).isNotEqualTo(profile.get("rita")).isNotEqualTo(profile.get("ann"));
         JsonNode mine = json.readTree("{\"dates\":{\"from\":\"2026-10-08\",\"to\":\"2026-10-08\"},\"selections\":[{\"visual\":\"total\",\"field\":\"trades.desk\",\"values\":[\"@me\"]}]}");
         assertThat(reportService.accessProfile(new com.ash.drishtiplatform.api.kernel.security.Principal("rita", List.of("bi-risk")), REPORT, "main", "by-desk", mine)).isEmpty();
+    }
+
+    static final String LIVE = "file:report:live-report";
+
+    /** What the old builder answered, as a record: the columns, the row count and a hash of the rows. */
+    static String live(JsonNode a) throws Exception {
+        return rec(a);
+    }
+
+    /**
+     * Live {@code since} and a Python visual, as the old builder answered them (recorded on the old builder before the two reasons were retired). The file lake here is not a live
+     * source, so a {@code since} is not used (the table has no change counter) and every answer holds the table's rows; the live filter itself is held in {@code LiveSinceTest}.
+     */
+    @Test @Order(21)
+    void aSinceAndAPythonVisualGiveTheSameRowsTheOldBuilderGave() throws Exception {
+        var soft = new org.assertj.core.api.SoftAssertions();
+        String plain = "tradeId,desk,notional,id,|24|2ec3265e54e5d385";
+        soft.assertThat(live(ask(LIVE, rita(), "lgrid", "{}"))).as("a grid: the fields, then the table's id").isEqualTo(plain);
+        soft.assertThat(live(ask(LIVE, rita(), "lgrid", "{\"since\":3}"))).as("a since over a table that is not live is not used").isEqualTo(plain);
+        soft.assertThat(live(ask(LIVE, rita(), "lgrid", "{\"since\":3,\"limit\":5}"))).as("a client may ask for fewer rows").isEqualTo("tradeId,desk,notional,id,|5|6fce7a6f2f3b2409");
+        soft.assertThat(live(ask(LIVE, ann(), "lgrid", "{\"since\":3}"))).as("a reader with no row rule").isEqualTo(plain);
+        soft.assertThat(live(ask(LIVE, rita(), "py", "{}"))).as("a python visual's rows: the columns it names, then the table's id").isEqualTo("desk,notional,id,|24|a54f066d51f84e59");
+        soft.assertThat(live(ask(LIVE, hana(), "py", "{}"))).as("a python visual as a desk head: her row rule").isEqualTo("desk,notional,id,|8|56fff83d9557a552");
+        soft.assertThat(live(ask(LAKE, rita(), "pgrid", "{}"))).as("the grid of the lake report: the id column").isEqualTo(plain);
+        soft.assertAll();
+    }
+
+    @Test @Order(22)
+    void aSinceAndAPythonVisualAreServedAsTheirSutraWithTheServersMarks() throws Exception {
+        var soft = new org.assertj.core.api.SoftAssertions();
+        for (String[] c : new String[][] {{"lgrid", "{}"}, {"lgrid", "{\"since\":3}"}, {"py", "{}"}}) {
+            JsonNode a = ask(LIVE, rita(), c[0], c[1]);
+            soft.assertThat(a.path("servedBy").asText()).as(c[0] + " " + c[1]).isEqualTo("sutra");
+            soft.assertThat(a.path("marks").path("asOf").asText()).as("the date the figures are as of").isEqualTo("2026-10-08");
+            soft.assertThat(a.path("marks").path("count").asInt()).as("the rows in all").isEqualTo(24);
+            soft.assertThat(a.path("marks").has("staleSince")).as("a source that is not behind says nothing").isFalse();
+        }
+        soft.assertThat(ask(LAKE, rita(), "pgrid", "{}").path("columns").findValuesAsText("name")).as("the Perspective JSON answer carries the table's id").containsExactly("tradeId", "desk", "notional", "id");
+        soft.assertAll();
     }
 }
