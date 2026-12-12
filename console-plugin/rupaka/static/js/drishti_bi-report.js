@@ -44,6 +44,8 @@
   const frames = new Map();                 // visual id -> {frame, spec, token, res, mq, follow, chip}
   const rolling = {};                       // visual id -> the points a rolling chart has collected since the page opened
   let watch = null, indicator = null, refresher = null, seenGeneration = 0, wasOff = false;
+  let linked = null;                        // the page's linked frame (drishti_bi-linked.js): one coordinator, clock and painter for the visuals the Sutra painter draws
+  const owned = {};                         // visual id -> the answer's column of each field of its view, for a visual that is a linked panel
   const live = q('[data-live]');
   const say = (t, bad) => B.say(q('[data-msg]'), t, bad);
 
@@ -90,6 +92,8 @@
     return {
       index: idxOf(spec), palette, t: tokens, interactive: true, selected: sel || null, rolling, entity: true, selections: state.selections, theme,
       onMark: (mark) => selectMark(spec, mark), onBrush: (b) => selectRange(spec, b), navigate: (a) => navigate(a),
+      linked: linked ? linked.painter : null, quiet: (fn) => (linked ? linked.quiet(fn) : fn()),
+      owned: (id, names, on) => { if (on) { owned[id] = names; } else { delete owned[id]; } },
       slicer: spec.type === 'slicer' ? { value: state.slicers[spec.id] == null ? null : state.slicers[spec.id], onChange: (v) => { setSlicer(spec, v); refreshAll(spec.id); } } : null
     };
   }
@@ -192,7 +196,8 @@
     if (VGROUP[spec.type] === 'static' || VGROUP[spec.type] === 'entity') { entry.frame.result(null, (host) => B.visuals.draw(host, themed(spec), ctxFor(spec), null)); return Promise.resolve(); }
     if (VGROUP[spec.type] === 'python') { return loadPython(spec, entry, token, quiet); }
     if (!quiet) { entry.frame.busy(); }
-    return ask(spec, entry, token, quiet).then((res) => {
+    const sig = JSON.stringify([stateFor(spec), state.mode, state.asTable[spec.id] || false]);
+    const done = ask(spec, entry, token, quiet).then((res) => {
       if (!res || token !== entry.token) { return null; }
       entry.mq = res.mq || null;
       // parameter values and Show as items ride on the model query (MQ v2): the report's own answer gave the query, the server answers it with them
@@ -215,6 +220,8 @@
       if (token !== entry.token) { return; }
       if (quiet && entry.res) { B.live.markStale(entry.frame, true, e.code ? e.code + ' ' + e.detail : e.message); } else { entry.frame.error(e); }
     });
+    entry.issued = { sig, promise: done };                                      // a question out under this state: the linked coordinator's ask waits for it, it does not ask again
+    return done;
   }
 
   /**
@@ -321,6 +328,7 @@
       return B.visuals.draw(host, ds, c, res);
     }, live ? { keep: true } : undefined);
     refreshButtons(spec);
+    if (linked && owned[id]) { linked.marks(id, res); linked.mirror(state.selections); }          // the pills of the answer just drawn; a redrawn panel is given its brush again
     if (entry.chip && !entry.chip.el.isConnected) { entry.frame.foot.appendChild(entry.chip.el); }          // a redraw writes the foot again: the state chip stays
     const chartOrCard = entry.frame.body.querySelector('.bi-chart');
     if (chartOrCard) { chartOrCard.setAttribute('data-ready', '1'); }
@@ -335,8 +343,33 @@
   }
 
   function refreshAll(exceptId) {
+    syncClock();
     pageOf(pageId).visuals.forEach((v) => { if (v.id !== exceptId) { load(v); } });
     syncChips();
+  }
+
+  /** The page clock follows the day the reader asked for (the time picker's as-of day), so the panels' marks say "as of" and a panel that keeps no history says so. */
+  function syncClock() { if (linked) { linked.asOf(state.time && state.time.mode === 'asof' && state.time.asOf ? state.time.asOf : null); } }
+
+  /** The linked coordinator asks a panel again (a brush of another panel): the page's own question of the visual, once, under the state now (a question already out under it is waited for). */
+  function linkedAnswer(id) {
+    const entry = frames.get(id);
+    if (!entry) { return Promise.resolve(null); }
+    const sig = JSON.stringify([stateFor(entry.spec), state.mode, state.asTable[id] || false]);
+    return (entry.issued && entry.issued.sig === sig ? entry.issued.promise : load(entry.spec)).then(() => entry.res);
+  }
+
+  /** The brushes the coordinator holds are the report's selections of the visuals it owns; the others' selections stay as they are. */
+  function linkedSelect(list, info) {
+    let mine = list;
+    if (!crossfilter() && info && info.id && list.some((s) => s.visual === info.id)) { mine = list.filter((s) => s.visual === info.id); }   // one selection at a time: the newest brush
+    const keep = state.selections.filter((s) => !owned[s.visual] && !list.some((x) => x.visual === s.visual));
+    const next = crossfilter() || !mine.length ? keep.concat(mine) : mine;
+    if (JSON.stringify(next) === JSON.stringify(state.selections)) { return; }
+    state.selections = next;
+    live.textContent = mine.length ? 'Selected ' + mine.map((s) => s.field + ': ' + (s.range ? s.label : s.values.join(', '))).join('; ') + '.' : 'Selection cleared.';
+    syncChips();
+    pageOf(pageId).visuals.forEach((v) => { if (!owned[v.id]) { load(v); } else { refreshButtons(v); } });      // the coordinator asks the owned panels itself
   }
 
   // ---- live: the page follows the report's live tables (ARCHITECTURE.md §28 › Rūpaka: the original design and every phase as built, section 12) -----------------------------------------------
@@ -506,6 +539,7 @@
   }
 
   function syncChips() {
+    if (linked) { linked.mirror(state.selections); }
     const box = B.clear(q('[data-chips]'));
     state.carry.forEach((c) => box.appendChild(h('span', { class: 'bi-chip', 'data-chip': 'carry' }, B.icon('funnel'), ' ' + c.field + ': ' + c.values.join(', '))));
     state.selections.forEach((s) => box.appendChild(h('span', { class: 'bi-chip', 'data-chip': 'selection' }, B.icon('cursor'), ' ' + s.field + ': ' + (s.range ? s.label : s.values.join(', ')),
@@ -627,6 +661,8 @@
       watchPaused: () => !!(watch && watch.paused()), togglePause: () => { if (watch) { if (watch.paused()) { watch.resume(); } else { watch.pause(); } if (indicator) { indicator.draw(); } } } }) : null;
     await (board ? board.init() : Promise.resolve());
     if (board) { board.bindKiosk(); }
+    linked = B.linkedHost ? B.linkedHost({ ask: linkedAnswer, owns: (id) => !!owned[id], select: linkedSelect, announce: (t) => { live.textContent = t; }, names: (id) => owned[id] }) : null;
+    canvas.setAttribute('data-linked', linked ? 'on' : 'off');
     go(wanted && pageOf(wanted) ? wanted : first.id, carry, false);
     window.history.replaceState({ page: pageId, carry }, '', window.location.pathname + window.location.search);
     startLive();

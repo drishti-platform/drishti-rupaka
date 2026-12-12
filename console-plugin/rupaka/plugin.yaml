@@ -34,6 +34,7 @@ assets:
   - js/drishti_bi-frame.js
   - js/drishti_bi-govern.js
   - js/drishti_bi-grids.js
+  - js/drishti_bi-linked.js
   - js/drishti_bi-live.js
   - js/drishti_bi-matrix.js
   - js/drishti_bi-sutra.js
