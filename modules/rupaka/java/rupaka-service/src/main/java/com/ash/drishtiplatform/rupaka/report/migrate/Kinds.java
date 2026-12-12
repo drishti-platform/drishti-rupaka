@@ -31,7 +31,7 @@ import java.util.Map;
 record Kinds(String kind, String type, Map<String, Object> extra, String note, List<String> wells) {
 
     private static final List<String> CHART = List.of("axis", "legend", "split", "values", "details");
-    private static final Map<String, Kinds> TABLE = Map.copyOf(build());
+    private static final Map<String, Kinds> TABLE = java.util.Collections.unmodifiableMap(build());
 
     private static Map<String, Kinds> build() {
         Map<String, Kinds> m = new java.util.LinkedHashMap<>();
@@ -68,6 +68,28 @@ record Kinds(String kind, String type, Map<String, Object> extra, String note, L
     /** The target of a report type, or null when it is not a panel kind of the profile (a host kind, a slicer or unknown). */
     static Kinds of(String type) {
         return TABLE.get(type);
+    }
+
+    /** The report type a panel of {@code kind} with these options stands for: the table read in reverse, first row in table order that agrees (a chart's {@code type} and {@code horizontal}, a tree's {@code mode}); the kind itself when no row is it. */
+    static String typeOf(String kind, Map<String, Object> options) {
+        for (boolean direct : new boolean[] {true, false}) {                    // a row without a note is the panel's own type; a row with one is another type that lands on the same kind
+            for (Map.Entry<String, Kinds> e : TABLE.entrySet()) {
+                Kinds k = e.getValue();
+                if (!k.kind.equals(kind) || (k.note == null) != direct) {
+                    continue;
+                }
+                boolean typeOk = k.type == null || k.type.equals(String.valueOf(options.getOrDefault("type", "bar")));
+                boolean extraOk = k.extra.entrySet().stream().allMatch(x -> String.valueOf(x.getValue()).equals(String.valueOf(options.getOrDefault(x.getKey(), "tree".equals(kind) ? "sunburst" : false))));
+                if (typeOk && extraOk) {
+                    return e.getKey();
+                }
+            }
+        }
+        return "chart".equals(kind) ? String.valueOf(options.getOrDefault("type", "bar")) : kind;
+    }
+
+    static java.util.Set<String> types() {
+        return TABLE.keySet();
     }
 
     static boolean known(String type) {

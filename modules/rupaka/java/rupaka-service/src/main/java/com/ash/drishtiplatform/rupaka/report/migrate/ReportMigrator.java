@@ -53,8 +53,8 @@ import java.util.regex.Pattern;
  *       with no change of meaning.</li>
  *   <li>M7 refusals: {@code MIG-101} a visual type the profile does not carry, {@code MIG-102} a {@code dataset:} that is not a table,
  *       {@code MIG-103} a reserved type; {@code MIG-104} a report that does not read; {@code MIG-105} a well the target kind cannot take, {@code MIG-106} a typed
- *       option of a host kind that is missing or of the wrong type, {@code MIG-107} a field parameter where a Sutra has no form for it (a sort, the wells of a host kind). A
- *       refused report gives no Sutra; nothing is dropped silently.</li>
+ *       option of a host kind that is missing or of the wrong type ({@code MIG-107} is retired: a sort's {@code by} and the wells of a host kind take {@code { param }}). A
+ *       refused report gives no Sutra and is not served; nothing is dropped silently.</li>
  *   <li>M8 idempotence: migrating twice, or migrating a Sutra, gives the same bytes. (The lowered-plan equality is the side-by-side proof's.)</li>
  *   <li>M9 workspace items are migrated by an admin command that calls this class per draft and version; not part of this class.</li>
  * </ul>
@@ -79,6 +79,31 @@ public final class ReportMigrator {
     /** The series colours of the report palette {@code colour-blind} (Okabe-Ito), as the console draws them. */
     private static final List<String> OKABE_ITO = List.of("#0072b2", "#e69f00", "#009e73", "#cc79a7", "#56b4e9", "#d55e00", "#f0e442", "#666666");
     private static final Set<String> RESERVED = Set.of("shape");
+    /** The report visual type a Sutra panel kind stands for: {@link Kinds} read in reverse (the canvas draws a panel as the visual the published path draws). */
+    public static String visualType(String kind, Map<String, Object> options) {
+        return Kinds.typeOf(kind, options);
+    }
+
+    /** The panel a report visual type is written as: {@code kind}, then the options beside it ({@code type}, {@code horizontal}, {@code mode}); null for a type that is not a panel kind. */
+    public static Map<String, Object> panelOf(String type) {
+        Kinds k = Kinds.of(type);
+        if (k == null) {
+            return null;
+        }
+        Map<String, Object> out = new java.util.LinkedHashMap<>();
+        out.put("kind", k.kind());
+        if (k.type() != null) {
+            out.put("type", k.type());
+        }
+        out.putAll(k.extra());
+        return out;
+    }
+
+    /** Every report visual type the migrator maps to a panel kind. */
+    public static Set<String> reportTypes() {
+        return Kinds.types();
+    }
+
     /** The report visual types that stay host kinds of the module (C3 section 2.4, class H). */
     static final Set<String> HOST_TYPES = Set.of("tile", "python", "vega-lite", "entity-view", "decomposition", "perspective-grid", "perspective-pivot",
             "perspective-chart", "live-chart", "image");
