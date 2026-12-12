@@ -119,6 +119,7 @@ class BiReportApiTest {
                           - { id: top2, type: bar, title: Top 2 desks, at: { x: 0, y: 6, w: 6, h: 4 }, wells: { axis: [trades.desk], values: [Notional] },
                               filters: [{ field: trades.desk, op: top, n: 2, by: Notional }] }
                           - { id: rows, type: table, title: Trades, at: { x: 6, y: 6, w: 6, h: 4 }, wells: { columns: [trades.tradeId, trades.desk, Notional] }, limit: 5 }
+                          - { id: pgrid, type: perspective-grid, title: Trades grid, at: { x: 0, y: 10, w: 12, h: 4 }, wells: { columns: [trades.tradeId, trades.desk, trades.notional] } }
                       - id: other
                         title: Other
                         visuals: []
@@ -137,6 +138,7 @@ class BiReportApiTest {
                           - { id: desk, type: slicer, title: Desk, at: { x: 6, y: 0, w: 3, h: 2 }, wells: { field: [trades.desk] }, format: { mode: dropdown } }
                           - { id: bookb, type: slicer, title: Book of desk B, at: { x: 9, y: 0, w: 3, h: 2 }, wells: { field: [trades.book] }, format: { mode: list },
                               filters: [{ field: trades.desk, op: in, values: [DESK-B] }] }
+                          - { id: rows, type: table, title: Trades, at: { x: 0, y: 2, w: 12, h: 4 }, wells: { columns: [trades.tradeId, trades.desk, Notional] } }
                     """);
             Files.writeString(reports.resolve("uses-restricted.report.yaml"), "report: uses-restricted\nmodel: restricted@1\npages:\n  - id: p\n    visuals:\n"
                     + "      - { id: n, type: card, at: { x: 0, y: 0, w: 3, h: 2 }, wells: { values: [Trades] } }\n");
@@ -600,6 +602,73 @@ class BiReportApiTest {
         assertThat(level.path("columns").size()).isEqualTo(a.path("columns").size() - 1);
         JsonNode plain = draft(wes(), "{ id: s, type: sunburst" + AT + ", wells: { axis: [trades.desk, trades.book], values: [Notional] } }", "s", DAY);
         assertThat(plain.path("levels").isMissingNode()).as("no colour measure, no levels").isTrue();
+    }
+
+    // ---- one LoweredHost.rows: the rows behind a mark, a table read whole for a file, the Arrow stream ----------------------------------
+
+    /** What an answer's rows are, in short: the columns, the count and a hash of the rows (the rows themselves were compared on the old builder before it was retired for them). */
+    static String rec(JsonNode a) throws Exception {
+        java.security.MessageDigest sha = java.security.MessageDigest.getInstance("SHA-256");
+        StringBuilder cols = new StringBuilder();
+        a.path("columns").forEach(c -> cols.append(c.path("name").asText()).append(c.path("masked").asBoolean() ? "*" : "").append(','));
+        return cols + "|" + a.path("rows").size() + "|" + java.util.HexFormat.of().formatHex(sha.digest(a.path("rows").toString().getBytes(StandardCharsets.UTF_8))).substring(0, 16);
+    }
+
+    static String hash(byte[] b) throws Exception {
+        return java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(b)).substring(0, 16);
+    }
+
+    JsonNode ask(String report, String who, String visual, String state) throws Exception {
+        com.fasterxml.jackson.databind.node.ObjectNode st = (com.fasterxml.jackson.databind.node.ObjectNode) json.readTree(state);
+        if (!st.has("dates")) {
+            st.putObject("dates").put("from", "2026-10-08").put("to", "2026-10-08");
+        }
+        return ok(call("POST", "/api/v1/bi/reports/" + report + "/query", who, "{\"page\":\"main\",\"visual\":\"" + visual + "\",\"state\":" + st + "}"));
+    }
+
+    static final String LAKE = "file:report:lake-report";
+    static final String TWO = "file:report:slicer-lists";
+
+    @Test @Order(17)
+    void theRowsBehindAMarkAreTheSameRowsTheOldBuilderGaveAndAreServedAsTheReader() throws Exception {
+        var soft = new org.assertj.core.api.SoftAssertions();
+        JsonNode b = ask(LAKE, rita(), "by-desk", "{\"rows\":{\"field\":\"trades.desk\",\"values\":[\"DESK-B\"]}}");
+        soft.assertThat(b.path("servedBy").asText()).isEqualTo("sutra");
+        soft.assertThat(rec(b)).as("a mark: the rows of desk B").isEqualTo("trades.id,trades.tradeId,trades.desk,trades.book,trades.currency,trades.notional,trades.mtm,trades.tradeDate,trades.businessDate,|8|5627a65b21928a1e");
+        soft.assertThat(rec(ask(LAKE, rita(), "by-desk", "{\"rows\":true,\"limit\":7}"))).as("every row of the table, cut at the reader's limit").isEqualTo("trades.id,trades.tradeId,trades.desk,trades.book,trades.currency,trades.notional,trades.mtm,trades.tradeDate,trades.businessDate,|7|ebb3f83931c7c414");
+        soft.assertThat(rec(ask(LAKE, ann(), "by-desk", "{\"rows\":true,\"limit\":3}"))).as("masked for the reader").isEqualTo("trades.id,trades.tradeId,trades.desk,trades.book,trades.currency,trades.notional,trades.mtm*,trades.tradeDate,trades.businessDate,|3|2ede1ddf8e15828e");
+        soft.assertThat(rec(ask(LAKE, hana(), "by-desk", "{\"rows\":true}"))).as("the reader's row rule").isEqualTo("trades.id,trades.tradeId,trades.desk,trades.book,trades.currency,trades.notional,trades.mtm,trades.tradeDate,trades.businessDate,|8|93f81a333586c394");
+        soft.assertThat(rec(ask(LAKE, rita(), "by-desk", "{\"drill\":[\"DESK-A\"],\"rows\":true}"))).as("under a drill-down path").isEqualTo("trades.id,trades.tradeId,trades.desk,trades.book,trades.currency,trades.notional,trades.mtm,trades.tradeDate,trades.businessDate,|8|93f81a333586c394");
+        soft.assertThat(rec(ask(LAKE, rita(), "total", "{\"slicers\":{\"ccy\":[\"EUR\"]},\"rows\":true}"))).as("under a slicer").isEqualTo("trades.id,trades.tradeId,trades.desk,trades.book,trades.currency,trades.notional,trades.mtm,trades.tradeDate,trades.businessDate,|12|48af620d9e9c70c0");
+        soft.assertThat(rec(ask(TWO, rita(), "total", "{\"rows\":{\"field\":\"trades.book\",\"values\":[\"BOOK-2\"]}}"))).as("the report's own filter and a mark").isEqualTo("trades.id,trades.tradeId,trades.desk,trades.book,trades.currency,trades.notional,trades.mtm,trades.tradeDate,trades.businessDate,|8|5627a65b21928a1e");
+        soft.assertThat(rec(ask(TWO, rita(), "total", "{\"slicers\":{\"desk\":[\"DESK-B\"]},\"rows\":true}"))).as("another report, a slicer").isEqualTo("trades.id,trades.tradeId,trades.desk,trades.book,trades.currency,trades.notional,trades.mtm,trades.tradeDate,trades.businessDate,|8|5627a65b21928a1e");
+        soft.assertAll();
+    }
+
+    @Test @Order(18)
+    void aTableReadWholeForAFileIsTheSameRowsTheOldBuilderGave() throws Exception {
+        var soft = new org.assertj.core.api.SoftAssertions();
+        String state = "\"state\":{\"dates\":{\"from\":\"2026-10-08\",\"to\":\"2026-10-08\"}}";
+        byte[] lake = call("POST", "/api/v1/export/csv", rita(), "{\"type\":\"report\",\"id\":\"" + LAKE + "\",\"page\":\"main\",\"visual\":\"rows\"," + state + "}").andReturn().getResponse().getContentAsByteArray();
+        soft.assertThat(new String(lake, StandardCharsets.UTF_8).lines().count()).as("every row (the screen's visual is cut at 5), and the header").isEqualTo(25);
+        soft.assertThat(hash(lake)).isEqualTo("028b4186667faf56");
+        byte[] masked = call("POST", "/api/v1/export/csv", ann(), "{\"type\":\"report\",\"id\":\"" + LAKE + "\",\"page\":\"main\",\"visual\":\"rows\"," + state + "}").andReturn().getResponse().getContentAsByteArray();
+        soft.assertThat(hash(masked)).isEqualTo("028b4186667faf56");
+        byte[] two = call("POST", "/api/v1/export/csv", rita(), "{\"type\":\"report\",\"id\":\"" + TWO + "\",\"page\":\"main\",\"visual\":\"rows\"," + state + "}").andReturn().getResponse().getContentAsByteArray();
+        soft.assertThat(hash(two)).as("the report's own filter").isEqualTo("119272ec3e84ad5f");
+        soft.assertAll();
+    }
+
+    @Test @Order(19)
+    void theArrowStreamOfAVisualIsTheSameRowsTheOldBuilderGave() throws Exception {
+        var soft = new org.assertj.core.api.SoftAssertions();
+        String state = "\"state\":{\"dates\":{\"from\":\"2026-10-08\",\"to\":\"2026-10-08\"}}";
+        for (String[] c : new String[][] {{LAKE, "rita", "by-desk", "3||7b030e848a5085d9"}, {LAKE, "ann", "rows", "5||8f66c3755488bcd0"}, {TWO, "rita", "rows", "16||49e8a9fd15ff16ba"}, {LAKE, "rita", "pgrid", "24||e9e15cc9605b0a71"}}) {
+            var res = call("POST", "/api/v1/bi/reports/" + c[0] + "/query?format=arrow", c[1].equals("rita") ? rita() : ann(), "{\"page\":\"main\",\"visual\":\"" + c[2] + "\"," + state + "}").andReturn().getResponse();
+            soft.assertThat(res.getStatus()).isEqualTo(200);
+            soft.assertThat(res.getHeader("X-Bi-Rows") + "|" + res.getHeader("X-Bi-Masked") + "|" + hash(res.getContentAsByteArray())).as(c[0] + " " + c[1] + " " + c[2]).isEqualTo(c[3]);
+        }
+        soft.assertAll();
     }
 
     @Autowired com.ash.drishtiplatform.framework.server.analytics.host.runs.RunQuestionSource reportService;   // the platform's port; the hosted module answers behind it
