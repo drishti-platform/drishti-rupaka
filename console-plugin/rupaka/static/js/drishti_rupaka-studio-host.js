@@ -40,6 +40,12 @@
       });
     });
   }
+  /** SHA-256 of the UTF-8 text, lower-case hex (the passage route's textDigest). */
+  function sha256(text) {
+    return g.crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)).then(function (b) {
+      return Array.prototype.map.call(new Uint8Array(b), function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
+    });
+  }
   var api = function (m, p, b, s) { return call(m, '/bi/api' + p, b, s); };
   var itemPath = function (id) { return '/items/' + String(id).split('/').map(encodeURIComponent).join('/'); };
 
@@ -100,7 +106,20 @@
           var poll = setInterval(function () { if (!D.addData.element()) { clearInterval(poll); resolve({ added: added }); } }, 300);
         });
       },
-      passage: function () { return Promise.resolve({ state: 'none', words: 'Describing a page in words arrives with the GenAI release; until then, write in the Advanced text.' }); }
+      /* The strict passage pipeline (no model): op = read | compose | answer | describe; args = {passage, text?, textDigest?, name?, take?, takeIds?, answers?, confirm?, panel?}. The text and the
+         model default to the draft the host holds. A person without rupaka:passage is told so in words (state "denied"), never a failed pane. */
+      passage: function (op, args) {
+        var a = args || {}, body = { op: op, text: a.text !== undefined ? a.text : (st.latest || st.text || '') }, ref = modelOf(body.text);
+        Object.keys(a).forEach(function (k) { if (k !== 'text') { body[k] = a[k]; } });
+        if (ref && !body.models) { body.models = [ref]; }
+        return sha256(body.text).then(function (d) {
+          if (!body.textDigest) { body.textDigest = d; }                               // the digest of the text as held: the server refuses a text that moved on
+          return api('POST', '/studio/passage', body);
+        }).catch(function (e) {
+          if (e && e.status === 403) { return { state: 'denied', words: 'Describing a page in words needs the permission rupaka:passage; ask an administrator.' }; }
+          throw e;
+        });
+      }
     };
     return host;
   }

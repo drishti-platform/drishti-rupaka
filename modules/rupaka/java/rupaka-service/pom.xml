@@ -33,6 +33,7 @@
     <dependency><groupId>com.ash.drishtiplatform.api</groupId><artifactId>drishti-kernel-api</artifactId></dependency>
     <dependency><groupId>com.ash.drishtiplatform.api</groupId><artifactId>drishti-analytics-api</artifactId></dependency>
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-server</artifactId></dependency>
+    <dependency><groupId>com.ash.drishtiplatform.rachana</groupId><artifactId>rachana-brief</artifactId><version>${drishti.rachana.version}</version></dependency>   <!-- the strict passage pipeline (W8c): pure Java, no model -->
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-server</artifactId><type>test-jar</type><scope>test</scope></dependency>
     <dependency><groupId>com.ash.drishtiplatform.framework</groupId><artifactId>drishti-testkit</artifactId><scope>test</scope></dependency>
     <dependency><groupId>com.ash.drishtiplatform.rachana</groupId><artifactId>rachana-conformance-cases</artifactId><scope>test</scope></dependency>   <!-- spec/1/analytic-format, for the keys guard -->
