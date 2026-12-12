@@ -47,18 +47,28 @@
     const E = views();
     if (!res.view) { return said(host, spec, 'The server says the Sutra painter draws "' + spec.id + '" but sent no view of it.'); }
     if (!E || typeof E.paint !== 'function') { return said(host, spec, 'The views library did not load, so "' + spec.id + '" cannot be drawn (the server asked the Sutra painter).'); }
+    const panels = (res.view && res.view.panels) || [];
+    panels.forEach((p) => { if (p) { p.title = ''; } });
+    const fill = (into) => { Object.keys(into).forEach((k) => { delete into[k]; }); Object.keys(res.viewFields || {}).forEach((c) => { into[res.viewFields[c]] = c; }); return into; };      // the field of the view's rows -> the answer's column name (viewFields: column -> field)
+    const was = host.__sutra;
+    if (ctx.update && was && was.box.parentNode === host) {                  // a live redraw: the painted view takes the new answer in place (a chart is updated, not torn down, so a click that began on a mark still lands on it)
+      fill(was.names);
+      was.handle.update(res.view);
+      return was.api;
+    }
     B.clear(host);
     const box = B.h('div', { class: 'bi-sutra', 'data-sutra': spec.id });
     host.appendChild(box);
-    const names = {};                           // the field of the view's rows -> the answer's column name (viewFields: column -> field)
-    Object.keys(res.viewFields || {}).forEach((c) => { names[res.viewFields[c]] = c; });
-    const panels = (res.view && res.view.panels) || [];
+    const names = fill({});                // the visual's own head already carries the title: a second one inside the card pushed a metric's figure out of its box (the blank card)
     const linked = ctx.linked && panels.some((p) => p && p.interact) ? ctx.linked : null;       // a panel with `interact`: the linked brush owns its marks
     if (ctx.owned) { ctx.owned(spec.id, names, !!linked); }
     const handle = E.paint(box, res.view, { complete: true, header: 'none', controls: false, shadow: false, validate: 'off', density: 'compact', linked: linked || undefined });
-    handle.on('point', (d) => { if (!linked && ctx.onMark && d && d.panel === String(spec.id)) { ctx.onMark({ visual: spec.id, field: names[d.field] || d.field, value: d.value, label: d.label }); } });
-    handle.on('select', (d) => { if (!linked && ctx.onBrush && d && d.panel === String(spec.id)) { ctx.onBrush({ visual: spec.id, field: names[d.field] || d.field, values: d.values, range: d.range === true }); } });
-    return { dispose() { if (ctx.owned) { ctx.owned(spec.id, null, false); } if (ctx.quiet) { ctx.quiet(() => handle.dispose()); } else { handle.dispose(); } }, resize() {} };
+    const brushed = () => !!linked && !!box.querySelector('.dl-brush');          // the linked brush owns the marks once it has laid its overlay on the chart; a chart it cannot overlay (a canvas the brush part does not know) keeps the page's own mark and brush handlers
+    handle.on('point', (ev) => { const d = ev && ev.detail ? ev.detail : ev; if (!brushed() && ctx.onMark && d && d.panel === String(spec.id)) { ctx.onMark({ visual: spec.id, field: names[d.field] || d.field, value: d.value, label: d.label }); } });
+    handle.on('select', (ev) => { const d = ev && ev.detail ? ev.detail : ev; if (!brushed() && ctx.onBrush && d && d.panel === String(spec.id)) { ctx.onBrush({ visual: spec.id, field: names[d.field] || d.field, values: d.values, range: d.range === true }); } });
+    const api = { dispose() { host.__sutra = null; if (ctx.owned) { ctx.owned(spec.id, null, false); } if (ctx.quiet) { ctx.quiet(() => handle.dispose()); } else { handle.dispose(); } }, resize() {} };
+    host.__sutra = { box, handle, names, api };
+    return api;
   };
 
   const draw = V.draw;

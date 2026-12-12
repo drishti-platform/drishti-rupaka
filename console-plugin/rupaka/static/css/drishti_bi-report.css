@@ -196,3 +196,7 @@ h3.bi-text { font-size: var(--d-fs-17_6); }
 .bi-personal-badge { border-color: var(--d-accent); }
 /* The bridge host kind rupaka.report (Views panel): the report's own chart has a height inside the host panel (it was Elements' css before the kind left Elements). */
 .bi-sutra .bi-chart { width: 100%; height: calc(var(--dv-rows, 9) * var(--dv-row, 28px)); min-height: 180px; }
+
+/* A painted visual sits in the page's own card: its head carries the title, so the panel inside has no head of its own and little padding (a metric's figure stays inside a card of two grid rows) */
+.bi-sutra .dv-panel:not(.dv-has-title) > .dv-panel-h { display: none; }
+.bi-vis-card .bi-sutra .dv-panel-b { padding: 2px 8px; }
