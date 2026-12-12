@@ -67,7 +67,7 @@ import java.util.function.BiConsumer;
 final class FoldExecute {
 
     private static final ObjectMapper JSON = new ObjectMapper();
-    private static final List<Map.Entry<String, MqHarness.Reader>> PERSONS = List.of(
+    static final List<Map.Entry<String, MqHarness.Reader>> PERSONS = List.of(
             Map.entry("desk-head", new MqHarness.Reader("hana", true, "", List.of("desk-head"))),
             Map.entry("risk", MqHarness.RITA),
             Map.entry("analyst", MqHarness.ANN),

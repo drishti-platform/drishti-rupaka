@@ -86,11 +86,13 @@ class ReportFoldEquivalenceTest {
     /**
      * The features of the plans of the reports whose tables were not run (the old model form does not load in the sample lake) that no report whose tables were run
      * has, by feature, with what would cover it. The coverage check asks that this map is exactly what is uncovered: a new gap fails it, and so does a covered one.
-     * It is empty: the features the tutorial reports hold that the others did not (field parameters, a statement page with its group-by and page break, report tests) are
+     * It holds the two features of the dataset-bound fixtures until lanes B and C run them (see the entries). Otherwise it is empty: the features the tutorial reports hold that the others did not (field parameters, a statement page with its group-by and page break, report tests) are
      * run by {@code fold-fixtures/fold-fp-statement.report.yaml} on the model {@code fold-fp} (a model with field parameters that loads in the sample lake); see the
      * class comment for what is proven of each.
      */
-    private static final Map<String, String> UNCOVERED = Map.of();
+    private static final Map<String, String> UNCOVERED = Map.of(
+            "report:links", "fold-ds-two: its tables are not run by this proof until the dataset-bound reports are on the Sutra path (i10b lanes B and C); the old builder's answers are recorded in FoldDatasetFixturesTest",
+            "visual:own-dataset", "fold-ds-two: as report:links");
 
     private static final Path GOLDEN = Path.of("src/test/resources/bi/migrator/fold-equivalence.tsv");
 
