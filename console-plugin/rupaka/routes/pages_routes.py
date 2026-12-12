@@ -94,6 +94,12 @@ async def designer(request: Request):
     """The designer's start: your report drafts, and a new report on a dataset."""
     return _page(request, "bi/designer.html", "designer")
 
+@router.get("/bi/studio")
+async def studio_start(request: Request):
+    """The canvas's start page: your report drafts (opened in the canvas) and a new report on a model. Drawn by ``drishti_rupaka-studio-home.js`` with Elements' own controls."""
+    return _page(request, "bi/studio_start.html", "studio", STUDIO_ELEMENTS=STUDIO_ELEMENTS)
+
+
 @router.get("/bi/studio/{item:path}")
 async def studio_canvas(request: Request, item: str):
     """The canvas (Rachana Studio, layout B) on one report item: the item's Sutra, or an old report converted when it is opened and written only when you save, as a new item. The

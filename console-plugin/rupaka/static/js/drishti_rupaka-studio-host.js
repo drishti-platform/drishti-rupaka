@@ -130,5 +130,5 @@
     };
     return host;
   }
-  g.Drishti.rupakaStudioHost = { make: make, PORT: PORT, modelOf: modelOf, offerOf: offerOf };
+  g.Drishti.rupakaStudioHost = { make: make, api: api, call: call, PORT: PORT, modelOf: modelOf, offerOf: offerOf };
 })(typeof window !== 'undefined' ? window : globalThis);

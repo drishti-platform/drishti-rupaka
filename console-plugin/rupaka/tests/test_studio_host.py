@@ -121,3 +121,40 @@ def test_the_page_the_route_and_the_plugin_files_agree():
     pin = routes.split('STUDIO_ELEMENTS = "')[1].split('"')[0]
     assert pin.count("+") == 0 and "-dev." in pin, "a dev pack is labelled X.Y.Z-dev.<sha7>, never with a +"
     assert 'data-open-canvas' in (PLUGIN / "templates/bi/design.html").read_text(encoding="utf-8"), "the old designer links to the canvas"
+
+
+HOME = PLUGIN / "static/js/drishti_rupaka-studio-home.js"
+HOME_SCRIPT = r"""
+global.window = global; global.Drishti = {};
+require(%(host)s); require(%(home)s);
+const S = window.Drishti.rupakaStudioStart, out = {};
+out.slug = [S.slug('Sales by Region'), S.slug('2026 plan'), S.slug('x'), S.slug('  '), S.slug('A'.repeat(80)).length <= 64];
+out.starter = S.starter('Sales "by" region', 'trades@1');
+out.choices = S.choicesOf({ models: [{ name: 'trades', title: 'Trades', query: 'trades@2' }, { name: 'old', kind: 'compat' }], items: [{ name: 'mine', title: 'Mine' }], packs: [{ pack: 'eco', name: 'eco.gdp', title: 'GDP', columns: 3 }, { pack: 'eco', name: 'eco.none', columns: 0 }] }).map((c) => [c.group, c.ref, c.label]);
+out.writable = S.writable([{ id: 'ws1', name: 'Risk', role: 'member' }, { id: 'p', name: 'Me', personal: true, role: 'admin' }, { id: 's', name: 'Shipped', shipped: true, role: 'admin' }, { id: 'v', name: 'View', role: 'viewer' }]);
+out.drafts = S.draftsOf([{ ws: { id: 'me', name: 'Me (private)' }, items: [{ id: 'a', kind: 'report', title: 'A', status: 'draft' }, { id: 'b', kind: 'dataset', title: 'B' }] }]);
+console.log(JSON.stringify(out));
+"""
+
+
+@needs_node
+def test_the_start_page_makes_a_kebab_name_a_starter_sutra_and_lists_what_the_person_may_use():
+    r = subprocess.run([node, "-e", HOME_SCRIPT % {"host": json.dumps(str(PLUGIN / "static/js/drishti_rupaka-studio-host.js")), "home": json.dumps(str(HOME))}], capture_output=True, text=True, timeout=60)
+    assert r.returncode == 0, r.stderr
+    o = json.loads(r.stdout.strip().splitlines()[-1])
+    assert o["slug"] == ["sales-by-region", "report-2026-plan", "report-x", "report", True], "the Sutra name is kebab, starts with a letter, at most 64"
+    assert o["starter"] == 'rachana: 1.7\nsutra: sales-by-region\nmodel: "trades@1"\npage:\n  title: "Sales \\"by\\" region"\npanels: []\n'
+    assert o["choices"] == [["Models", "trades@2", "Trades (trades@2)"], ["Your datasets", "dataset:mine", "Mine (dataset:mine)"], ["Pack eco", "dataset:eco.gdp", "GDP (dataset:eco.gdp)"]], "models first, a compat model and an empty dataset left out"
+    assert o["writable"] == [{"id": "me", "name": "Me (private)"}, {"id": "ws1", "name": "Risk"}], "the shipped folder and a viewer's workspace are not offered; the private one first"
+    assert o["drafts"] == [{"id": "a", "title": "A", "status": "draft", "workspace": "Me (private)"}]
+
+
+def test_the_start_page_route_template_and_plugin_files_agree():
+    routes = (PLUGIN / "routes/pages_routes.py").read_text(encoding="utf-8")
+    assert '@router.get("/bi/studio")' in routes and "bi/studio_start.html" in routes
+    plugin = (PLUGIN / "plugin.yaml").read_text(encoding="utf-8")
+    assert "/bi/studio," in plugin and "bi/studio_start.html" in plugin and "css/drishti_rupaka-studio-start.css" in plugin
+    page = (PLUGIN / "templates/bi/studio_start.html").read_text(encoding="utf-8")
+    for needle in ("drishti_rupaka-studio-home.js", "drishti_rupaka-studio-host.js", "drishti_rupaka-studio-start.css", 'id="studio-start"', "STUDIO_ELEMENTS"):
+        assert needle in page, needle
+    assert "<script>" not in page and " style=" not in page, "the console's policy allows no inline script or style"
