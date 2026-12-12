@@ -25,7 +25,7 @@
   'use strict';
   const B = window.drishtiBi;
   const V = (B.visuals = B.visuals || {});
-  const views = () => window.Drishti && window.Drishti.elements && window.Drishti.elements.views;
+  const views = () => window.Drishti && window.Drishti.elements && window.Drishti.elements.views_core;
   const pages = {};                           // visual id -> the page's context of the visual being painted (the bridge draws with the page's formats and palette)
 
   /** The error of a visual that cannot be painted, in words, in the visual's own frame. */

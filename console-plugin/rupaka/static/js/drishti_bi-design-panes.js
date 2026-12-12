@@ -152,7 +152,7 @@
       if (sig !== drawn) {
         drawn = sig;
         if (outline) { outline.setData(data); } else {
-          outline = new window.Drishti.elements.tree.TreeOutline(tree, { data, title: 'Field', label: 'Fields', density: 'compact', fitRows: 5000, fill: true,
+          outline = new window.Drishti.elements.tree_core.TreeOutline(tree, { data, title: 'Field', label: 'Fields', density: 'compact', fitRows: 5000, fill: true,
             text: (n) => n.data.words || n.label,
             marks,
             startOpen: (n) => !n.data.closed && !fieldOf(n),
@@ -593,7 +593,7 @@
           B.clear(list);
           if (!picked) { return; }
           const chosen = typed();
-          const sub = new window.Drishti.elements.inputs.Form(list, { embedded: true, label: 'Values', schema: { type: 'object', properties: {
+          const sub = new window.Drishti.elements.inputs_forms.Form(list, { embedded: true, label: 'Values', schema: { type: 'object', properties: {
             chosen: { type: 'array', title: 'Values', items: { type: 'string', enum: picked }, widget: 'checkboxes', optionHook: 'pick-value' } } }, value: { chosen: picked.filter((x) => chosen.indexOf(x) >= 0) } });
           sub.on('change', () => { const keep = typed().filter((x) => picked.indexOf(x) < 0); form.setField('values', keep.concat(sub.getField('chosen') || []).join(', ') || undefined); });
         };
@@ -610,7 +610,7 @@
         draw();
         return { el: box };
       } };
-      const form = new window.Drishti.elements.inputs.Form(host, { schema, value, widgets, submitLabel: cur ? 'Update the filter' : 'Add the filter', resetButton: false, label: 'Filter',
+      const form = new window.Drishti.elements.inputs_forms.Form(host, { schema, value, widgets, submitLabel: cur ? 'Update the filter' : 'Add the filter', resetButton: false, label: 'Filter',
         onSubmit: (v) => {
           const f = { field: v.field, op: v.op };
           const type = (B.column(D.idx, v.field) || {}).type;

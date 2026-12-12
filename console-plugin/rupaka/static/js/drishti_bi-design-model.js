@@ -235,7 +235,7 @@
     const search = pane.querySelector('[data-fields-search]');
     pane.insertBefore(box, search);
     // the name and the formula: a drishti-inputs Form; the formula's widget holds the ExpressionEditor (a one-line Rachana code editor)
-    const form = new window.Drishti.elements.inputs.Form(fields, { embedded: true, label: 'New measure for this report', schema: { type: 'object', properties: {
+    const form = new window.Drishti.elements.inputs_forms.Form(fields, { embedded: true, label: 'New measure for this report', schema: { type: 'object', properties: {
       name: { type: 'string', title: 'Name', placeholder: 'MTM per trade', hook: 'data-lm-name' },
       formula: { type: 'string', title: 'Formula', widget: 'lm-formula' } } },
     widgets: { 'lm-formula': (w) => { const holder = h('div', { class: 'bi-lm-formula' }, expr); expr.id = w.id; return { el: holder, input: expr }; } } });
