@@ -419,6 +419,23 @@ public final class LoweredHost {
         return marks;
     }
 
+    /**
+     * The model query as the host asks it of a Perspective or Python panel: with the table's row key after the fields ({@link #keyed}), so what is sized or shared for the visual
+     * is what is asked. Any other panel's query is returned as it is.
+     */
+    public static com.ash.drishtiplatform.api.analytics.ModelQuery asAsked(com.ash.drishtiplatform.api.analytics.ModelQuery q, Dataset ds, Panel panel) {
+        if (panel == null || !keyedGroup(panel)) {
+            return q;
+        }
+        List<String> fields = new ArrayList<>(q.fields());
+        Map<String, Object> mq = new LinkedHashMap<>();
+        Map<String, Object> select = new LinkedHashMap<>();
+        select.put("fields", fields);
+        mq.put("select", select);
+        keyed(mq, ds, "perspective".equals(group(panel)));
+        return new com.ash.drishtiplatform.api.analytics.ModelQuery(fields, q.measures(), q.filters(), q.from(), q.to(), q.orderBy(), q.limit(), q.layer(), q.detail());
+    }
+
     /** A Perspective or Python panel reads the table's own rows: they carry the table's row id (a Perspective panel of a live table also its change counter). */
     private static boolean keyedGroup(Panel panel) {
         String g = group(panel);
