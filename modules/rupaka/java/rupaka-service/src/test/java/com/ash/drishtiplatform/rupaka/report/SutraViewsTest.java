@@ -188,6 +188,18 @@ class SutraViewsTest {
         assertTrue(view.contains("ok") && view.contains("warn") && view.contains("bad"), "within, near and over as ok, warn and bad: " + view);
     }
 
+    /** Rachana 1.8.0 (b2540f19: {@code Rachana.at(level)} reads the format names at the level a Sutra declares) makes the parser workaround of 0.9.0 unneeded: a level 1.7 name (amount, pct, share) compiles without it. */
+    @Test
+    void aLevel17FormatNameCompilesWithNoParserWorkaround() throws Exception {
+        String source = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/ash/drishtiplatform/rupaka/report/SutraViews.java"));
+        assertTrue(!source.contains(".parser().formats("), "the static workaround over the parser's format names is gone");
+        Map<String, Object> typed = Map.of("columns", List.of(Map.of("name", "n", "type", "decimal")), "rows", List.of(List.of(0.25)), "meta", Map.of());
+        for (String name : List.of("amount", "pct", "share")) {
+            SutraViews.Painted p = SutraViews.panel(visual("table", Map.of("columns", List.of("n")), Map.of("format", name)), typed, List.of(), null);
+            assertNotNull(p, name);
+        }
+    }
+
     @SuppressWarnings("unchecked")
     @Test
     void aFigureWithNoNamedFormatIsGroupedAsTheOldPagePrintedIt() {

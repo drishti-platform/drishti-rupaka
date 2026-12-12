@@ -147,7 +147,7 @@ def test_the_page_the_route_and_the_plugin_files_agree():
     routes = (PLUGIN / "routes/pages_routes.py").read_text(encoding="utf-8")
     assert '"/bi/studio/{item:path}"' in routes and 'STUDIO_ELEMENTS = "' in routes
     pin = routes.split('STUDIO_ELEMENTS = "')[1].split('"')[0]
-    assert pin.count("+") == 0 and "-dev." in pin, "a dev pack is labelled X.Y.Z-dev.<sha7>, never with a +"
+    assert pin.count("+") == 0 and "-dev" not in pin, "a release pins the released pack (X.Y.Z), never a dev pack, and a label has no +"
     assert 'data-open-canvas' in (PLUGIN / "templates/bi/design.html").read_text(encoding="utf-8"), "the old designer links to the canvas"
 
 

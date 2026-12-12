@@ -64,10 +64,6 @@ public final class SutraViews {
     private static final Set<String> ROWLESS = Set.of("metric", "gauge");
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final Rachana RACHANA = Rachana.at(ReportMigrator.LEVEL, RachanaOptions.DEFAULTS, Profile.core());
-    static {
-        // Rachana.at(level) builds the parser over the base level's format names, so a name of level 1.7 (amount, pct, share) is "unknown" to it: the parser checks the names this instance's level holds
-        RACHANA.parser().formats(RACHANA.formats()::has, RACHANA.formats()::names);
-    }
     private static final ViewBuilder BUILDER = new ViewBuilder(RACHANA.compiler(), RACHANA.formats(), new Binder(RACHANA.compiler(), RACHANA.formats()), TableProvider.NONE,
             BusinessDays.of(LocalDate.of(2000, 1, 3), BusinessCalendar.of("WEEKENDS")), Duration.ofSeconds(2));
 
