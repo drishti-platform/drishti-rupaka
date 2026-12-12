@@ -28,7 +28,6 @@
     if (!btn || !list) { return; }
     const admin = btn.getAttribute('data-admin') === 'yes';
     const refOf = (t) => 'dataset:' + (t.scope === 'shared' ? '' : 'personal:') + t.name;
-    const url = (p) => (typeof W.drishti_url === 'function' ? W.drishti_url(p) : p);
     let tables = [];
 
     const inPane = (t) => D.extraEntries().some((e) => e.ref === refOf(t) || e.id === refOf(t));
@@ -44,15 +43,15 @@
       });
     }
     function load() {
-      return W.fetch(url('/data/mine/api/tables'), { credentials: 'same-origin', headers: { Accept: 'application/json' } })
+      return W.fetch(drishti_url('/data/mine/api/tables'), { credentials: 'same-origin', headers: { Accept: 'application/json' } })
         .then((r) => (r.ok ? r.json() : { tables: [] })).then((r) => { tables = r.tables || []; draw(); }).catch(() => { tables = []; draw(); });
     }
     function use(t) {
       return D.addDataset(refOf(t)).then(draw);
     }
-    function open(fileName) {
+    function open(file) {
       if (!(W.Drishti && W.Drishti.addData)) { D.say('The Add data drawer did not load.', true); return; }
-      W.Drishti.addData.open({ admin, fileName: fileName || '', onDone: (entry) => { load().then(() => use(entry)); } });
+      W.Drishti.addData.open({ admin, file: file || null, onDone: (entry) => { load().then(() => use(entry)); } });
     }
     btn.addEventListener('click', () => open(''));
     const hasFile = (e) => e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], 'Files') >= 0;
@@ -62,7 +61,7 @@
     pane.addEventListener('drop', (e) => {
       btn.classList.remove('over');
       const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-      if (f) { e.preventDefault(); e.stopPropagation(); open(f.name); }                  // handled here, once: no page-wide drop handler opens it again
+      if (f) { e.preventDefault(); e.stopPropagation(); open(f); }                  // handled here, once: no page-wide drop handler opens it again
     });
     D.on && D.on('model', (what) => { if (what === 'datasets') { draw(); } });
     load();
