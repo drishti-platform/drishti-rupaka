@@ -23,6 +23,7 @@ from urllib.parse import quote
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse, RedirectResponse, Response
 
+from core import personal_data
 from core.backend import BackendError
 from core.csrf import json_body
 from routes.bi_routes import QUERY_WAIT_SECONDS, _page, _problem
@@ -69,8 +70,20 @@ async def environments(request: Request):
 @router.get("/bi/r/{item}/{page}")
 async def report(request: Request, item: str, page: str = ""):
     """A report, drawn by ``drishti_bi-report.js``: its pages are tabs, its visuals ask the server for their data one query at a time (phase 3). Every report page has
-    the strict policy: no WebAssembly (wave B, ARCHITECTURE.md §28 P3: the servers compute, the browser draws)."""
-    return _page(request, "bi/report.html", "report", item=item, report_page=page)
+    the strict policy: no WebAssembly (wave B, ARCHITECTURE.md §28 P3: the servers compute, the browser draws).
+
+    A report that reads a personal table (``personal:<name>``, docs/guides/DATA_GUIDE.md "Declared tables") carries a mark for its owner and, for anyone
+    else, a refusal in words (core/personal_data.py): the server resolves a personal id in the reader's own catalogue alone, so to another person the
+    table is simply unknown, and the page says why instead of drawing errors."""
+    personal: dict = {}
+    if (getattr(request.state, "bi_me", None) or {}).get("enabled"):
+        try:
+            backend = request.app.state.backend
+            got = await backend.bi("GET", "/reports/" + quote(_board_as_report(item), safe=":"), ident(request))
+            personal = await personal_data.notice(backend, ident(request), got)
+        except BackendError:
+            personal = {}                                                # an unreadable report is the page's own refusal to say
+    return _page(request, "bi/report.html", "report", item=item, report_page=page, personal=personal)
 
 
 @router.get("/bi/designer")

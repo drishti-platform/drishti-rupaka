@@ -23,12 +23,16 @@
 <header class="bi-head"><div class="bi-title-row"><h1 data-title>Report</h1>
     <a class="btn-pill btn-ghost bi-design-link" data-design href="{{ BASE }}/bi/designer"><i class="bi bi-pencil-square" aria-hidden="true"></i> Design</a></div>
   <p class="text-muted-d" data-desc></p>
-  <p class="bi-badges" data-badges></p></header>
+  <p class="bi-badges" data-badges>{% if personal and not personal.refused %}<span class="bi-badge bi-personal-badge" data-personal-badge><i class="bi bi-person-lock" aria-hidden="true"></i> personal data</span>{% endif %}</p></header>
+{% if personal %}<section class="bi-sec bi-personal{{ ' bi-refused' if personal.refused else '' }}" data-personal-data{% if personal.refused %} data-refused role="alert"{% else %} role="status"{% endif %} aria-labelledby="rPers">
+  <h2 id="rPers"><i class="bi bi-person-lock" aria-hidden="true"></i> {{ 'Personal data: not shown to you' if personal.refused else 'Personal data' }}</h2>
+  <p data-personal-words>{{ personal.words }}</p>
+  <p><a class="btn-pill btn-ghost" href="{{ BASE }}/data/mine" data-personal-mydata>Open My data</a></p></section>{% endif %}
 <p class="bi-msg" data-msg role="status" aria-live="polite"></p>
 <span class="visually-hidden" data-live role="status" aria-live="polite"></span>
 <p class="bi-warn bi-run-banner" data-run-banner role="status" hidden></p>
 <section class="bi-sec bi-problems" data-problems hidden aria-labelledby="rProb"><h2 id="rProb">This report cannot be drawn yet</h2><ul class="bi-warn"></ul></section>
-<div data-report data-ready="">
+<div data-report data-ready=""{% if personal and personal.refused %} hidden{% endif %}>
   {# phase 5: shown only for a report over a live table; drishti_bi-report.js fills it from the report's stream #}
   <div class="bi-live-bar" data-live-bar hidden>
     <span class="bi-live-state" data-live-state="connecting" role="status" aria-live="polite"><span class="bi-live-dot" aria-hidden="true"></span><span data-live-text>Connecting</span></span>
