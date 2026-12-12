@@ -63,6 +63,8 @@ public final class BiReportService implements RunQuestionSource {
     private final BiService bi;
     private final DatasetService datasets;
     private final BiReportProperties props;
+    @com.ash.drishtiplatform.api.kernel.module.EngineWide("how many answers each way of serving has given since start: a counter of the service, never of a person")
+    private final Map<String, java.util.concurrent.atomic.LongAdder> servedCount = new java.util.concurrent.ConcurrentHashMap<>();
     private volatile com.ash.drishtiplatform.framework.server.bi.mq.ModelCatalog catalog;
     private volatile com.ash.drishtiplatform.framework.server.analytics.host.mq.MqService mq;
 
@@ -73,6 +75,13 @@ public final class BiReportService implements RunQuestionSource {
     public void serving(com.ash.drishtiplatform.framework.server.bi.mq.ModelCatalog catalog, com.ash.drishtiplatform.framework.server.analytics.host.mq.MqService mq) {
         this.catalog = catalog;
         this.mq = mq;
+    }
+
+    /** How many answers each way of serving has given since start: {@code sutra}, {@code statement} and one count per {@code old:<reason>} ({@link OldBuilder}). */
+    public Map<String, Long> servedCounts() {
+        Map<String, Long> out = new java.util.TreeMap<>();
+        servedCount.forEach((k, v) -> out.put(k, v.sum()));
+        return out;
     }
 
     public BiReportService(BiService bi, DatasetService datasets, BiReportProperties props) {
@@ -504,19 +513,24 @@ public final class BiReportService implements RunQuestionSource {
     }
 
     public Map<String, Object> query(Principal p, String id, String yaml, String pageId, String visualId, JsonNode stateJson, boolean explain) {
-        return query(p, id, yaml, pageId, visualId, stateJson, explain, true);
+        return query(p, id, yaml, pageId, visualId, stateJson, explain, Route.SUTRA);
     }
 
     /**
-     * As above; {@code sutra} false asks the visual as the old query builder does. The statement runner and the exports read their bands that way (a statement stays on its own
-     * runner, owner decision 9).
+     * One visual of a statement's band, asked by the old query builder: a statement stays on its own runner (owner decision 9). The only caller that asks the old builder by
+     * choice; every other way in names a reason ({@link OldBuilder}) or is served as the Sutra.
      */
-    public Map<String, Object> query(Principal p, String id, String yaml, String pageId, String visualId, JsonNode stateJson, boolean explain, boolean sutra) {
-        Prepared pre = prepare(p, id, yaml, pageId, visualId, stateJson, sutra);
+    public Map<String, Object> queryStatementBand(Principal p, String id, String yaml, String pageId, String visualId, JsonNode stateJson) {
+        return query(p, id, yaml, pageId, visualId, stateJson, false, Route.STATEMENT);
+    }
+
+    private Map<String, Object> query(Principal p, String id, String yaml, String pageId, String visualId, JsonNode stateJson, boolean explain, Route route) {
+        Prepared pre = prepare(p, id, yaml, pageId, visualId, stateJson, route);
+        servedCount.computeIfAbsent(pre.servedBy(), k -> new java.util.concurrent.atomic.LongAdder()).increment();
         boolean author = bi.mayAuthor(p);
         Map<String, Object> live = liveOf(p, pre);                  // read before the query: rows that change meanwhile are above its seq, so a client asking "since" misses none
         if (pre.lowered() != null) {
-            return served(p, pre, live, explain && author);
+            return served(p, pre, live, explain && author, ReportState.of(stateJson).limit());
         }
         VisualFit.Fitted fitted = VisualCatalogue.DISTRIBUTIONS.contains(pre.visual().type()) || pre.visual().type().startsWith("perspective-")
                 ? new VisualFit.Fitted(datasets.asked(p, pre.dsItem(), pre.built().query(), explain && author), pre.built().query(), null, null, null, false)
@@ -537,6 +551,7 @@ public final class BiReportService implements RunQuestionSource {
             out.put("levels", levels);
         }
         out.put("visual", pre.visual().id());
+        out.put("servedBy", pre.servedBy());
         if (pre.resolved()) {
             out.put("wells", pre.visual().wells());                 // a field parameter's choice in place of param.<name>: what the client draws (2.6.0)
         }
@@ -561,7 +576,7 @@ public final class BiReportService implements RunQuestionSource {
     @Override
     public java.util.Optional<com.ash.drishtiplatform.framework.server.analytics.host.query.Footprints.Footprint> footprint(Principal p, String id, String pageId, String visualId, JsonNode stateJson) {
         try {
-            Prepared pre = prepare(p, id, null, pageId, visualId, stateJson);
+            Prepared pre = prepare(p, id, null, pageId, visualId, stateJson, OldBuilder.FOOTPRINT);
             return datasets.footprint(p, pre.dsItem(), pre.built().query());
         } catch (RuntimeException e) {
             return java.util.Optional.empty();
@@ -578,7 +593,7 @@ public final class BiReportService implements RunQuestionSource {
         @Override
     public java.util.Optional<Shared> accessProfile(Principal p, String id, String pageId, String visualId, JsonNode stateJson) {
         try {
-            Prepared pre = prepare(p, id, null, pageId, visualId, stateJson);
+            Prepared pre = prepare(p, id, null, pageId, visualId, stateJson, OldBuilder.ACCESS_PROFILE);
             if (pre.visual().type().startsWith("python") || liveOf(p, pre) != null || ViewerIdentity.dependent(pre.report().toMap(), pre.visual().wells(),
                     stateJson, String.valueOf(pre.built().query()), pre.built().highlight() == null ? null : String.valueOf(pre.built().highlight()))) {
                 return java.util.Optional.empty();
@@ -614,7 +629,7 @@ public final class BiReportService implements RunQuestionSource {
      * row past {@code maxRows} tells the caller the table goes on, so it says so.
      */
     public Map<String, Object> queryRows(Principal p, String id, String yaml, String pageId, String visualId, JsonNode stateJson, int maxRows) {
-        Prepared pre = prepare(p, id, yaml, pageId, visualId, stateJson);
+        Prepared pre = prepare(p, id, yaml, pageId, visualId, stateJson, OldBuilder.QUERY_ROWS);
         ModelQuery q0 = pre.built().query();
         int limit = Math.min(Math.max(1, maxRows) + 1, datasets.maxRows());
         ModelQuery q = new ModelQuery(q0.fields(), q0.measures(), q0.filters(), q0.from(), q0.to(), q0.orderBy(), limit, q0.layer(), q0.detail());
@@ -701,7 +716,7 @@ public final class BiReportService implements RunQuestionSource {
     public record ArrowAnswer(byte[] bytes, Map<String, Object> meta, Map<String, Object> live) {}
 
     public ArrowAnswer queryArrow(Principal p, String id, String pageId, String visualId, JsonNode stateJson) {
-        Prepared pre = prepare(p, id, null, pageId, visualId, stateJson);
+        Prepared pre = prepare(p, id, null, pageId, visualId, stateJson, OldBuilder.ARROW);
         Map<String, Object> live = liveOf(p, pre);
         QueryResult r = shortNames(pre, datasets.ask(p, pre.dsItem(), pre.built().query(), false));
         return new ArrowAnswer(datasets.arrow(r), datasets.meta(r), live);
@@ -746,7 +761,7 @@ public final class BiReportService implements RunQuestionSource {
 
     /** As above for a draft held as text ({@code yaml}, an author's), else the stored report. */
     public Base base(Principal p, String id, String yaml, String pageId, String visualId, JsonNode stateJson) {
-        Prepared pre = prepare(p, id, yaml, pageId, visualId, stateJson);
+        Prepared pre = prepare(p, id, yaml, pageId, visualId, stateJson, OldBuilder.BASE);
         return new Base(pre.dsItem(), pre.dataset(), datasetSummary(p, pre.dsItem()), pre.visual(), pre.built().query());
     }
 
@@ -768,16 +783,30 @@ public final class BiReportService implements RunQuestionSource {
     }
 
     /** One visual ready to ask: {@code visual} with any field parameter's choice in place ({@code resolved} when one was), and the dataset item it asks. */
-    private record Prepared(Report report, Report.Visual visual, BiStore.Item dsItem, Dataset dataset, VisualQueries.Built built, boolean resolved, Lowered lowered) {}
+    private record Prepared(Report report, Report.Visual visual, BiStore.Item dsItem, Dataset dataset, VisualQueries.Built built, boolean resolved, Lowered lowered, String servedBy) {}
+
+    /** How one visual is to be served: as its Sutra's panel, as a statement's band by the old builder, or by the old builder for the named reason of the entry that asks. */
+    private record Route(boolean statement, OldBuilder entry) {
+
+        static final Route SUTRA = new Route(false, null);
+        static final Route STATEMENT = new Route(true, null);
+
+        static Route old(OldBuilder entry) {
+            return new Route(false, entry);
+        }
+    }
+
+    /** What {@link #lowered} found: the visual as its Sutra's panel, or the reason the old builder serves it. */
+    private record Attempt(Prepared prepared, OldBuilder old) {}
 
     /** A visual served as the panel of its Sutra: the lowered query, the panel, what the reader did as slots, the host's time, and the reader's what-if values. */
     private record Lowered(Map<String, Object> query, com.ash.drishtiplatform.rachana.model.Panel panel, LoweredHost.Slots slots, LoweredHost.Time time, Map<String, Object> whatIf, String model) {}
 
-    private Prepared prepare(Principal p, String id, String yaml, String pageId, String visualId, JsonNode stateJson) {
-        return prepare(p, id, yaml, pageId, visualId, stateJson, false);
+    private Prepared prepare(Principal p, String id, String yaml, String pageId, String visualId, JsonNode stateJson, OldBuilder entry) {
+        return prepare(p, id, yaml, pageId, visualId, stateJson, Route.old(entry));
     }
 
-    private Prepared prepare(Principal p, String id, String yaml, String pageId, String visualId, JsonNode stateJson, boolean sutra) {
+    private Prepared prepare(Principal p, String id, String yaml, String pageId, String visualId, JsonNode stateJson, Route route) {
         Loaded l;
         if (yaml != null) {
             bi.requirePower(p, com.ash.drishtiplatform.rupaka.RupakaPermissions.AUTHOR);
@@ -808,35 +837,58 @@ public final class BiReportService implements RunQuestionSource {
                 d -> datasets.alignedDate(own.dataset(), d));                  // the report's as-of rule (2.6.7 patch): per-table, aligned, a date or a name
         Report.Visual drawn = FieldParams.resolve(visual, l.params(), state.params());     // the reader's field-parameter choices (2.6.0)
         BiStore.Item dsItem = DatasetService.withParams(own.item(), state.params());        // and their what-if values, as MQ v2 params
-        if (sutra) {
-            Prepared served = lowered(l, report, page, drawn, visual, asked, own, dsItem);
-            if (served != null) {
-                return served;
+        String servedBy = route.statement() ? OldBuilder.STATEMENT : route.entry() == null ? null : route.entry().served();
+        if (!route.statement() && route.entry() == null) {
+            Attempt attempt = lowered(l, report, page, drawn, visual, asked, own, dsItem);
+            if (attempt.prepared() != null) {
+                return attempt.prepared();
             }
+            servedBy = attempt.old().served();
         }
         VisualQueries.Built built = VisualQueries.build(report, page, drawn, state, own.dataset(), props, (field, n, by, desc, context, from, to) -> top(p, dsItem, field, n, by, desc, context, from, to),
                 l.sets());
-        return new Prepared(report, drawn, dsItem, own.dataset(), built, drawn != visual, null);
+        return new Prepared(report, drawn, dsItem, own.dataset(), built, drawn != visual, null, servedBy);
     }
 
     /**
-     * The visual as the panel of the report's Sutra, or null when the Sutra does not serve it (the report is on no model, it names a dataset of its own for the visual,
-     * the reader asks for the rows behind a mark or the rows since a live generation, the report does not migrate, or the visual is no data panel: the old way
-     * serves those, as it always did). {@code asked} is the reader's state before the report's as-of rule: the host works that rule out itself.
+     * The visual as the panel of the report's Sutra, or the reason ({@link OldBuilder}) the old builder serves it today. Any other cause is an error: a report that does not
+     * migrate or compile, a service whose model layer was never wired, a visual with no lowered query. {@code asked} is the reader's state before the report's as-of rule: the
+     * host works that rule out itself.
      */
-    private Prepared lowered(Loaded l, Report report, Report.Page page, Report.Visual drawn, Report.Visual visual, ReportState asked, DatasetSet.Entry own, BiStore.Item dsItem) {
-        if (catalog == null || mq == null || report.model() == null || l.text() == null || asked.rows() != null || asked.since() != null
-                || !report.datasetOf(visual).equals(report.dataset())) {
-            return null;
+    private Attempt lowered(Loaded l, Report report, Report.Page page, Report.Visual drawn, Report.Visual visual, ReportState asked, DatasetSet.Entry own, BiStore.Item dsItem) {
+        if (catalog == null || mq == null) {
+            throw new IllegalStateException("the report service serves no Sutra: BiReportService.serving(catalog, mq) was never called");
         }
-        java.util.Optional<SutraPlans.Plan> plan = SutraPlans.of(l.text());
+        if ("slicer".equals(visual.type())) {
+            return new Attempt(null, OldBuilder.SLICER_VALUES);
+        }
+        if (visual.type().startsWith("python")) {
+            return new Attempt(null, OldBuilder.PYTHON);
+        }
+        if (asked.rows() != null) {
+            return new Attempt(null, OldBuilder.ROWS);
+        }
+        if (asked.since() != null) {
+            return new Attempt(null, OldBuilder.SINCE);
+        }
+        if (report.model() == null || report.model().startsWith("dataset:")) {           // "model: dataset:<name>" binds a report to a dataset (a promoted run)
+            return new Attempt(null, OldBuilder.DATASET);
+        }
+        if (!report.datasetOf(visual).equals(report.dataset())) {
+            return new Attempt(null, OldBuilder.VISUAL_DATASET);
+        }
+        java.util.Optional<SutraPlans.Plan> plan = l.text() == null ? java.util.Optional.empty() : SutraPlans.of(l.text());
         if (plan.isEmpty()) {
-            return null;
+            String refused = l.text() == null ? null : SutraPlans.refusal(l.text());
+            if (refused != null) {
+                return new Attempt(null, OldBuilder.MIGRATION_REFUSED);                      // the migrator names what it refuses, in words; the old builder serves it until that has a form
+            }
+            throw new DrishtiException(ErrorCode.REPORT_DATASET, "the report migrates to a Sutra that does not compile, so it cannot be served: " + SutraPlans.compileError(l.text()));
         }
         Map<String, Object> query = plan.get().queryOf(page.id(), visual.id());
         com.ash.drishtiplatform.rachana.model.Panel panel = query == null ? null : plan.get().panels().get(plan.get().panelOf(page.id(), visual.id()));
         if (panel == null) {
-            return null;
+            throw new DrishtiException(ErrorCode.REPORT_STATE, "the visual '" + visual.id() + "' (" + visual.type() + ") has no lowered query to ask");
         }
         for (String slicer : asked.slicers().keySet()) {
             if (report.pages().stream().noneMatch(pg -> pg.visual(slicer) != null && "slicer".equals(pg.visual(slicer).type()))) {
@@ -862,16 +914,16 @@ public final class BiReportService implements RunQuestionSource {
             throw new DrishtiException(ErrorCode.REPORT_STATE, e.getMessage());
         }
         Lowered lw = new Lowered(query, panel, slots, time, DatasetService.paramsOf(dsItem), dsItem.id());
-        return new Prepared(report, drawn, dsItem, own.dataset(), new VisualQueries.Built(SutraPlans.describing(filled), null), drawn != visual, lw);
+        return new Attempt(new Prepared(report, drawn, dsItem, own.dataset(), new VisualQueries.Built(SutraPlans.describing(filled), null, List.of()), drawn != visual, lw, OldBuilder.SUTRA), null);
     }
 
     /** The host's answer for a visual served as a Sutra's panel, as {@code who} (their row rules, their masks). */
-    private LoweredHost.Answered answered(Principal who, Prepared pre) {
+    private LoweredHost.Answered answered(Principal who, Prepared pre, LoweredHost.Options options) {
         Lowered lw = pre.lowered();
         String consumer = DatasetService.consumerOf(pre.dsItem());
         try {
             com.ash.drishtiplatform.framework.server.bi.mq.MqBound bound = consumer == null ? catalog.bind(who, lw.model()) : catalog.bindVia(who, lw.model(), consumer);
-            return LoweredHost.ask(mq, bound, pre.dataset(), lw.query(), lw.panel(), lw.slots(), props, lw.time(), m -> SutraPlans.withWhatIf(m, lw.whatIf()));
+            return LoweredHost.ask(mq, bound, pre.dataset(), lw.query(), lw.panel(), lw.slots(), props, lw.time(), m -> SutraPlans.withWhatIf(m, lw.whatIf()), options);
         } catch (com.ash.drishtiplatform.framework.server.bi.mq.MqException e) {
             throw e.legacy();
         } catch (IllegalArgumentException e) {
@@ -887,26 +939,36 @@ public final class BiReportService implements RunQuestionSource {
      * {@code stateJson}; empty when the Sutra does not serve the visual (the test is then run as it always was).
      */
     public java.util.Optional<Tested> tested(Principal p, Principal as, String id, String yaml, String pageId, String visualId, JsonNode stateJson) {
-        Prepared pre = prepare(p, id, yaml, pageId, visualId, stateJson, true);
+        Prepared pre = prepare(p, id, yaml, pageId, visualId, stateJson, Route.SUTRA);
         if (pre.lowered() == null) {
             return java.util.Optional.empty();
         }
-        return java.util.Optional.of(new Tested(answered(as, pre).result(), pre.built().query().measures()));
+        return java.util.Optional.of(new Tested(answered(as, pre, LoweredHost.Options.NONE).result(), pre.built().query().measures()));
     }
 
     /** One visual answered as {@link LoweredHost} asks the model layer, as the caller (their row rules, their masks), and shaped as every visual's answer is. */
-    private Map<String, Object> served(Principal p, Prepared pre, Map<String, Object> live, boolean explain) {
-        LoweredHost.Answered a = answered(p, pre);
+    private Map<String, Object> served(Principal p, Prepared pre, Map<String, Object> live, boolean explain, Integer readerLimit) {
+        LoweredHost.Answered a = answered(p, pre, new LoweredHost.Options(explain, readerLimit, true));
         QueryResult r = shortNames(pre, a.result());
         Map<String, Object> out = new LinkedHashMap<>(VisualCatalogue.DISTRIBUTIONS.contains(pre.visual().type()) ? distribution(pre, r) : datasets.json(r));
         out.put("highlight", a.marked() == null ? null : datasets.json(a.marked()));
+        LoweredHost.Fit fit = a.fit();
+        if (!fit.levels().isEmpty()) {
+            out.put("levels", fit.levels().stream().map(l -> (Object) new LinkedHashMap<>(datasets.json(shortNames(pre, l)))).toList());
+        }
         out.put("visual", pre.visual().id());
+        out.put("servedBy", pre.servedBy());
         if (pre.resolved()) {
             out.put("wells", pre.visual().wells());
         }
-        out.put("query", describe(pre.built().query()));
-        out.put("limit", a.mq().get("limit"));
-        if (a.marks().cut()) {
+        out.put("query", describe(SutraPlans.describing(a.mq())));
+        out.put("limit", fit.limit());
+        if (fit.period() != null) {
+            out.put("period", fit.period());
+        }
+        if (fit.total() != null) {
+            out.put("total", fit.total());
+            out.put("totalMore", fit.totalMore());
             out.put("truncated", true);
         }
         out.put("mq", a.mq());

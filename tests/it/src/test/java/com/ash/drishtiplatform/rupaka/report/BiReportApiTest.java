@@ -478,6 +478,87 @@ class BiReportApiTest {
         assertThat(ok(call("GET", "/api/v1/bi/datasets/file:table:bi.lake_report_trades/refresh", rita(), null)).path("scheduled").asBoolean()).isFalse();
     }
 
+    // ---- what the fold switch-over carries: served as the Sutra, with the report path's features ------------------------------------
+
+    static final String BOTH_DAYS = "{\"dates\":{\"from\":\"2026-10-07\",\"to\":\"2026-10-08\"}}";
+
+    @Test @Order(12)
+    void aVisualIsServedAsItsSutraAndASlicerIsServedByTheOldBuilderForItsNamedReason() throws Exception {
+        assertThat(visual(rita(), "main", "total", "{}").path("servedBy").asText()).isEqualTo("sutra");
+        assertThat(visual(rita(), "main", "ccy", "{}").path("servedBy").asText()).isEqualTo("old:SLICER_VALUES");
+        assertThat(visual(rita(), "main", "total", "{\"rows\":{\"field\":\"trades.desk\",\"values\":[\"DESK-A\"]}}").path("servedBy").asText()).isEqualTo("old:ROWS");
+    }
+
+    @Test @Order(13)
+    void explainIsPassedToTheModelLayerForAnAuthorOnly() throws Exception {
+        String visual = "{ id: c, type: card" + AT + ", wells: { values: [Notional] } }";
+        Map<String, Object> body = Map.of("yaml", DRAFT_HEAD + "      - " + visual + "\n", "page", "p", "visual", "c", "state", json.readTree(DAY));
+        JsonNode plain = ok(call("POST", "/api/v1/bi/reports/query", wes(), body));
+        JsonNode explained = ok(call("POST", "/api/v1/bi/reports/query?explain=true", wes(), body));
+        assertThat(plain.path("servedBy").asText()).isEqualTo("sutra");
+        assertThat(explained.path("servedBy").asText()).isEqualTo("sutra");
+        assertThat(plain.path("meta").path("sql").asText()).as("the SQL is the author's view of an explained query").isEmpty();
+        assertThat(explained.path("meta").path("sql").asText()).as("the explained query shows what ran").contains("SELECT").contains("Notional");
+        assertThat(explained.path("rows")).isEqualTo(plain.path("rows"));
+        JsonNode reader = ok(call("POST", "/api/v1/bi/reports/" + REPORT + "/query?explain=true", rita(), "{\"page\":\"main\",\"visual\":\"total\",\"state\":" + DAY + "}"));
+        assertThat(reader.path("meta").path("sql").asText()).as("a reader is never given the SQL").isEmpty();
+    }
+
+    @Test @Order(14)
+    void aCutAnswerSaysHowManyRowsThereAreInAllAndShowAllHonoursTheReadersLimit() throws Exception {
+        JsonNode cut = visual(rita(), "main", "rows", "{}");                                                       // the report's table: limit 5, 24 trades on the 8th
+        assertThat(cut.path("rows").size()).isEqualTo(5);
+        assertThat(cut.path("limit").asInt()).isEqualTo(5);
+        assertThat(cut.path("truncated").asBoolean()).isTrue();
+        assertThat(cut.path("total").asInt()).isEqualTo(24);
+        assertThat(cut.path("totalMore").asBoolean()).isFalse();
+        JsonNode all = visual(rita(), "main", "rows", "{\"limit\":100}");                                         // "Show all"
+        assertThat(all.path("rows").size()).isEqualTo(24);
+        assertThat(all.path("truncated").asBoolean()).isFalse();
+        assertThat(all.path("total").isMissingNode()).isTrue();
+        assertThat(visual(rita(), "main", "rows", "{\"limit\":3}").path("rows").size()).as("fewer than the visual's own").isEqualTo(3);
+        assertThat(all.path("servedBy").asText()).isEqualTo("sutra");
+    }
+
+    @Test @Order(15)
+    void aTimeSeriesThatDoesNotFitIsAskedAgainByPeriodAndTheAxisKeepsItsName() throws Exception {
+        String axis = "wells: { axis: [trades.tradeDate], values: [Notional] }";
+        JsonNode auto = draft(wes(), "{ id: ts, type: line" + AT + ", " + axis + ", limit: 1 }", "ts", BOTH_DAYS);      // two days, one row allowed: by week (both days are one week)
+        assertThat(auto.path("period").asText()).isEqualTo("week");
+        assertThat(auto.path("rows").size()).isEqualTo(1);
+        assertThat(auto.path("columns").get(0).path("name").asText()).as("the axis keeps its own name").isEqualTo("trades.tradeDate");
+        JsonNode whole = draft(wes(), "{ id: ts, type: line" + AT + ", " + axis + " }", "ts", BOTH_DAYS);                                    // it fits: asked as it is, by day
+        double days = 0;
+        for (JsonNode r : whole.path("rows")) {
+            days += r.get(1).asDouble();
+        }
+        assertThat(whole.path("period").isMissingNode()).isTrue();
+        assertThat(days).isPositive();
+        assertThat(auto.path("rows").get(0).get(1).asDouble()).as("the week holds what its days hold").isEqualTo(days);
+        assertThat(auto.path("total").isMissingNode()).isTrue();
+        assertThat(auto.path("highlight").isNull()).isTrue();
+        JsonNode day = draft(wes(), "{ id: ts, type: line" + AT + ", " + axis + ", limit: 1, format: { period: day } }", "ts", BOTH_DAYS);     // "never bucket": counted instead
+        assertThat(day.path("period").isMissingNode()).isTrue();
+        assertThat(day.path("rows").size()).isEqualTo(1);
+        assertThat(day.path("total").asInt()).as("the rows in all, counted").isEqualTo(whole.path("rows").size());
+        assertThat(day.path("truncated").asBoolean()).isTrue();
+        JsonNode month = draft(wes(), "{ id: ts, type: column" + AT + ", " + axis + ", format: { period: month } }", "ts", BOTH_DAYS);         // a fixed period is always that period
+        assertThat(month.path("period").asText()).isEqualTo("month");
+        assertThat(month.path("rows").size()).isEqualTo(1);
+    }
+
+    @Test @Order(16)
+    void aSunburstWithAColourMeasureCarriesTheAnswerOfEachPrefixOfItsFields() throws Exception {
+        JsonNode a = draft(wes(), "{ id: s, type: sunburst" + AT + ", wells: { axis: [trades.desk, trades.book], values: [Notional], colour: [Average notional] } }", "s", DAY);
+        assertThat(a.path("servedBy").asText()).isEqualTo("sutra");
+        assertThat(a.path("levels").size()).as("one answer for the prefix [desk]").isEqualTo(1);
+        JsonNode level = a.path("levels").get(0);
+        assertThat(level.path("rows").size()).isEqualTo(3);
+        assertThat(level.path("columns").size()).isEqualTo(a.path("columns").size() - 1);
+        JsonNode plain = draft(wes(), "{ id: s, type: sunburst" + AT + ", wells: { axis: [trades.desk, trades.book], values: [Notional] } }", "s", DAY);
+        assertThat(plain.path("levels").isMissingNode()).as("no colour measure, no levels").isTrue();
+    }
+
     @Autowired com.ash.drishtiplatform.framework.server.analytics.host.runs.RunQuestionSource reportService;   // the platform's port; the hosted module answers behind it
 
     /**

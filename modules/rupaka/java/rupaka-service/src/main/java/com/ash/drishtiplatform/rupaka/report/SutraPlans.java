@@ -83,6 +83,20 @@ public final class SutraPlans {
         }
     }
 
+    /** Why a report's Sutra does not compile, in the compiler's words; null when it does (or the report does not migrate). */
+    public static String compileError(String reportYaml) {
+        Migration m = ReportMigrator.migrate(reportYaml);
+        if (!m.ok() || m.ids() == Migration.Ids.NONE) {
+            return null;
+        }
+        try {
+            RACHANA.parser().parse(m.yaml(), "served.sutra.yaml", "rupaka");
+            return null;
+        } catch (SutraException e) {
+            return e.getMessage();
+        }
+    }
+
     /** The plan of a report's text; empty when the report does not migrate or its Sutra does not compile (the caller then serves it as it always did). */
     public static Optional<Plan> of(String reportYaml) {
         if (reportYaml == null || reportYaml.isBlank()) {
@@ -97,6 +111,15 @@ public final class SutraPlans {
         Optional<Plan> made = make(reportYaml);
         PLANS.put(reportYaml, made);
         return made;
+    }
+
+    /** What the migrator refuses in a report, in its words (the first refusal); null when it migrates, whatever the compile says. */
+    public static String refusal(String reportYaml) {
+        if (reportYaml == null || reportYaml.isBlank()) {
+            return "the report has no text";
+        }
+        Migration m = ReportMigrator.migrate(reportYaml);
+        return m.ok() ? null : m.refusals().isEmpty() ? "the report does not migrate" : m.refusals().get(0).toString();
     }
 
     private static Optional<Plan> make(String text) {

@@ -383,7 +383,7 @@ public final class StatementService {
                     room.acquire();
                     try {
                         return exporter.section(who, reportId, yaml, page, v, state, v.title() == null || v.title().isBlank() ? v.id() : v.title(),
-                                StatementSpec.FLOWING.contains(v.type()) ? limits.maxRows() : null);     // a table is read whole, never the screen's first rows (QA2-01)
+                                StatementSpec.FLOWING.contains(v.type()) ? limits.maxRows() : null, true);     // a table is read whole, never the screen's first rows (QA2-01)
                     } finally {
                         room.release();
                     }

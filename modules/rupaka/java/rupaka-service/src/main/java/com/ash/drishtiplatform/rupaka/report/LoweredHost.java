@@ -15,6 +15,7 @@
  */
 package com.ash.drishtiplatform.rupaka.report;
 
+import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.framework.server.analytics.host.mq.MqService;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
 import com.ash.drishtiplatform.framework.server.bi.dataset.Resolver;
@@ -159,7 +160,39 @@ public final class LoweredHost {
      * into its own answer), the result of the highlighted query (null when none) and the model query that was asked.
      */
     public record Answered(Map<String, Object> body, List<List<Object>> rows, List<List<Object>> highlighted, Marks marks, QueryResult result, QueryResult marked,
-            Map<String, Object> mq) {}
+            Map<String, Object> mq, Fit fit) {
+
+        /** An answer with nothing fitted ({@link Fit#NONE}). */
+        public Answered(Map<String, Object> body, List<List<Object>> rows, List<List<Object>> highlighted, Marks marks, QueryResult result, QueryResult marked,
+                Map<String, Object> mq) {
+            this(body, rows, highlighted, marks, result, marked, mq, Fit.NONE);
+        }
+    }
+
+    /**
+     * What the host did so that an answer is never cut silently (the report path's features, {@link Options#report}): the limit the visual was asked at, the period a time series
+     * was bucketed by (the axis column keeps its name; null when it was not), the count of rows in all when the answer was cut ({@code total}, {@code totalMore} when there
+     * are more than {@link #PROBE}), and, for a tree panel with a colour measure, the answer of each prefix of its fields ({@code levels}, one per prefix, shortest first).
+     */
+    public record Fit(Integer limit, String period, Integer total, boolean totalMore, List<QueryResult> levels) {
+
+        public static final Fit NONE = new Fit(null, null, null, false, List.of());
+    }
+
+    /** The rows counted at most to say how many there are in all. */
+    public static final int PROBE = 50_000;
+
+    private static final List<String> PERIODS = List.of("week", "month", "quarter", "year");
+
+    /**
+     * What the caller asks of the host beside the slots: {@code explain} (the author's request for the plan, passed to {@link MqService#ask}); {@code limit} (the reader's
+     * own, the "Show all" button: more than the panel's limit up to {@link VisualQueries#SHOW_ALL}, or fewer); {@code report} (the report path's features, {@link Fit}: the
+     * period fit of a time series, the count of an answer that was cut, the levels of a tree).
+     */
+    public record Options(boolean explain, Integer limit, boolean report) {
+
+        public static final Options NONE = new Options(false, null, false);
+    }
 
     /**
      * Fills a lowered query and asks the model layer as the bound reader.
@@ -186,14 +219,66 @@ public final class LoweredHost {
     @SuppressWarnings("unchecked")
     public static Answered ask(MqService service, MqBound bound, Dataset ds, Map<String, Object> lowered, Panel panel, Slots slots, BiReportProperties props, Time time,
             java.util.function.UnaryOperator<Map<String, Object>> finish) {
+        return ask(service, bound, ds, lowered, panel, slots, props, time, finish, Options.NONE);
+    }
+
+    /** As above, with what the caller asks beside the slots ({@link Options}). */
+    @SuppressWarnings("unchecked")
+    public static Answered ask(MqService service, MqBound bound, Dataset ds, Map<String, Object> lowered, Panel panel, Slots slots, BiReportProperties props, Time time,
+            java.util.function.UnaryOperator<Map<String, Object>> finish, Options options) {
         List<String> notes = new ArrayList<>();
         Map<String, Object> mq = finish.apply(query(lowered, ds, panel, slots, props, time, notes));
-        MqService.Answer a = service.ask(bound, MqParser.parse(JSON.valueToTree(mq)), false);
+        if (options.limit() != null) {
+            readerLimit(mq, panel, options.limit());
+        }
+        Integer limit = mq.get("limit") instanceof Number n ? n.intValue() : null;
+        boolean fitting = options.report() && fits(panel);
+        String axis = fitting ? axisOf(ds, panel, mq) : null;
+        String fixed = period(panel);
+        String period = null;
+        Map<String, Object> asked = mq;
+        MqService.Answer a;
+        if (axis != null && fixed != null && PERIODS.contains(fixed)) {                                             // a fixed period: always that period
+            asked = bucketed(mq, axis, fixed, limit);
+            a = service.ask(bound, parse(asked), options.explain());
+            period = fixed;
+        } else {
+            a = service.ask(bound, parse(mq), options.explain());
+        }
+        Integer total = null;
+        boolean totalMore = false;
+        if (fitting && period == null && limit != null && a.result().rows() >= limit) {
+            if (axis != null && !"day".equals(fixed)) {                                           // a time series is asked again by period, until the whole range fits
+                for (String p : PERIODS) {
+                    Map<String, Object> qb = bucketed(mq, axis, p, limit + 1);
+                    MqService.Answer ab = service.ask(bound, parse(qb), options.explain());
+                    if (ab.result().rows() <= limit) {
+                        a = ab;
+                        asked = qb;
+                        period = p;
+                        break;
+                    }
+                }
+            }
+            if (period == null) {                                                                  // any other answer says how many rows there are in all
+                try {
+                    Map<String, Object> all = JSON.convertValue(mq, Map.class);
+                    all.put("limit", PROBE + 1);
+                    int n = service.ask(bound, parse(all), false).result().rows();
+                    total = Math.min(n, PROBE);
+                    totalMore = n > PROBE;
+                } catch (DrishtiException e) {
+                    total = limit;                                                                 // too many to count here: "first 500 of more than 500"
+                    totalMore = true;
+                }
+            }
+        }
+        QueryResult shown = period == null ? a.result() : renamed(a.result(), axis + "." + period + "_start", axis);
         List<List<Object>> rows = (List<List<Object>>) a.body().get("rows");
         List<List<Object>> highlighted = List.of();
         QueryResult marked = null;
         Map<String, Object> meta = (Map<String, Object>) a.body().get("meta");
-        for (Object o : (List<Object>) lowered.get("slots")) {
+        for (Object o : period != null ? List.<Object>of() : (List<Object>) lowered.get("slots")) {      // a series bucketed by period has no mark to highlight
             Map<String, Object> s = (Map<String, Object>) o;
             if ("selection".equals(s.get("kind")) && slots.selections().get(String.valueOf(s.get("from"))) instanceof Selection sel && !sel.values().isEmpty()
                     && "highlight".equals(sel.modeOf(String.valueOf(s.get("mode"))))) {
@@ -206,11 +291,139 @@ public final class LoweredHost {
                 marked = m.result();
             }
         }
-        Object limit = mq.get("limit");
-        boolean cut = limit instanceof Number n && rows.size() >= n.intValue();
+        boolean cut = period == null && limit != null && rows.size() >= limit;
+        List<QueryResult> levels = options.report() ? levels(service, bound, ds, lowered, panel, mq) : List.of();
         return new Answered(a.body(), rows, highlighted, new Marks(list(meta.get("masked")), list(meta.get("warnings")), list(meta.get("noAccess")),
                 meta.get("dataAsOf") == null ? null : String.valueOf(meta.get("dataAsOf")), Boolean.TRUE.equals(meta.get("cached")), cut, notes),
-                a.result(), marked, mq);
+                shown, marked, asked, new Fit(limit, period, total, totalMore, levels));
+    }
+
+    private static com.ash.drishtiplatform.framework.server.bi.mq.ModelQuery parse(Map<String, Object> mq) {
+        return MqParser.parse(JSON.valueToTree(mq));
+    }
+
+    // ---- the report path's features: reader's limit, period fit, count, levels --------------------------------------------
+
+    private static final Set<String> TREES = Set.of("tree");
+
+    /** The reader's own limit ("Show all", or fewer): more than the panel's up to {@link VisualQueries#SHOW_ALL} (not a Perspective kind), else the smaller of the two. */
+    private static void readerLimit(Map<String, Object> mq, Panel panel, int reader) {
+        int want = mq.get("limit") instanceof Number n ? n.intValue() : reader;
+        mq.put("limit", reader > want && !"perspective".equals(group(panel)) ? Math.min(reader, VisualQueries.SHOW_ALL) : Math.min(want, reader));
+    }
+
+    /** The catalogue group of a host kind; null for any other panel. */
+    private static String group(Panel p) {
+        if (!"host".equals(p.kind().id())) {
+            return null;
+        }
+        VisualCatalogue.Type spec = VisualCatalogue.type(hostType(p));
+        return spec == null ? "chart" : spec.group();
+    }
+
+    /** A panel whose cut answer the host fits: not a distribution (it is binned) and not a Perspective kind (it reads its rows as they are). */
+    private static boolean fits(Panel p) {
+        String kind = p.kind().id();
+        String type = String.valueOf(p.options().get("type"));
+        return !VisualCatalogue.DISTRIBUTIONS.contains(kind) && !("chart".equals(kind) && VisualCatalogue.DISTRIBUTIONS.contains(type)) && !"perspective".equals(group(p));
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> wells(Panel p) {
+        return p.options().get("wells") instanceof Map<?, ?> m ? (Map<String, Object>) m : Map.of();
+    }
+
+    /** The first field of a time series (a line, area, column or combo chart with an axis well) when it is a plain date or timestamp column; else null. */
+    @SuppressWarnings("unchecked")
+    private static String axisOf(Dataset ds, Panel p, Map<String, Object> mq) {
+        String type = String.valueOf(p.options().get("type"));
+        boolean series = "chart".equals(p.kind().id()) && (Set.of("line", "area", "combo").contains(type) || "bar".equals(type) && !Boolean.TRUE.equals(p.options().get("horizontal")));
+        List<String> fields = (List<String>) ((Map<String, Object>) mq.get("select")).get("fields");
+        if (!series || fields.isEmpty() || !(wells(p).get("axis") instanceof List<?> axis) || axis.isEmpty()) {
+            return null;
+        }
+        try {
+            Resolver r = new Resolver(ds);
+            Resolver.ColRef ref = r.resolve(List.of(fields.get(0).split("\\.")), null);
+            if (ref.part() != null || ref.column() == null) {
+                return null;
+            }
+            Dataset.Column c = r.column(ref.table(), ref.column());
+            return c != null && ("date".equals(c.type()) || "timestamp".equals(c.type())) ? fields.get(0) : null;
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    /** The panel's fixed period ({@code format.period}: {@code auto} the default, {@code day} never bucketed, {@code week} to {@code year} always that period); null when it writes none. */
+    private static String period(Panel p) {
+        Object f = p.options().get("format");
+        Object v = f instanceof Map<?, ?> m ? m.get("period") : null;
+        return v == null ? null : String.valueOf(v).trim().toLowerCase(java.util.Locale.ROOT);
+    }
+
+    /** The query with its date axis bucketed by a period ({@code <axis>.<period>_start}), in date order. */
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> bucketed(Map<String, Object> mq, String axis, String period, Integer limit) {
+        String b = axis + "." + period + "_start";
+        Map<String, Object> out = JSON.convertValue(mq, Map.class);
+        Map<String, Object> select = (Map<String, Object>) out.get("select");
+        List<String> fields = new ArrayList<>((List<String>) select.get("fields"));
+        fields.set(0, b);
+        select.put("fields", fields);
+        List<Object> sort = new ArrayList<>();
+        for (Object o : (List<Object>) out.get("sort")) {
+            Map<String, Object> s = (Map<String, Object>) o;
+            if (axis.equals(s.get("by"))) {
+                s.put("by", b);
+            }
+            sort.add(s);
+        }
+        if (sort.isEmpty()) {
+            Map<String, Object> one = new LinkedHashMap<>();
+            one.put("by", b);
+            one.put("desc", false);
+            sort.add(one);
+        }
+        out.put("sort", sort);
+        out.put("limit", limit);
+        return out;
+    }
+
+    /** The bucketed column under the axis's own name, so the visual (and a pushed live answer) finds it where it looks. */
+    private static QueryResult renamed(QueryResult r, String from, String to) {
+        List<com.ash.drishtiplatform.framework.server.data.ArrowIpcWriter.Column> cols = r.columns().stream()
+                .map(c -> c.name().equals(from) ? new com.ash.drishtiplatform.framework.server.data.ArrowIpcWriter.Column(to, c.kind(), c.values()) : c).toList();
+        return new QueryResult(cols, r.rows(), r.meta());
+    }
+
+    /**
+     * A tree panel with a colour measure (sunburst, icicle): the filled query asked once per prefix of its fields, shortest first. Without them the browser has no figure for an
+     * inner node of a measure that does not add up, or adds one (the server computes every number).
+     */
+    @SuppressWarnings("unchecked")
+    private static List<QueryResult> levels(MqService service, MqBound bound, Dataset ds, Map<String, Object> lowered, Panel panel, Map<String, Object> mq) {
+        if (!TREES.contains(panel.kind().id()) || !(wells(panel).get("colour") instanceof List<?> colour) || colour.isEmpty()) {
+            return List.of();
+        }
+        List<String> fields = (List<String>) ((Map<String, Object>) mq.get("select")).get("fields");
+        List<String> measures = (List<String>) ((Map<String, Object>) mq.get("select")).get("measures");
+        List<QueryResult> out = new ArrayList<>();
+        for (int i = 1; i < fields.size(); i++) {
+            Map<String, Object> q = JSON.convertValue(mq, Map.class);
+            List<String> prefix = new ArrayList<>(fields.subList(0, i));
+            ((Map<String, Object>) q.get("select")).put("fields", prefix);
+            List<Object> sort = new ArrayList<>();
+            for (String o : order(ds, prefix, measures, (String) lowered.get("order"))) {
+                Map<String, Object> one = new LinkedHashMap<>();
+                one.put("by", o.substring(0, o.lastIndexOf(' ')));
+                one.put("desc", o.endsWith(" desc"));
+                sort.add(one);
+            }
+            q.put("sort", sort);
+            out.add(service.ask(bound, parse(q), false).result());
+        }
+        return out;
     }
 
     private static List<String> list(Object o) {
