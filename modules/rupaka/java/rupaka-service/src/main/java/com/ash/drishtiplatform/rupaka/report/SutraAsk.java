@@ -166,6 +166,63 @@ public final class SutraAsk {
         }
     }
 
+    /** What a test of a panel reads: the table the panel answers and the measures it asks. */
+    public record Tested(com.ash.drishtiplatform.framework.server.bi.mq.QueryResult result, List<String> measures) {}
+
+    /** Whether a body is a Sutra (a report item the canvas saved), not an old report. */
+    public static boolean isSutra(String body) {
+        return StudioOpen.isSutra(body);
+    }
+
+    /** The {@code tests:} of a Sutra's text as the compiler reads them (a list of mappings), or null when it holds none or does not compile. */
+    public static Object testsOf(String sutra) {
+        try {
+            return rachana().parser().parse(sutra, "sutra.yaml", "host").extension("tests");
+        } catch (SutraException e) {
+            throw new DrishtiException(ErrorCode.REPORT_STATE, "the Sutra does not compile, so its tests cannot be run: " + e.problems().stream().map(x -> x.code() + " " + x.message()).findFirst().orElse(e.getMessage()));
+        }
+    }
+
+    /** The model a Sutra reads ({@code model:}, e.g. {@code sales@2}), or null when it names none: what a test of a measure asks. */
+    public String modelOf(String sutra) {
+        Object m = compile(sutra).extension("model");
+        return m == null ? null : String.valueOf(m);
+    }
+
+    /** The ids of the panels of a Sutra (the ids a test's {@code panel:} may name). */
+    public Set<String> panelIds(String sutra) {
+        Set<String> out = new java.util.LinkedHashSet<>();
+        Lowering.flatten(compile(sutra).panels()).forEach(p -> out.add(p.id()));
+        return out;
+    }
+
+    /**
+     * One panel of a Sutra answered for a test (Check): as {@code who} (their row rules and masks), under the test's conditions ({@code carry}, as the reader's own filters) and its date.
+     * The one function {@link #ask} runs, so a test reads the figure the reader sees. A panel that is not there, or that asks no query, is an error in words.
+     */
+    @SuppressWarnings("unchecked")
+    public Tested test(Principal who, String sutra, String panelId, List<com.ash.drishtiplatform.rupaka.report.ReportState.Carry> carry, String date) {
+        Sutra s = compile(sutra);
+        Panel panel = Lowering.flatten(s.panels()).stream().filter(p -> p.id().equals(panelId)).findFirst().orElseThrow(
+                () -> new DrishtiException(ErrorCode.REPORT_STATE, "the Sutra has no panel '" + panelId + "'"));
+        Map<String, Object> lowered = Lowering.queries(s).stream().filter(q -> panelId.equals(String.valueOf(q.get("panel")))).findFirst().orElseThrow(
+                () -> new DrishtiException(ErrorCode.REPORT_VISUAL, "the panel '" + panelId + "' asks no question of the model, so it shows no number"));
+        Map<String, Object> mqBody = (Map<String, Object>) lowered.get("mq");
+        MqBound bound = catalog.bind(who, String.valueOf(mqBody.get("model")));
+        Dataset ds = bound.view().flat();
+        Map<String, ModelDef.Parameter> parameters = bound.view().def().calculation() == null ? Map.of() : bound.view().def().calculation().parameters();
+        LoweredHost.Slots slots = new LoweredHost.Slots(Map.of(), Map.of(), List.of(), Map.of(),
+                LoweredHost.params(LoweredHost.parameterControls(s), parameters == null ? Map.of() : parameters, Map.of()), carry);
+        LoweredHost.Time time = new LoweredHost.Time(datasets::currentDate, datasets.calendar(), d -> datasets.alignedDate(ds, d), null, null);
+        if (date != null && !date.isBlank()) {
+            time = time.asking(date, date);
+        }
+        LoweredHost.Answered a = LoweredHost.ask(mq, bound, ds, lowered, panel, slots, props, time);
+        Object ms = a.mq().get("select") instanceof Map<?, ?> sel ? sel.get("measures") : null;
+        List<String> measures = ms instanceof List<?> l ? l.stream().map(String::valueOf).toList() : List.of();
+        return new Tested(a.result(), measures);
+    }
+
     private Map<String, Object> answer(Principal who, Sutra s, Map<String, Object> lowered, Panel panel, Map<String, List<Object>> controls, String date) {
         return asked(who, s, lowered, panel, controls, date).answer();
     }

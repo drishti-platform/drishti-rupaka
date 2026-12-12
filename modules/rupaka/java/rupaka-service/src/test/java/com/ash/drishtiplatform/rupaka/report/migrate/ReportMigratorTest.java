@@ -82,7 +82,8 @@ class ReportMigratorTest {
     void testsNameThePanelNotTheVisual() throws Exception {
         String tests = "tests:\n  - { name: Revenue, visual: rev, expect: 8 }\n  - { name: Total, measure: Revenue, expect: 8 }\n"
                 + "  - { name: Gone, visual: nowhere, row: { sales.region: east }, filters: [{ field: sales.region, op: in, values: [east] }], date: \"2026-10-09\", expect: [1, 2], tolerance: '0.5%', role: reader }\n";
-        Migration m = clean(report(tests, ONE_PAGE));
+        Migration m = ReportMigrator.migrate(report(tests, ONE_PAGE));            // not clean(): the Sutra's own check names the panel 'nowhere' (RCH-2304), as it should
+        assertThat(m.refusals()).isEmpty();
         List<?> out = (List<?>) read(m.yaml()).get("tests");
         assertThat(out).hasSize(3);
         @SuppressWarnings("unchecked") Map<String, Object> first = (Map<String, Object>) out.get(0);

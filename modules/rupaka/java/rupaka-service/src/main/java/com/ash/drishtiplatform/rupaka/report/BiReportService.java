@@ -530,12 +530,26 @@ public final class BiReportService implements RunQuestionSource {
 
     /** The messages of the errors that stop a stored report being drawn (its dataset is missing, a visual names a field that is gone); empty when it draws. */
     public List<String> errors(Principal p, BiStore.Item item) {
+        if (SutraAsk.isSutra(item.body())) {
+            return sutraErrors(p, item.body());                                   // a report the canvas saved: a Sutra, checked by the compiler, never by the old report parser
+        }
         Loaded l = load(p, item, item.body(), false);
         List<String> out = new ArrayList<>(l.problems().stream().filter(ReportParser.Problem::error).map(ReportParser.Problem::message).toList());
         if (l.parsed().report() != null && l.parsed().report().model() != null && out.isEmpty()) {
             out.addAll(datasets.modelPublishProblems(p, l.parsed().report().model()));          // readers reach a published model only, which passed its safeguard
         }
         return out;
+    }
+
+    /** What stops a Sutra item being published: its compile errors, else the safeguard of the (non-table) model it reads. */
+    private List<String> sutraErrors(Principal p, String text) {
+        try {
+            Object model = SutraAsk.compiler().parser().parse(text, "sutra.yaml", "host").extension("model");
+            String name = model == null ? "" : String.valueOf(model);
+            return name.isBlank() || name.startsWith(com.ash.drishtiplatform.framework.server.bi.layer.ImplicitModels.TABLE_PREFIX) ? List.of() : datasets.modelPublishProblems(p, name);
+        } catch (com.ash.drishtiplatform.rachana.SutraException e) {
+            return e.problems().stream().map(x -> x.code() + " " + x.message()).toList();
+        }
     }
 
     /** Writes a report model (the structure {@link Report#toMap} has) as YAML. */
