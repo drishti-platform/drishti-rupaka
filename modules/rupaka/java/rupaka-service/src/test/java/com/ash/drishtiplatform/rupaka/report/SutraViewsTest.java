@@ -114,8 +114,8 @@ class SutraViewsTest {
         assertEquals("sutra", SutraViews.paintedBy(histogram, h));
         assertEquals("histogram", panel(h).get("kind"));
         assertEquals(2, ((List<?>) data(h).get("bins")).size());
-        assertEquals(Map.of("as", "filter", "brush", "x", "by", List.of("MTM")), panel(h).get("interact"), "a drag over the bins is a from/to range of the field they cover, as the old page did");
-        assertEquals("MTM", h.fields().get("MTM"), "the page translates the view's field back to the report's");
+        assertNull(panel(h).get("interact"),
+                "a histogram has no drag brush: a range on the binned aggregate measure is refused by the server (the old page's behaviour)");
     }
 
     @Test
