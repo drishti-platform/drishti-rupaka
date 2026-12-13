@@ -240,7 +240,7 @@ def install(a) -> int:
 def test(a) -> int:
     home = fw_home(a)
     env = {**os.environ, "DRISHTI_HOME": str(home), "DRISHTI_FRAMEWORK": str(home)}
-    cmd = [sys.executable, "-m", "pytest", "-q", *(a.pytest_args or ["console-plugin/rupaka/tests"])]
+    cmd = [sys.executable, "-m", "pytest", "-q", "-rs", *(a.pytest_args or ["console-plugin/rupaka/tests"])]
     say(" ".join(cmd))
     return subprocess.run(cmd, cwd=ROOT, env=env).returncode
 
