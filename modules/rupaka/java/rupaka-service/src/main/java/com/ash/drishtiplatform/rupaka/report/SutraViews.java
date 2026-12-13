@@ -272,7 +272,7 @@ public final class SutraViews {
                 panel.put("src", visual.src() == null ? "" : visual.src());
             } else if ("decomposition".equals(type)) {
                 Map<String, Object> f = visual.format() == null ? Map.of() : visual.format();     // the pivot source, the measure and the splits of the tree; the painter's questions are the pivot engine's
-                panel.put("source", f.get("source") == null ? "" : String.valueOf(f.get("source")));
+                panel.put("pivot-source", f.get("source") == null ? "" : String.valueOf(f.get("source")));
                 panel.put("measure", f.get("measure") == null ? "" : String.valueOf(f.get("measure")));
                 try {
                     panel.put("splits", JSON.writeValueAsString(f.get("splits") instanceof List<?> l ? l : List.of()));

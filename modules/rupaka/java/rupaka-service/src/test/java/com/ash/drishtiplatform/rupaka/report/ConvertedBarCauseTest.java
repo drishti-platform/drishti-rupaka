@@ -79,12 +79,12 @@ class ConvertedBarCauseTest {
     }
 
     @Test
-    void figuresOfDifferentFormatsAreTheFormatsCauseUntilRachanaCarriesAFormatPerFigure() {
+    void figuresOfDifferentFormatsEachCarryTheirOwnFormat() {
         Report.Visual v = bar(Map.of("axis", List.of("trade.DESK"), "values", List.of("MTM", "NOTIONAL")));
-        assertThat(SutraViews.panel(v, ANSWER, List.of(), formats("signed0", "amount0"))).as("ChartWords: the panel has one format for its figures").isNull();
+        assertThat(SutraViews.panel(v, ANSWER, List.of(), formats("signed0", "amount0"))).as("Rachana 1.8 (K8): each figure carries its own format").isNotNull();
         assertThat(SutraViews.panel(v, ANSWER, List.of(), formats("signed0", "signed0"))).as("the same wells with one format are drawn").isNotNull();
         assertThat(SutraViews.oldBecause(v, ANSWER)).isEmpty();
-        assertThat(StudioPreview.notDrawnBecause(v, null, Map.of(), ANSWER, formats("signed0", "amount0"))).contains("figures have different formats");
+        assertThat(String.valueOf(StudioPreview.notDrawnBecause(v, null, Map.of(), ANSWER, formats("signed0", "amount0")))).doesNotContain("figures have different formats");
     }
 
     @Test

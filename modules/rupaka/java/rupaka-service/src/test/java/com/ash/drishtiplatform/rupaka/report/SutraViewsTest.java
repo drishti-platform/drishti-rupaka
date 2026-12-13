@@ -479,7 +479,7 @@ class SutraViewsTest {
     @Test
     void aChartWhoseFiguresDifferInFormatWritesEachFiguresOwnFormat() {
         com.ash.drishtiplatform.framework.server.bi.dataset.Dataset.Measure mtm = new com.ash.drishtiplatform.framework.server.bi.dataset.Dataset.Measure("MTM", "sum(x)", "signed0", null, null, List.of(), List.of());
-        com.ash.drishtiplatform.framework.server.bi.dataset.Dataset.Measure pct = new com.ash.drishtiplatform.framework.server.bi.dataset.Dataset.Measure("MARGIN", "avg(m)", "pct1", null, null, List.of(), List.of());
+        com.ash.drishtiplatform.framework.server.bi.dataset.Dataset.Measure pct = new com.ash.drishtiplatform.framework.server.bi.dataset.Dataset.Measure("MARGIN", "avg(m)", "pct2", null, null, List.of(), List.of());
         com.ash.drishtiplatform.framework.server.bi.dataset.Dataset ds = new com.ash.drishtiplatform.framework.server.bi.dataset.Dataset("d", 1, "d", null, false, "duckdb", Map.of(), List.of(),
                 Map.of("MTM", mtm, "MARGIN", pct), Map.of(), null, List.of(), null, null, null, List.of(), null);
         Map<String, Object> two = answer(List.of("trade.DESK", "MTM", "MARGIN"), List.of(List.of("FX", 10, 0.25), List.of("Rates", 20, 0.5)));
@@ -489,7 +489,7 @@ class SutraViewsTest {
         assertNotNull(p, "the panel carries a figure's own format (language 1.8)");
         List<Map<String, Object>> y = (List<Map<String, Object>>) data(p).get("y");
         assertEquals("signed0", y.get(0).get("fmt"));
-        assertEquals("pct1", y.get(1).get("fmt"), "the second figure's own format, not the panel's");
+        assertEquals("pct2", y.get(1).get("fmt"), "the second figure's own format, not the panel's");
         Report.Visual combo = visual("combo", Map.of("axis", List.of("trade.DESK"), "values", List.of("MTM"), "secondary", List.of("MARGIN")), Map.of());
         assertNull(SutraViews.panel(combo, two, List.of(), ds), "until the secondary figure may carry its own format (K8b) a combo of two formats stays old-painted");
         assertTrue(SutraViews.figuresDifferInFormat(PanelWords.Source.of(combo), two, ds));
@@ -505,7 +505,7 @@ class SutraViewsTest {
         assertEquals("host", panel(p).get("kind"));
         assertEquals("rupaka.decomposition", data(p).get("kind"));
         Map<String, Object> o = (Map<String, Object>) data(p).get("options");
-        assertEquals("trades", o.get("source"));
+        assertEquals("trades", o.get("pivot-source"));
         assertEquals("MTM", o.get("measure"));
         assertEquals("[\"DESK\",\"CCY\"]", o.get("splits"));
         assertEquals("sutra", SutraViews.paintedBy(tree, null), "a decomposition asks no question: the report's answer carries its view");
