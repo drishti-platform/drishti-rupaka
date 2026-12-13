@@ -1,0 +1,48 @@
+# Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved.
+# Proprietary: see LICENSE.
+#
+# The gate list of this repository (i11 test plan, section 1): the ONE place a builder, a gate runner and the drill chain read what to run.
+# Read by quick.py of the index repository (python3 <index>/quick.py list|commit|doctor). Subset of YAML (see guards/guard_lib.py there).
+# Every line below comes from a command this repository already has (its own gate, its tools' --check lines, its documented test commands);
+# a suite that is not named here is not run by quick.py. Nothing in this file runs a JVM at tier 0.
+# Source: tools/app.py (check, build --tests, it, test), tools/check_old_builder_retired.py (the pre-drill check of i10b).
+repo: drishti-rupaka
+generators: []
+commit:
+  - name: guard-sutra-levels
+    run: guard sutra-levels
+  - name: guard-pins
+    run: guard pins
+  - name: guard-vendor-refs
+    run: guard vendor-refs
+  - name: guard-pack-sha
+    run: guard pack-sha
+  - name: guard-generator-registry
+    run: guard generator-registry
+  - name: guard-leg-commands
+    run: guard leg-commands
+  - name: guard-parse
+    run: guard parse
+  - name: old-builder-retired
+    run: python3 tools/check_old_builder_retired.py
+    paths: [modules/rupaka/java/**]
+merge:
+  - name: build-tests
+    run: python3 tools/app.py build --tests
+    heavy: slot
+    needs: framework
+  - name: check
+    run: python3 tools/app.py check
+    needs: framework
+batch:
+  - name: it
+    run: python3 tools/app.py it
+    heavy: slot
+    needs: framework
+  - name: test
+    run: python3 tools/app.py test
+    heavy: slot
+    needs: framework
+exempt:
+  - path: tools/studio_assets.py
+    reason: places the Studio stylesheets into a folder; its --check tests a placed folder, not a committed file
