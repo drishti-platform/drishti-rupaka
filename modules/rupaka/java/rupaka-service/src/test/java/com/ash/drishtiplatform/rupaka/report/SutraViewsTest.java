@@ -411,4 +411,64 @@ class SutraViewsTest {
         assertTrue(SutraViews.REPORT_KINDS.contains("text"), "the Sutra painter draws a text; it is no longer on the old painter's list");
         assertTrue(OldPainter.of("text").isEmpty());
     }
+
+    // ---- i11a painter-f: the Perspective visuals are the explorer, the host visuals are host panels ---------------------------------------------------------------------
+
+    private static final Map<String, Object> TRADES = answer(List.of("DESK", "CCY", "MTM"), List.of(List.of("FX", "USD", 10), List.of("FX", "EUR", 20), List.of("Rates", "USD", -5)));
+
+    @SuppressWarnings("unchecked")
+    @Test
+    void aPerspectiveGridIsAGridWithTheExplorersPivotOverEveryColumnOfTheAnswer() {
+        Report.Visual v = visual("perspective-grid", Map.of("columns", List.of("trade.DESK", "trade.CCY", "trade.MTM")), Map.of());
+        SutraViews.Painted p = SutraViews.panel(v, TRADES, List.of(), null);
+        assertNotNull(p);
+        assertEquals("sutra", SutraViews.paintedBy(v, p));
+        assertEquals("grid", panel(p).get("kind"));
+        Map<String, Object> d = data(p);
+        assertEquals(List.of("DESK", "CCY", "MTM"), ((List<Map<String, Object>>) d.get("columns")).stream().map(c -> c.get("field")).toList(), "every column of the answer");
+        assertNotNull(d.get("pivot"), "the explorer: the grid offers the reader's regrouping");
+        assertTrue(OldPainter.of("perspective-grid").isEmpty());
+    }
+
+    @SuppressWarnings("unchecked")
+    @Test
+    void aPerspectivePivotAndChartNameTheirRowsColumnsValuesAndTheChartTheExplorerOpensWith() {
+        Report.Visual pivot = visual("perspective-pivot", Map.of("rows", List.of("trade.DESK"), "columns", List.of("CCY"), "values", List.of("trade.MTM")), Map.of());
+        Map<String, Object> pv = (Map<String, Object>) data(SutraViews.panel(pivot, TRADES, List.of(), null)).get("pivot");
+        assertEquals(List.of("DESK"), pv.get("rows"), "a well entry names the answer's column after its table");
+        assertEquals(List.of("CCY"), pv.get("columns"));
+        assertEquals("MTM", ((List<Map<String, Object>>) pv.get("values")).get(0).get("field"));
+        Report.Visual chart = visual("perspective-chart", Map.of("rows", List.of("DESK"), "values", List.of("MTM")), Map.of("plugin", "Y Line"));
+        Map<String, Object> cp = (Map<String, Object>) data(SutraViews.panel(chart, TRADES, List.of(), null)).get("pivot");
+        assertEquals("line", cp.get("chart"));
+        Report.Visual heat = visual("perspective-chart", Map.of("rows", List.of("DESK")), Map.of("plugin", "Heatmap"));
+        assertEquals("heatmap", ((Map<String, Object>) data(SutraViews.panel(heat, TRADES, List.of(), null)).get("pivot")).get("chart"));
+    }
+
+    @SuppressWarnings("unchecked")
+    @Test
+    void theHostVisualsAreHostPanelsOfTheModulesHostKindsAndAButtonIsAMarkdownWithOneAction() {
+        Report.Visual image = new Report.Visual("logo", "image", "Logo", null, Map.of(), List.of(), null, null, null, null, Map.of(), null, "/static/img/x.png", "The logo", true, null, null, null, null, null);
+        SutraViews.Painted pi = SutraViews.hostView(image);
+        assertEquals("host", panel(pi).get("kind"));
+        assertEquals("rupaka.image", data(pi).get("kind"));
+        assertEquals("/static/img/x.png", ((Map<String, Object>) data(pi).get("options")).get("src"));
+        Report.Visual tile = new Report.Visual("t1", "tile", "MTM", null, Map.of(), List.of(), null, null, null, null, Map.of(), null, null, null, true, null, null, null,
+                new Report.TileRef("desk", "main", "mtm"), Map.of("warn", 1));
+        Map<String, Object> opts = (Map<String, Object>) data(SutraViews.hostView(tile)).get("options");
+        assertEquals("desk", opts.get("report"));
+        assertEquals("mtm", opts.get("visual"));
+        for (String type : List.of("python", "entity-view")) {
+            assertEquals("rupaka." + type, data(SutraViews.hostView(visual(type, Map.of(), Map.of()))).get("kind"));
+        }
+        Report.Visual button = new Report.Visual("go", "button", "", null, Map.of(), List.of(), null, null, null, null, Map.of(), "Open the desk", null, null, true, Map.of("navigate", "desk"), null, null, null, null);
+        SutraViews.Painted pb = SutraViews.hostView(button);
+        assertEquals("markdown", panel(pb).get("kind"));
+        assertEquals("Open the desk", data(pb).get("text"));
+        assertTrue(String.valueOf(panel(pb)).contains("goto-page"), "the effect the page runs: " + panel(pb));
+        for (String type : List.of("python", "vega-lite", "entity-view", "tile", "image", "button")) {
+            assertTrue(OldPainter.of(type).isEmpty(), type + " left the old painter");
+        }
+        assertEquals("sutra", SutraViews.paintedBy(visual("python", Map.of(), Map.of()), null), "a host visual that asks no question names the Sutra painter");
+    }
 }

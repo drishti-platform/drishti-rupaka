@@ -302,10 +302,23 @@ public final class BiReportService implements RunQuestionSource {
             }
             for (int j = 0; j < vs.size() && j < report.pages().get(i).visuals().size(); j++) {
                 Report.Visual v = report.pages().get(i).visuals().get(j);
-                if ("text".equals(v.type()) && vs.get(j) instanceof Map<?, ?> vm) {
+                if (!(vs.get(j) instanceof Map<?, ?> vm)) {
+                    continue;
+                }
+                Map<String, Object> visual = (Map<String, Object>) vm;
+                if ("text".equals(v.type())) {
                     SutraViews.Painted painted = SutraViews.textView(v);
-                    ((Map<String, Object>) vm).put("view", painted.view());
-                    ((Map<String, Object>) vm).put("paintedBy", OldPainter.SUTRA);
+                    visual.put("view", painted.view());
+                    visual.put("paintedBy", OldPainter.SUTRA);
+                } else if (SutraViews.VISUAL_ALONE.contains(v.type())) {            // a host visual that asks no question (image, button, entity view, tile, python): its host panel travels here
+                    try {
+                        visual.put("view", SutraViews.hostView(v).view());
+                        visual.put("paintedBy", OldPainter.SUTRA);
+                    } catch (IllegalStateException e) {
+                        visual.put("viewError", e.getMessage());                    // said in words on the visual by the page; one bad visual never blanks the report
+                    }
+                } else if (OldPainter.of(v.type()).isPresent() && VisualCatalogue.type(v.type()) != null && "static".equals(VisualCatalogue.type(v.type()).group())) {
+                    visual.put("paintedBy", OldPainter.of(v.type()).get().painted());   // a static visual still old-painted (the decomposition): the server names the painter, the page obeys
                 }
             }
         }

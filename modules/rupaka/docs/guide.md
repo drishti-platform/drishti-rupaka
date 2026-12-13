@@ -48,6 +48,9 @@ The old report builder and the old report painter are retired: a report on a mod
 | a rule's hex colour (`#c0392b`) in a table, a metric or a gauge | the nearest **tone word** of the theme (`bad`, `warn`, `ok`, `pos`, `neg`, `accent` or `link`); a grey draws no tone | `MIG-003`, naming the colour that was written |
 | data bars, a gradient rule, an icon rule on a column | the column's `bar`, `heat` and `icon`; on a matrix each figure's own `bar`, `heat` (one figure), `tone` and `icon` | none (carried) |
 | a card's or a KPI's icon rule | the metric's `valueIcon` (the icon beside the figure; `icon` stays the panel's header icon) | `MIG-003` names the rule |
+| a Perspective grid, pivot or chart (`perspective-grid`, `-pivot`, `-chart`) | a `grid` panel of every column of the answer with the explorer's `pivot` (rows, columns and values of the wells; a chart opens bar, line or heatmap by `format.plugin`) | the explorer regroups the **window** the server answered (at most 5,000 rows), never the whole table; a Perspective chart plugin other than a bar, a line or a heatmap opens as a bar |
+| a python, Vega-Lite, entity-view or image visual, a board tile | one host panel of the module's own host kind (`rupaka.python`, `rupaka.vega-lite`, `rupaka.entity-view`, `rupaka.image`, `rupaka.tile`); the page registers the painter of each | none (drawn as before) |
+| a button | a `markdown` panel with one action; its host effects `goto-page` and `apply-bookmark` are run by the page | none |
 | a sunburst's or icicle's colour well | the tree's `toneBy`: each node's tone is `bad` from `badAt` (default 1), `warn` from `warnAt` (default 0.9), else `ok` | none |
 | a matrix in the tabular layout with subtotals | `subtotalsAt: bottom`: a group's figures on a line under its rows | none |
 | a table's totals row | `table.totalFrom`: the engine's own row of totals over the `total: true` columns | none |

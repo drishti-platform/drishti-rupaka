@@ -27,9 +27,7 @@ import java.util.Set;
  */
 public enum OldPainter {
 
-    SLICER("slicer"), PERSPECTIVE_GRID("perspective-grid"),
-    PERSPECTIVE_PIVOT("perspective-pivot"), PERSPECTIVE_CHART("perspective-chart"), PYTHON("python"), VEGA_LITE("vega-lite"), LIVE_CHART("live-chart"),
-    ENTITY_VIEW("entity-view"), TILE("tile"), IMAGE("image"), BUTTON("button"), DECOMPOSITION("decomposition"), BOX("box"),
+    SLICER("slicer"), LIVE_CHART("live-chart"), DECOMPOSITION("decomposition"), BOX("box"),
     /** Partly: a matrix whose colour scale spans several figures ({@link PanelWords#UNCARRIED}); the matrix is otherwise drawn by the Sutra painter. A visual of these panel kinds that uses a key {@link PanelWords#UNCARRIED} lists; every other visual of the type is drawn by the Sutra painter. */
     MATRIX("matrix"),
     /** Partly: the chart visuals that use a key {@link PanelWords#UNCARRIED} lists (labels, axes, colours, a legend's look, the period, a conditional colour) or words the chart panel cannot carry. */
@@ -44,8 +42,7 @@ public enum OldPainter {
      * The types on the list today, FROZEN: the same names, one per line, are in {@code src/test/resources/old-painter-frozen.txt} (a test holds the two equal and the enum a subset).
      * A type that retires is removed from the enum, from this set and from the file in the same change; nothing is ever added.
      */
-    public static final Set<String> FROZEN = Set.of("MATRIX", "SLICER", "PERSPECTIVE_GRID", "PERSPECTIVE_PIVOT", "PERSPECTIVE_CHART", "PYTHON", "VEGA_LITE", "LIVE_CHART",
-            "ENTITY_VIEW", "TILE", "IMAGE", "BUTTON", "DECOMPOSITION", "BOX", "BAR", "COLUMN", "LINE", "AREA", "COMBO", "PIE", "DONUT", "FUNNEL",
+    public static final Set<String> FROZEN = Set.of("MATRIX", "SLICER", "LIVE_CHART", "DECOMPOSITION", "BOX", "BAR", "COLUMN", "LINE", "AREA", "COMBO", "PIE", "DONUT", "FUNNEL",
             "CALENDAR", "HEATMAP", "MAP");
 
     /** The word of an answer the Sutra painter draws. */
