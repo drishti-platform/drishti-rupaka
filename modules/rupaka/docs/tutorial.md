@@ -1,3 +1,4 @@
+<!-- Copyright (c) 2026 Ashutosh Sinha. Proprietary. All rights reserved. -->
 # Rupaka: your first board
 
 Ten minutes, on a Drishti with the `rupaka` module on and a lake with data (the demo lake of the framework's deployment guide, or Banking's stack data).
