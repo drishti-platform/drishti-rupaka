@@ -1,3 +1,4 @@
+<!-- Copyright (c) 2026 Ashutosh Sinha. Proprietary. All rights reserved. -->
 # Rupaka: the guide
 
 Rupaka is BI on Sutra. This page says what the module gives you, who may do what, and where each thing is. Installing and verifying the module is in the
