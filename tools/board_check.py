@@ -96,7 +96,7 @@ class Stack:
                 f"--drishti.modules.home={self.fw / 'modules'},{app / 'modules'}"]
         self.procs["server"] = subprocess.Popen(java_cmd(java, args, tmp=self.work / "jvm-tmp", cwd=server, env=senv), cwd=server, env=senv, stdout=open(self.work / "server.log", "ab"), stderr=subprocess.STDOUT)
         say(f"server pid {self.procs['server'].pid} on :{SERVER_PORT}")
-        bi_stack.wait(f"http://127.0.0.1:{SERVER_PORT}/actuator/health/readiness", proc=self.procs["server"])
+        bi_stack.wait_ready(f"http://127.0.0.1:{SERVER_PORT}", proc=self.procs["server"])
         self.seed()
         cenv = testenv.clean_env(DRISHTI_AUTH_ENABLED="true", DRISHTI_SESSION_SECRET="s" * 40, DRISHTI_TOKEN_SECRET=SECRET, DRISHTI_SECURE_COOKIE="false",
                                  DRISHTI_SESSION_RECHECK_SECONDS="1", DRISHTI_CONSOLE__PLUGINS__DIRS=str(app / "console-plugins"))
