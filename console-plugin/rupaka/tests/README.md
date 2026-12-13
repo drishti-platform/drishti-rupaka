@@ -1,3 +1,4 @@
+<!-- Copyright (c) 2026 Ashutosh Sinha. Proprietary. All rights reserved. -->
 # Tests of the rupaka console part
 
 Tests that read only this console part's own files (its scripts, stylesheets, templates) and need no console: run them with
