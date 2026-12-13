@@ -65,10 +65,10 @@ public final class SutraViews {
      * ({@code drishti_bi-hostkinds.js}), which draws it from the visual and, for a python or Vega-Lite visual, from the answer the page already holds. A button is the exception: it is
      * a {@code markdown} panel with one action (the host effects {@code goto-page} and {@code apply-bookmark}).
      */
-    public static final Set<String> HOST_KINDS = Set.of("python", "vega-lite", "entity-view", "tile", "image", "button");
+    public static final Set<String> HOST_KINDS = Set.of("python", "vega-lite", "entity-view", "tile", "image", "button", "decomposition");
 
     /** The host kinds that ask no question of their own (the report's answer carries their view, as a text's; {@code vega-lite} is asked and its answer names the painter). */
-    public static final Set<String> VISUAL_ALONE = Set.of("python", "entity-view", "tile", "image", "button");
+    public static final Set<String> VISUAL_ALONE = Set.of("python", "entity-view", "tile", "image", "button", "decomposition");
 
     /** Every visual type the Sutra painter draws. */
     public static final Set<String> REPORT_KINDS = unite(Set.of("matrix", "table", "multirow-card", "card", "kpi", "gauge", "histogram", "waterfall", "treemap", "scatter", "bubble", "sunburst", "icicle", "bar", "column", "line",
@@ -88,6 +88,12 @@ public final class SutraViews {
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final Rachana RACHANA = Rachana.at(ReportMigrator.LEVEL, RachanaOptions.DEFAULTS, Profile.core());
     private static final ViewBuilder BUILDER = new ViewBuilder(RACHANA.compiler(), RACHANA.formats(), new Binder(RACHANA.compiler(), RACHANA.formats()), TableProvider.NONE,
+            BusinessDays.of(LocalDate.of(2000, 1, 3), BusinessCalendar.of("WEEKENDS")), Duration.ofSeconds(2));
+
+    /** The language level a document is written at when a chart figure carries its own format (K8, SPEC 2.16.1); every other document stays at {@link ReportMigrator#LEVEL}. */
+    private static final String LEVEL_18 = "1.8";
+    private static final Rachana RACHANA_18 = Rachana.at(LEVEL_18, RachanaOptions.DEFAULTS, Profile.core());
+    private static final ViewBuilder BUILDER_18 = new ViewBuilder(RACHANA_18.compiler(), RACHANA_18.formats(), new Binder(RACHANA_18.compiler(), RACHANA_18.formats()), TableProvider.NONE,
             BusinessDays.of(LocalDate.of(2000, 1, 3), BusinessCalendar.of("WEEKENDS")), Duration.ofSeconds(2));
 
     private SutraViews() {}
@@ -112,15 +118,18 @@ public final class SutraViews {
         return visual == null || !(answer.get("rows") instanceof List<?> rows) ? List.of() : PanelWords.uncarriedUsed(PanelWords.Source.of(visual), rows.size());
     }
 
-    /** Whether a chart's figures have different formats: the one thing of {@link ChartWords} that keeps a chart with whole wells old-painted (the panel has one format for its figures). */
+    /** Whether a chart's figures have formats the panel cannot write: a figure with no format name beside others, or (until Rachana's K8b) a secondary figure of another format; the one thing of {@link ChartWords} that keeps a chart with whole wells old-painted. */
     static boolean figuresDifferInFormat(PanelWords.Source source, Map<String, Object> answer, Dataset dataset) {
         if (!ChartWords.TYPES.contains(source.type()) || !(answer.get("columns") instanceof List<?> cols)) {
             return false;
         }
         Map<String, String> formats = formats(source, cols, dataset);
         List<String> figures = new java.util.ArrayList<>(source.wells().getOrDefault("values", List.of()));
-        figures.addAll(source.wells().getOrDefault("secondary", List.of()));
-        return figures.stream().map(f -> formats.get(f)).distinct().count() > 1;
+        List<String> secondary = source.wells().getOrDefault("secondary", List.of());
+        figures.addAll(secondary);
+        String first = figures.isEmpty() ? null : formats.get(figures.get(0));
+        return figures.stream().anyMatch(f -> !java.util.Objects.equals(first, formats.get(f))
+                && (formats.get(f) == null || first == null || (secondary.contains(f) && !ChartWords.SECONDARY_OWN_FMT)));
     }
 
     /** The tone word nearest to a hex colour of a rule ({@code ToneWords.nearest}; owner-approved 2026-12-12), or null when the text is not a hex colour or the nearest has no ViewModel tone. */
@@ -183,8 +192,9 @@ public final class SutraViews {
         if (!ROWLESS.contains(String.valueOf(panel.get("kind")))) {
             panel.put("rows", "$.rows");                      // a metric and a gauge read their figure by an expression of the entry
         }
+        boolean own = ChartWords.ownFormats(panel);               // a figure written { field, fmt } is language 1.8 (K8): only such a document is at 1.8
         Map<String, Object> doc = new LinkedHashMap<>();
-        doc.put("rachana", Double.valueOf(ReportMigrator.LEVEL));
+        doc.put("rachana", Double.valueOf(own ? LEVEL_18 : ReportMigrator.LEVEL));
         doc.put("sutra", "visual");
         if (panel.containsKey("interact")) {
             doc.put("interact", "filter");                    // the page links its panels (SPEC 2.15.1); the panel says how it takes part
@@ -193,7 +203,7 @@ public final class SutraViews {
         doc.put("panels", List.of(panel));
         Sutra compiled;
         try {
-            compiled = RACHANA.parser().parse(JSON.writeValueAsString(doc), "visual.sutra.yaml", "rupaka");
+            compiled = (own ? RACHANA_18 : RACHANA).parser().parse(JSON.writeValueAsString(doc), "visual.sutra.yaml", "rupaka");
         } catch (com.ash.drishtiplatform.rachana.SutraException | com.fasterxml.jackson.core.JsonProcessingException e) {
             throw new IllegalStateException("the panel of the visual " + visual.id() + " (" + visual.type() + ") does not compile: " + e.getMessage(), e);
         }
@@ -205,7 +215,7 @@ public final class SutraViews {
             entry.put("totals", m.totals());                  // the engine's own row of totals (table.totalFrom)
         }
         Entity data = new Entity(EntityRef.of("record", visual.id()), Node.of(entry));
-        ViewModel built = BUILDER.build(ViewBuilder.Request.of(data, compiled));
+        ViewModel built = (own ? BUILDER_18 : BUILDER).build(ViewBuilder.Request.of(data, compiled));
         for (ViewModel.PanelView p : built.panels()) {
             if (p.error() != null) {
                 throw new IllegalStateException("the panel of the visual " + visual.id() + " (" + visual.type() + ") could not be bound: " + p.error());
@@ -260,6 +270,18 @@ public final class SutraViews {
             }
             if ("image".equals(type)) {
                 panel.put("src", visual.src() == null ? "" : visual.src());
+            } else if ("decomposition".equals(type)) {
+                Map<String, Object> f = visual.format() == null ? Map.of() : visual.format();     // the pivot source, the measure and the splits of the tree; the painter's questions are the pivot engine's
+                panel.put("source", f.get("source") == null ? "" : String.valueOf(f.get("source")));
+                panel.put("measure", f.get("measure") == null ? "" : String.valueOf(f.get("measure")));
+                try {
+                    panel.put("splits", JSON.writeValueAsString(f.get("splits") instanceof List<?> l ? l : List.of()));
+                    if (f.get("options") instanceof Map<?, ?> o && !o.isEmpty()) {
+                        panel.put("options", JSON.writeValueAsString(o));
+                    }
+                } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+                    throw new IllegalStateException("the splits of the decomposition " + visual.id() + " cannot be written: " + e.getMessage(), e);
+                }
             } else if ("tile".equals(type)) {
                 Report.TileRef from = visual.from();
                 panel.put("report", from == null || from.report() == null ? "" : from.report());

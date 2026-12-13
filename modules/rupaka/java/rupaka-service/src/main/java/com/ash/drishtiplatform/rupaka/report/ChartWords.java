@@ -74,15 +74,15 @@ final class ChartWords {
         figures.addAll(secondary);
         String fmt = formats.get(figures.get(0));
         for (String f : figures) {
-            if (!java.util.Objects.equals(fmt, formats.get(f))) {
-                return null;                                 // the panel has one format for its figures; different ones stay with the old painter
+            if (!java.util.Objects.equals(fmt, formats.get(f)) && (formats.get(f) == null || fmt == null || (secondary.contains(f) && !SECONDARY_OWN_FMT))) {
+                return null;                                 // a figure with no format name beside others, or (until K8b) a secondary figure of another format: the old painter
             }
         }
         Map<String, Object> p = new LinkedHashMap<>();
         p.put("kind", "chart");
         p.put("type", "column".equals(type) ? "bar" : type);
         p.put("x", field.get(axis.get(0)));
-        p.put("y", values.stream().map(field::get).toList());
+        p.put("y", values.stream().map(f -> figure(field, formats, f, fmt)).toList());       // K8 (Rachana 1.8): a figure of another format than the panel's is { field, fmt }
         if (!legend.isEmpty()) {
             p.put("by", field.get(legend.get(0)));
         }
@@ -90,7 +90,7 @@ final class ChartWords {
             p.put("split", field.get(split.get(0)));
         }
         if (!secondary.isEmpty()) {
-            p.put("secondary", secondary.stream().map(field::get).toList());
+            p.put("secondary", secondary.stream().map(f -> figure(field, formats, f, fmt)).toList());
         }
         if ("bar".equals(type)) {
             p.put("horizontal", true);
@@ -121,6 +121,30 @@ final class ChartWords {
         keyed(p, "highlight", HIGHLIGHT.contains(type) && !extras.highlightRows().isEmpty(), field, names, objects, rows, extras, axis.get(0), legend, values.get(0));
         keyed(p, "selected", SELECTED.contains(type) && !extras.selected().isEmpty(), field, names, objects, rows, extras, axis.get(0), legend, values.get(0));
         return p;
+    }
+
+    /**
+     * Whether a secondary figure may carry its own format ({@code secondary: [{ field, fmt }]}, Rachana 1.8 K8b). False until that form is in the pinned Rachana: a combo whose secondary
+     * figure differs in format from the panel's stays old-painted ({@link SutraViews#figuresDifferInFormat}).
+     */
+    static final boolean SECONDARY_OWN_FMT = false;
+
+    /** The figure as the panel writes it: its field, or {@code { field, fmt }} when its own format is not the panel's (Rachana 1.8, SPEC 2.16.1). */
+    private static Object figure(Map<String, String> field, Map<String, String> formats, String column, String panelFmt) {
+        String own = formats.get(column);
+        if (own == null || own.equals(panelFmt)) {
+            return field.get(column);
+        }
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("field", field.get(column));
+        m.put("fmt", own);
+        return m;
+    }
+
+    /** Whether a chart panel writes a figure as {@code { field, fmt }}: its document is then a level 1.8 one. */
+    static boolean ownFormats(Map<String, Object> panel) {
+        return panel.get("y") instanceof List<?> y && y.stream().anyMatch(i -> i instanceof Map<?, ?>)
+                || panel.get("secondary") instanceof List<?> s && s.stream().anyMatch(i -> i instanceof Map<?, ?>);
     }
 
     private static boolean all(Map<String, String> field, List<String> columns) {

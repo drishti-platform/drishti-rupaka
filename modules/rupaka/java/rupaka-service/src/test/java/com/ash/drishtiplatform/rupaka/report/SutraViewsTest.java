@@ -16,6 +16,7 @@
 package com.ash.drishtiplatform.rupaka.report;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -470,5 +471,44 @@ class SutraViewsTest {
             assertTrue(OldPainter.of(type).isEmpty(), type + " left the old painter");
         }
         assertEquals("sutra", SutraViews.paintedBy(visual("python", Map.of(), Map.of()), null), "a host visual that asks no question names the Sutra painter");
+    }
+
+    // ---- i11a painter-keys: a figure's own format (K8) and the decomposition tree as a host panel ------------------------------------------------------------------------
+
+    @SuppressWarnings("unchecked")
+    @Test
+    void aChartWhoseFiguresDifferInFormatWritesEachFiguresOwnFormat() {
+        com.ash.drishtiplatform.framework.server.bi.dataset.Dataset.Measure mtm = new com.ash.drishtiplatform.framework.server.bi.dataset.Dataset.Measure("MTM", "sum(x)", "signed0", null, null, List.of(), List.of());
+        com.ash.drishtiplatform.framework.server.bi.dataset.Dataset.Measure pct = new com.ash.drishtiplatform.framework.server.bi.dataset.Dataset.Measure("MARGIN", "avg(m)", "pct1", null, null, List.of(), List.of());
+        com.ash.drishtiplatform.framework.server.bi.dataset.Dataset ds = new com.ash.drishtiplatform.framework.server.bi.dataset.Dataset("d", 1, "d", null, false, "duckdb", Map.of(), List.of(),
+                Map.of("MTM", mtm, "MARGIN", pct), Map.of(), null, List.of(), null, null, null, List.of(), null);
+        Map<String, Object> two = answer(List.of("trade.DESK", "MTM", "MARGIN"), List.of(List.of("FX", 10, 0.25), List.of("Rates", 20, 0.5)));
+        Report.Visual v = visual("column", Map.of("axis", List.of("trade.DESK"), "values", List.of("MTM", "MARGIN")), Map.of());
+        assertTrue(SutraViews.oldBecause(v, two).isEmpty(), "different formats are no reason to stay old-painted");
+        SutraViews.Painted p = SutraViews.panel(v, two, List.of(), ds);
+        assertNotNull(p, "the panel carries a figure's own format (language 1.8)");
+        List<Map<String, Object>> y = (List<Map<String, Object>>) data(p).get("y");
+        assertEquals("signed0", y.get(0).get("fmt"));
+        assertEquals("pct1", y.get(1).get("fmt"), "the second figure's own format, not the panel's");
+        Report.Visual combo = visual("combo", Map.of("axis", List.of("trade.DESK"), "values", List.of("MTM"), "secondary", List.of("MARGIN")), Map.of());
+        assertNull(SutraViews.panel(combo, two, List.of(), ds), "until the secondary figure may carry its own format (K8b) a combo of two formats stays old-painted");
+        assertTrue(SutraViews.figuresDifferInFormat(PanelWords.Source.of(combo), two, ds));
+        assertFalse(SutraViews.figuresDifferInFormat(PanelWords.Source.of(v), two, ds));
+    }
+
+    @SuppressWarnings("unchecked")
+    @Test
+    void aDecompositionTreeIsAHostPanelOfItsKind() {
+        Report.Visual tree = new Report.Visual("d1", "decomposition", "Where it comes from", null, Map.of(), List.of(), null, null, null, null,
+                Map.of("source", "trades", "measure", "MTM", "splits", List.of("DESK", "CCY")), null, null, null, true, null, null, null, null, null);
+        SutraViews.Painted p = SutraViews.hostView(tree);
+        assertEquals("host", panel(p).get("kind"));
+        assertEquals("rupaka.decomposition", data(p).get("kind"));
+        Map<String, Object> o = (Map<String, Object>) data(p).get("options");
+        assertEquals("trades", o.get("source"));
+        assertEquals("MTM", o.get("measure"));
+        assertEquals("[\"DESK\",\"CCY\"]", o.get("splits"));
+        assertEquals("sutra", SutraViews.paintedBy(tree, null), "a decomposition asks no question: the report's answer carries its view");
+        assertTrue(OldPainter.of("decomposition").isEmpty());
     }
 }

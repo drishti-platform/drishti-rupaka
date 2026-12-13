@@ -52,6 +52,7 @@
     'rupaka.python': (body, spec, ctx, res) => (B.python ? B.python.draw(body, spec, ctx, res) : (body.textContent = 'The Python visual script did not load.', null)),
     'rupaka.vega-lite': (body, spec, ctx, res) => V.vegaLiteVisual(body, spec, ctx, res),
     'rupaka.entity-view': (body, spec, ctx) => V.entityView(body, spec, ctx),
+    'rupaka.decomposition': (body, spec, ctx) => V.decomposition(body, spec, ctx),
     'rupaka.image': (body, spec, ctx) => V.staticVisual(body, spec, ctx),
     'rupaka.tile': (body, spec, ctx, res, entry) => (typeof entry.draw === 'function' ? entry.draw(body) : (body.textContent = 'The board draws this tile.', null))
   };
