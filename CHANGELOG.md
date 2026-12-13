@@ -3,6 +3,7 @@
 
 ## 0.10.0 (2026-12-12; for Drishti framework i10b, `v2.9.11.i_10b`)
 
+- **`tools/gates.yaml` (the gate list of this repository).** The generators with their `--check` lines, the tier-0 commit checks and the merge and batch commands this repository already has, in one file read by `quick.py` of the index repository (`python3 quick.py commit`, `doctor`, `list`). No suite is new; the file only names them.
 - **Version 0.10.0 (i10b).** The module is `rupaka 0.10.0` on the framework revision `2.9.11.i10b`, built on Rachana 1.8.0 (language level 1.7) and Elements 4.0.0 (the one release pack; `STUDIO_ELEMENTS` is `4.0.0`). A minor step before 1.0: the painter fold retires the old designer paths. The page host, field parameters, the TEXT view, canvas parity and the Sutra report tests are new in this release; the entries below say how.
 - **The Studio's read-only POSTs are declared for personal tokens** (`META-INF/drishti/token-scopes.yaml`: `check`, `preview`, `suggest`, `open`, `passage`; they store nothing), so `TokenScopeGuardTest` holds with Rūpaka on; and the Studio controller is the bean `rupakaStudioController` (the framework has a `StudioController` of its own, and a context that serves both, as Banking's tests do, refuses two beans of one name).
 - **`SutraViews` no longer re-reads the parser's format names.** The static workaround over `Rachana.at(level)`'s parser is gone: Rachana 1.8.0 reads the format names at the level a Sutra declares (`SutraViewsTest.aLevel17FormatNameCompilesWithNoParserWorkaround`).
