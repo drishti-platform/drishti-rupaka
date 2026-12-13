@@ -226,6 +226,11 @@ public final class SutraViews {
         return new Painted(tree, m.fields());
     }
 
+    /** A text as the expression language writes it: a single-quoted string. */
+    private static String literal(String text) {
+        return "'" + text.replace("\\", "\\\\").replace("'", "\\'") + "'";
+    }
+
     private static final Rachana HOST_RACHANA = SutraAsk.compiler();
     private static final ViewBuilder HOST_BUILDER = new ViewBuilder(HOST_RACHANA.compiler(), HOST_RACHANA.formats(), new Binder(HOST_RACHANA.compiler(), HOST_RACHANA.formats()), TableProvider.NONE,
             BusinessDays.of(LocalDate.of(2000, 1, 3), BusinessCalendar.of("WEEKENDS")), Duration.ofSeconds(2));
@@ -233,7 +238,7 @@ public final class SutraViews {
     /**
      * The ViewModel of a host visual ({@link #HOST_KINDS}), or null when the visual is not one: one panel of the module's own host kind ({@code rupaka.<type>}, {@code host-kinds.yaml}), bound
      * by the same {@link ViewBuilder}; the options the kind declares ({@code rupaka.tile}: report, page, visual, alert; {@code rupaka.image}: src) are the visual's own words. A button is
-     * a {@code markdown} panel with one action, the two host effects {@code goto-page} and {@code apply-bookmark} the page runs ({@code options.host.run}). Nothing is drawn or computed here.
+     * a {@code markdown} panel with one action, the two host actions {@code rupaka.goto-page} and {@code rupaka.apply-bookmark} the page runs ({@code options.host.run}). Nothing is drawn or computed here.
      */
     public static Painted hostView(Report.Visual visual) {
         if (visual == null || !HOST_KINDS.contains(visual.type())) {
@@ -248,10 +253,12 @@ public final class SutraViews {
             panel.put("text", label);
             Map<String, Object> effect = new LinkedHashMap<>();
             Map<String, Object> act = visual.action() == null ? Map.of() : visual.action();
-            if (act.get("navigate") != null) {
-                effect.put("goto-page", String.valueOf(act.get("navigate")));
+            if (act.get("navigate") != null) {                // the host's own actions (SPEC 2.8 item 6, `host:` with `with:`): the page owns them, the visual's Sutra holds no page of the report
+                effect.put("host", "rupaka.goto-page");
+                effect.put("with", Map.of("page", literal(String.valueOf(act.get("navigate")))));
             } else if (act.get("bookmark") != null) {
-                effect.put("apply-bookmark", String.valueOf(act.get("bookmark")));
+                effect.put("host", "rupaka.apply-bookmark");
+                effect.put("with", Map.of("name", literal(String.valueOf(act.get("bookmark")))));
             }
             if (!effect.isEmpty()) {                          // a button that names no page and no bookmark is its words alone (the report validator says so)
                 Map<String, Object> action = new LinkedHashMap<>();
