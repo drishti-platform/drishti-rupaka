@@ -174,6 +174,21 @@ class PythonBiTest {
     }
 
     @Test
+    void aPythonMeasureOfTheValuesWellIsServedAsItsGroupsAndInputsThroughTheLoweredRoute() throws IOException {
+        Dataset ds = ReportParserTest.dataset("trades-basic");
+        List<String> fields = new java.util.ArrayList<>();
+        List<String> measures = new java.util.ArrayList<>(List.of("Desk P&L volatility"));
+        LoweredHost.pythonMeasures(ds, fields, measures);
+        assertThat(fields).containsExactly("trade.DESK", "trade.PNL_1D");
+        assertThat(measures).isEmpty();
+        List<String> kept = new java.util.ArrayList<>(List.of("trade.DESK"));
+        List<String> plain = new java.util.ArrayList<>(List.of("MTM"));
+        LoweredHost.pythonMeasures(ds, kept, plain);
+        assertThat(kept).containsExactly("trade.DESK");
+        assertThat(plain).containsExactly("MTM");
+    }
+
+    @Test
     void aPythonVisualNeedsAnItemOrAPythonMeasureAndItsWellsMustFit() throws IOException {
         String report = """
                 report: r
