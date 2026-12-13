@@ -58,7 +58,7 @@ public final class SutraViews {
      * The Perspective visuals (the streaming BI types of the 2.1 report): each is the explorer of Elements 4.0.0, a {@code grid} panel over the answer's rows with the key {@code pivot}
      * ({@link PanelWords#EXPLORER_TYPES}). The server's rows are the window it regroups, at most 5,000 rows, never the whole table.
      */
-    public static final Set<String> EXPLORER_KINDS = PanelWords.EXPLORER_TYPES;
+    public static final Set<String> EXPLORER_KINDS = Set.copyOf(PanelWords.EXPLORER_TYPES);
 
     /**
      * The visuals the Sutra painter draws as a HOST panel of the module's own host kinds ({@code host-kinds.yaml}): the page registers the painter of each kind
@@ -71,8 +71,8 @@ public final class SutraViews {
     public static final Set<String> VISUAL_ALONE = Set.of("python", "entity-view", "tile", "image", "button", "decomposition");
 
     /** Every visual type the Sutra painter draws. */
-    public static final Set<String> REPORT_KINDS = unite(Set.of("matrix", "table", "multirow-card", "card", "kpi", "gauge", "histogram", "waterfall", "treemap", "scatter", "bubble", "sunburst", "icicle", "bar", "column", "line",
-            "area", "combo", "pie", "donut", "funnel", "calendar", "heatmap", "text"), PanelWords.EXPLORER_TYPES, HOST_KINDS);
+    public static final Set<String> REPORT_KINDS = Set.copyOf(unite(Set.of("matrix", "table", "multirow-card", "card", "kpi", "gauge", "histogram", "waterfall", "treemap", "scatter", "bubble", "sunburst", "icicle", "bar", "column", "line",
+            "area", "combo", "pie", "donut", "funnel", "calendar", "heatmap", "text"), PanelWords.EXPLORER_TYPES, HOST_KINDS));
 
     private static Set<String> unite(Set<String> a, Set<String> b, Set<String> c) {
         Set<String> out = new java.util.HashSet<>(a);
