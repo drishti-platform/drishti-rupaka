@@ -56,11 +56,11 @@ class OldPainterSettingTest {
     }
 
     @Test
-    void withTheSutraPainterATextIsItsViewAndTheOthersAreStillNamed() {
+    void withTheSutraPainterATextAndAHostVisualAreTheirViews() {
         Report r = ReportParser.parse(REPORT).report();
         Map<String, Map<String, Object>> v = byId(BiReportService.withStaticViews(r, true));
         assertThat(v.get("t")).containsEntry("paintedBy", "sutra").containsKey("view");
-        assertThat(v.get("e")).containsEntry("paintedBy", "old:ENTITY_VIEW");
+        assertThat(v.get("e")).containsEntry("paintedBy", "sutra").containsKey("view");          // a host visual (painter-keys): its host panel travels with the report
     }
 
     @Test

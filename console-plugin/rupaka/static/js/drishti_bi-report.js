@@ -257,7 +257,7 @@
     canvas.setAttribute('data-pushed', String((Number(canvas.getAttribute('data-pushed')) || 0) + 1));
     canvas.setAttribute('data-live-round', String((Number(canvas.getAttribute('data-live-round')) || 0) + 1));          // a pushed redraw is a round of the live page too
     const whole = d.rows && entry.res && !entry.res.totals && !entry.res.highlight && !DISTRIBUTIONS[spec.type] && !state.rows[spec.id] && entry.res.columns && (!d.rows.length || d.rows[0].length === entry.res.columns.length);
-    if (!whole) { load(spec, { quiet: true }); return; }
+    if (!whole || entry.res.paintedBy === 'sutra') { load(spec, { quiet: true }); return; }          // a visual the Sutra painter draws is drawn from the server's view of its rows: it is asked again, never patched here
     entry.res = Object.assign({}, entry.res, { rows: d.rows, rowCount: d.rows.length });
     entry.frame.el.setAttribute('data-updated', new Date().toISOString());
     entry.frame.el.setAttribute('data-cursor', d.cursor || '');
@@ -301,7 +301,7 @@
     if (!quiet) { entry.frame.busy(); }
     return B.python.run(spec, { report: reportId, page: pageId, state: stateFor(spec) }).then((res) => {
       if (token !== entry.token) { return; }
-      entry.frame.result(null, (host) => B.python.draw(host, spec, ctxFor(spec), res), quiet ? { keep: true } : undefined);
+      entry.frame.result(null, (host) => B.visuals.drawHost(host, spec, ctxFor(spec), res), quiet ? { keep: true } : undefined);          // the python visual is a host panel of the Sutra page: its run is what the kind's painter draws
       B.python.footer(entry.frame.foot, res);
       B.live.markStale(entry.frame, false);
     }, (e) => {

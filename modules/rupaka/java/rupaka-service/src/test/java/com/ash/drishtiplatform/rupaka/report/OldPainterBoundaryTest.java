@@ -36,8 +36,7 @@ import org.junit.jupiter.api.Test;
 class OldPainterBoundaryTest {
 
     /** Today's types: shrink-only. */
-    private static final Set<String> TODAY = Set.of("MATRIX", "SLICER", "PERSPECTIVE_GRID", "PERSPECTIVE_PIVOT", "PERSPECTIVE_CHART", "PYTHON",
-            "VEGA_LITE", "LIVE_CHART", "ENTITY_VIEW", "TILE", "IMAGE", "BUTTON", "DECOMPOSITION", "BOX",
+    private static final Set<String> TODAY = Set.of("MATRIX", "SLICER", "LIVE_CHART", "BOX",
             "BAR", "COLUMN", "LINE", "AREA", "COMBO", "PIE", "DONUT", "FUNNEL", "CALENDAR", "HEATMAP", "MAP");
 
     @Test
@@ -50,7 +49,10 @@ class OldPainterBoundaryTest {
     void theSutraPainterDrawsThePanelKindsAndNothingElse() {
         Set<String> drawn = new HashSet<>(SutraViews.REPORT_KINDS);
         drawn.remove("text");                                  // a text is drawn from the report's answer, not from a visual's answer: the one static visual the painter draws
-        assertThat(drawn).as("there is no bridge: a type is a panel kind or old-painted").isEqualTo(SutraViews.PANEL_KINDS);
+        drawn.removeAll(SutraViews.EXPLORER_KINDS);            // a Perspective visual is a grid panel with the explorer's pivot (PanelWords.explorer)
+        drawn.removeAll(SutraViews.HOST_KINDS);                // a python, Vega-Lite, entity-view, tile or image visual is a host panel of the module's host kinds; a button a markdown panel with one action
+        assertThat(drawn).as("there is no bridge: a type is a panel kind, an explorer, a host panel or old-painted").isEqualTo(SutraViews.PANEL_KINDS);
+        assertThat(SutraViews.VISUAL_ALONE).as("the host visuals that ask no question are host visuals").isSubsetOf(SutraViews.HOST_KINDS);
         assertThat(OldPainter.types()).as("the map has no panel word yet and is old-painted whole").contains("map");
     }
 
@@ -86,6 +88,7 @@ class OldPainterBoundaryTest {
         assertThat(js).as("the old painter is drawn only when the answer says old:").contains("indexOf('old:') === 0");
         assertThat(js).as("a missing views library or an answer without paintedBy is said in words").contains("did not load").contains("does not say who paints it");
         assertThat(js).as("one wrap of V.draw").containsOnlyOnce("V.draw = function");
+        assertThat(js).as("a visual that asks no question is named by the report's answer, not by a list of types in the page").doesNotContain("NO_ANSWER");
         String service = Files.readString(Path.of("src/main/java/com/ash/drishtiplatform/rupaka/report/BiReportService.java"));
         assertThat(service).as("both ways of answering name the painter").containsSubsequence("out.put(\"paintedBy\"", "out.put(\"paintedBy\"");
     }

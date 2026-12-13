@@ -2,17 +2,7 @@
 # ceiling-old-painted-reports is the number of the shipped sample reports with a visual the old painter draws; it only goes down.
 MATRIX
 SLICER
-PERSPECTIVE_GRID
-PERSPECTIVE_PIVOT
-PERSPECTIVE_CHART
-PYTHON
-VEGA_LITE
 LIVE_CHART
-ENTITY_VIEW
-TILE
-IMAGE
-BUTTON
-DECOMPOSITION
 BOX
 BAR
 COLUMN
@@ -25,4 +15,4 @@ FUNNEL
 CALENDAR
 HEATMAP
 MAP
-ceiling-old-painted-reports: 8
+ceiling-old-painted-reports: 7
