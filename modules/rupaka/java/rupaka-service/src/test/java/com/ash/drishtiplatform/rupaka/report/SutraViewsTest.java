@@ -465,7 +465,7 @@ class SutraViewsTest {
         SutraViews.Painted pb = SutraViews.hostView(button);
         assertEquals("markdown", panel(pb).get("kind"));
         assertEquals("Open the desk", data(pb).get("text"));
-        assertTrue(String.valueOf(panel(pb)).contains("goto-page"), "the effect the page runs: " + panel(pb));
+        assertTrue(String.valueOf(panel(pb)).contains("rupaka.goto-page") && String.valueOf(panel(pb)).contains("desk"), "the action the page runs: " + panel(pb));
         for (String type : List.of("python", "vega-lite", "entity-view", "tile", "image", "button")) {
             assertTrue(OldPainter.of(type).isEmpty(), type + " left the old painter");
         }
