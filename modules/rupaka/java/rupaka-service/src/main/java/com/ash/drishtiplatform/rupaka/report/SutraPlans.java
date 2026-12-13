@@ -355,11 +355,9 @@ public final class SutraPlans {
         if (n.isObject()) {
             List<Object> out = new ArrayList<>();
             for (String end : List.of("from", "to")) {
-                if (n.hasNonNull(end)) {
-                    out.add(ReportState.scalar(n.get(end)));
-                }
+                out.add(n.hasNonNull(end) ? ReportState.scalar(n.get(end)) : null);          // a range with one end open keeps its place: [from, null] is "from up", [null, to] "up to"
             }
-            return out;
+            return out.stream().allMatch(java.util.Objects::isNull) ? List.of() : out;
         }
         return ReportState.values(n);
     }

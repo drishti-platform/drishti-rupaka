@@ -76,6 +76,11 @@ public final class SutraViews {
      * Who draws the visual of an answer: {@code sutra} when it carries a ViewModel, else {@code old:<TYPE>} ({@link OldPainter}). A visual that is neither is an error in
      * words, never a quiet fall-back to the old painter.
      */
+    /** As {@link #paintedBy(Report.Visual, Painted)} for the report page's painter setting: with the old painter every type is named from its type. */
+    public static String paintedBy(Report.Visual visual, Painted painted, boolean sutra) {
+        return sutra ? paintedBy(visual, painted) : OldPainter.wordOf(visual.type());
+    }
+
     public static String paintedBy(Report.Visual visual, Painted painted) {
         if (painted != null) {
             return OldPainter.SUTRA;

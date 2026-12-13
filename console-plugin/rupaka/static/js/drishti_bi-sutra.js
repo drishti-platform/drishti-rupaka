@@ -72,11 +72,9 @@
   };
 
   const draw = V.draw;
-  const NO_ANSWER = ['image', 'button'];       // OldPainter types the page draws from the visual itself: the server asks no question for them, so there is no answer to name a painter
   V.draw = function (host, spec, ctx, res) {
     if (!res && spec.paintedBy === 'sutra' && spec.view) { return V.sutra(host, spec, ctx, { view: spec.view, viewFields: {}, paintedBy: 'sutra' }); }          // a static visual (a text) asks no question: the report's answer carried its view
-    const by = res && res.paintedBy;
-    if (by == null && NO_ANSWER.indexOf(spec.type) >= 0) { return draw(host, spec, ctx, res); }
+    const by = res ? res.paintedBy : spec.paintedBy;          // an answerless visual (text, image, button, entity view, decomposition): the report's answer names its painter on the visual itself
     if (by === 'sutra') { return V.sutra(host, spec, ctx, res); }
     if (typeof by === 'string' && by.indexOf('old:') === 0) { return draw(host, spec, ctx, res); }
     return said(host, spec, 'The answer for "' + spec.id + '" does not say who paints it (paintedBy: ' + String(by) + ').');

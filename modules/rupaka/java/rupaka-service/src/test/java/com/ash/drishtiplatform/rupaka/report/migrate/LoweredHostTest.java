@@ -102,6 +102,25 @@ class LoweredHostTest {
     }
 
     @Test
+    void aRelativeDateControlWhoseChoiceTheServerHasWorkedOutIntoDatesIsABetweenFilterNeverARelativeOneWithNoWindow() throws IOException {
+        String controls = "controls:\n  - { id: when, kind: relative-date, label: When, field: trade.TRADE_DATE, default: last-30-days }\n";
+        Sutra s = SutraProbe.parse(sutra("1.7", controls, TWO_PAGES));
+        Slots chosen = new Slots(Map.of("when", List.of("2026-06-08", "2026-07-07")), Map.of(), List.of(), Map.of(), Map.of());
+        assertThat(ask(s, "bar", chosen).get("where")).isEqualTo(List.of(Map.of("field", "trade.TRADE_DATE", "op", "ge", "values", List.of("2026-06-08")),
+                Map.of("field", "trade.TRADE_DATE", "op", "lt", "values", List.of("2026-07-08"))));              // the whole days of the window
+    }
+
+    @Test
+    void aRangeControlWithOneEndOpenFiltersFromUpOrUpTo() throws IOException {
+        String controls = "controls:\n  - { id: size, kind: number-range, label: Size, field: trade.NOTIONAL }\n";
+        Sutra s = SutraProbe.parse(sutra("1.7", controls, TWO_PAGES));
+        java.util.ArrayList<Object> from = new java.util.ArrayList<>(java.util.Arrays.asList("3000000", null));
+        java.util.ArrayList<Object> to = new java.util.ArrayList<>(java.util.Arrays.asList(null, "5000000"));
+        assertThat(ask(s, "bar", new Slots(Map.of("size", from), Map.of(), List.of(), Map.of(), Map.of())).get("where")).isEqualTo(List.of(Map.of("field", "trade.NOTIONAL", "op", "ge", "values", List.of("3000000"))));
+        assertThat(ask(s, "bar", new Slots(Map.of("size", to), Map.of(), List.of(), Map.of(), Map.of())).get("where")).isEqualTo(List.of(Map.of("field", "trade.NOTIONAL", "op", "le", "values", List.of("5000000"))));
+    }
+
+    @Test
     void aControlOfOnePageIsASlotOfThatPageOnlyAndAValueForAnotherPagesControlIsNotApplied() throws IOException {
         String controls = "controls:\n  - { id: desk, kind: dropdown, label: Desk, field: trade.DESK, page: one }\n  - { id: ccy, kind: dropdown, label: Ccy, field: trade.CURRENCY, page: two }\n";
         Sutra s = SutraProbe.parse(sutra("1.7", controls, TWO_PAGES));

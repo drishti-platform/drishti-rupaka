@@ -721,6 +721,16 @@ public final class LoweredHost {
         if (panel != null && "python".equals(group(panel))) {
             pythonMeasures(ds, fields, measures);
         }
+        if (panel != null && "perspective".equals(group(panel))) {                                  // a Perspective pivot's values well names columns of the table (it sums them in the browser): never measures of the model
+            for (String m : new ArrayList<>(measures)) {
+                if (!ds.measures().containsKey(m)) {
+                    measures.remove(m);
+                    if (!fields.contains(m)) {
+                        fields.add(m);
+                    }
+                }
+            }
+        }
         select.put("fields", fields);
         select.put("measures", measures);
         List<Object> where = new ArrayList<>();
@@ -815,7 +825,17 @@ public final class LoweredHost {
                 List<Object> v = slots.controls().get(String.valueOf(slot.get("control")));
                 if (v != null && !v.isEmpty()) {
                     String op = String.valueOf(slot.get("op"));
-                    where.add(filter(slots.as().getOrDefault(String.valueOf(slot.get("control")), String.valueOf(slot.get("field"))), op, "eq".equals(op) || "contains".equals(op) ? List.of(v.get(0)) : v));
+                    String on = slots.as().getOrDefault(String.valueOf(slot.get("control")), String.valueOf(slot.get("field")));
+                    if ("relative".equals(op) && v.size() == 2 && ISO_DATE.matcher(String.valueOf(v.get(0))).matches() && ISO_DATE.matcher(String.valueOf(v.get(1))).matches()) {
+                        where.add(filter(on, "ge", List.of(v.get(0))));         // the report path has already worked the window out (ReportRelativeDates): the whole days from..to, never a relative filter with no window
+                        where.add(filter(on, "lt", List.of(java.time.LocalDate.parse(String.valueOf(v.get(1))).plusDays(1).toString())));
+                        return;
+                    }
+                    if ("between".equals(op) && v.size() == 2 && (v.get(0) == null || v.get(1) == null)) {
+                        where.add(v.get(0) == null ? filter(on, "le", List.of(v.get(1))) : filter(on, "ge", List.of(v.get(0))));      // a range with one end open (the old slicer's from-only / to-only)
+                        return;
+                    }
+                    where.add(filter(on, op, "eq".equals(op) || "contains".equals(op) ? List.of(v.get(0)) : v));
                 }
             }
             case "selection" -> {
