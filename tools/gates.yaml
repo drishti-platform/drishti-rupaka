@@ -9,6 +9,20 @@
 repo: drishti-rupaka
 generators: []
 commit:
+  - name: guard-sutra-levels
+    run: guard sutra-levels
+  - name: guard-pins
+    run: guard pins
+  - name: guard-vendor-refs
+    run: guard vendor-refs
+  - name: guard-pack-sha
+    run: guard pack-sha
+  - name: guard-generator-registry
+    run: guard generator-registry
+  - name: guard-leg-commands
+    run: guard leg-commands
+  - name: guard-parse
+    run: guard parse
   - name: old-builder-retired
     run: python3 tools/check_old_builder_retired.py
     paths: [modules/rupaka/java/**]
@@ -29,3 +43,6 @@ batch:
     run: python3 tools/app.py test
     heavy: slot
     needs: framework
+exempt:
+  - path: tools/studio_assets.py
+    reason: places the Studio stylesheets into a folder; its --check tests a placed folder, not a committed file
