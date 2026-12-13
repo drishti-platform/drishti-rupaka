@@ -13,7 +13,7 @@ Drishti, granted per user or role, and as a **standalone application** with its 
 |---|---|
 | Drishti framework | `v2.9.11.i_10b` (the revision is the `-Drevision=` line of `.mvn/maven.config` and `pom.xml`) |
 | Rachana | 1.8.0 (`rachana-brief` travels inside the module: `java.lib` of `modules/rupaka/module.yaml`) |
-| Drishti Elements | `>=4.0 <5` (`elements:` in `module.yaml`; the Studio and the standalone host carry the 4.0.0 pack) |
+| Drishti Elements | `>=4.0 <5` (`elements:` in `module.yaml`; the Studio and the standalone host carry the 4.0.1 pack) |
 
 The module `rupaka` is released at 0.10.0 (the `version:` of `module.yaml`). The framework does not depend on this repository; **Drishti Banking requires it**
 (`>=0.9 <2`). Design: [docs/ARCHITECTURE_AND_DESIGN.md](docs/ARCHITECTURE_AND_DESIGN.md). History: [CHANGELOG.md](CHANGELOG.md).
