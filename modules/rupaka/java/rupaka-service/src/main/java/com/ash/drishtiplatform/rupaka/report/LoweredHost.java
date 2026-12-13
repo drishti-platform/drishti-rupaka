@@ -650,6 +650,30 @@ public final class LoweredHost {
         return query(lowered, ds, panel, slots, props, time, new ArrayList<>());
     }
 
+    /**
+     * A python visual hands the runner rows, never a computed measure: a Python measure of its values well is asked as the columns it groups by and reads
+     * ({@code by}, then {@code inputs}; the table's own rows follow), and leaves the measures. Fields and measures are changed in place.
+     */
+    static void pythonMeasures(Dataset ds, List<String> fields, List<String> measures) {
+        for (String m : new ArrayList<>(measures)) {
+            Dataset.Measure pm = ds.measures().get(m);
+            if (pm == null || pm.python() == null) {
+                continue;
+            }
+            measures.remove(m);
+            for (String f : pm.by()) {
+                if (!fields.contains(f)) {
+                    fields.add(f);
+                }
+            }
+            for (String f : pm.inputs()) {
+                if (!fields.contains(f)) {
+                    fields.add(f);
+                }
+            }
+        }
+    }
+
     @SuppressWarnings("unchecked")
     private static Map<String, Object> query(Map<String, Object> lowered, Dataset ds, Panel panel, Slots slots, BiReportProperties props, Time time, List<String> notes) {
         Map<String, Object> mq = JSON.convertValue(lowered.get("mq"), Map.class);
@@ -693,6 +717,9 @@ public final class LoweredHost {
             m.addAll(measures);
             fields = f;
             measures = m;
+        }
+        if (panel != null && "python".equals(group(panel))) {
+            pythonMeasures(ds, fields, measures);
         }
         select.put("fields", fields);
         select.put("measures", measures);
