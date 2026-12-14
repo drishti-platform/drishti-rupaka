@@ -48,13 +48,13 @@ public final class PythonPoolForTests {
         return found;
     }
 
-    /** Switches compute on with the shipped compute file and this interpreter (nothing changes when there is none: Python then refuses in words). */
+    /** Switches compute on with the shipped compute file (the framework's config/compute/compute.yaml, drishti.framework) and this interpreter (nothing changes when there is none: Python then refuses in words). */
     public static void register(DynamicPropertyRegistry r) {
         String py = interpreter();
         if (py == null) {
             return;
         }
-        r.add("drishti.compute.file", () -> Path.of(TestRoots.repo(), "config", "compute", "compute.yaml").toAbsolutePath().normalize().toString());
+        r.add("drishti.compute.file", () -> Path.of(System.getProperty("drishti.framework", TestRoots.repo()), "config", "compute", "compute.yaml").toAbsolutePath().normalize().toString());
         r.add("DRISHTI_COMPUTE_ENABLED", () -> "true");
         r.add("DRISHTI_PYTHON", () -> py);
     }

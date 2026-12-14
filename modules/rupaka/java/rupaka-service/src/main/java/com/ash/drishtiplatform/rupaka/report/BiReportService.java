@@ -291,8 +291,6 @@ public final class BiReportService implements RunQuestionSource {
      * (the page asks no question for such a visual, so the answer to the report is where its view travels).
      */
     @SuppressWarnings("unchecked")
-    private static final java.util.Set<String> ANSWERLESS = java.util.Set.of("text", "image", "button", "entity-view", "decomposition");     // the visual types the page draws from the visual alone: no question, so no answer to name the painter
-
     static Map<String, Object> withStaticViews(Report report, boolean sutra) {
         Map<String, Object> m = report.toMap();
         if (!(m.get("pages") instanceof List<?> pages)) {
@@ -308,10 +306,8 @@ public final class BiReportService implements RunQuestionSource {
                     continue;
                 }
                 Map<String, Object> visual = (Map<String, Object>) vm;
-                if (!sutra) {
-                    if (ANSWERLESS.contains(v.type())) {            // the painter setting is old: the server names the old painter of every visual the page draws from the visual alone
-                        visual.put("paintedBy", OldPainter.wordOf(v.type()));
-                    }
+                if (!sutra && "text".equals(v.type())) {
+                    visual.put("paintedBy", OldPainter.wordOf(v.type()));            // the painter setting is old: only the answerless non-host visual (a text) is old-painted
                 } else if ("text".equals(v.type())) {
                     SutraViews.Painted painted = SutraViews.textView(v);
                     visual.put("view", painted.view());

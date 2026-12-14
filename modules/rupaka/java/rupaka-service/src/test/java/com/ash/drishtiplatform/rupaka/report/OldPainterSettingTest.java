@@ -42,17 +42,16 @@ class OldPainterSettingTest {
     }
 
     @Test
-    void theDefaultIsTheOldPainterAndNamesEveryAnswerlessVisualOnTheReport() {
+    void theDefaultIsTheOldPainterForATextAndHostVisualsAreSutraInBothModes() {
         assertThat(BiReportProperties.defaults().painter()).isEqualTo("old");
         assertThat(BiReportProperties.defaults().sutraPainter()).isFalse();
         Report r = ReportParser.parse(REPORT).report();
         assertThat(r).isNotNull();
         Map<String, Map<String, Object>> v = byId(BiReportService.withStaticViews(r, false));
         assertThat(v.get("t")).containsEntry("paintedBy", "old:TEXT").doesNotContainKey("view");
-        assertThat(v.get("e")).containsEntry("paintedBy", "old:ENTITY_VIEW");
-        assertThat(v.get("d")).containsEntry("paintedBy", "old:DECOMPOSITION");
-        assertThat(v.get("i")).containsEntry("paintedBy", "old:IMAGE");
-        assertThat(v.get("b")).containsEntry("paintedBy", "old:BUTTON");
+        for (String host : List.of("e", "d", "i", "b")) {          // a host visual is drawn by the Sutra painter in both modes: its host panel travels with the report
+            assertThat(v.get(host)).containsEntry("paintedBy", "sutra").containsKey("view");
+        }
     }
 
     @Test

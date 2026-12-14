@@ -97,6 +97,11 @@ def check(a) -> int:
 def maven_args(a, home: Path) -> list[str]:
     repo = a.maven_repo or os.environ.get("DRISHTI_LOCAL_MAVEN_REPO") or die("name the Maven local repository: --maven-repo or DRISHTI_LOCAL_MAVEN_REPO (this tool never uses Maven's default repository)")
     args = ["-B", f"-Drevision={revision()}", "-s", str(home / "sdk" / "settings.xml"), f"-Dmaven.repo.local={repo}", f"-Ddrishti.framework={home}"]
+    banking = os.environ.get("DRISHTI_BANKING_HOME", "").strip()
+    if banking and Path(banking).is_dir() and "rupaka.migrator.corpus" not in os.environ.get("MAVEN_OPTS", ""):
+        args.append(f"-Drupaka.migrator.corpus={home}{os.pathsep}{banking}")      # the report corpus of the fold tests: the framework and Banking checkouts of the run (a set's, never the owner's stack)
+    if banking and Path(banking).is_dir():
+        args.append(f"-Ddrishti.banking.home={banking}")      # Banking's Python samples, which PythonBiTest runs (a missing checkout skipped it)
     if a.tail:
         args.append(f"-Dmaven.repo.local.tail={a.tail}")
     if a.offline:
@@ -253,9 +258,12 @@ def it(a) -> int:
     if not sorted(DMODS.glob("rupaka-*.dmod")):
         die("no package in target/dmod: python3 tools/app.py build, then pack")
     mvn = [shutil.which("mvn")] if shutil.which("mvn") else ["sh", str(home / "mvnw")] if (home / "mvnw").is_file() else die("no mvn on the PATH and no mvnw in the framework")
-    cmd = [*mvn, *maven_args(a, home), "clean", "verify", "-pl", "tests/it", *a.mvn_args]
+    py = os.environ.get("DRISHTI_PYTHON", "").strip() or sys.executable      # the interpreter of the compute pool the module's Python tests run on (LanguagesApiTest, TransformInputsApiTest)
+    if subprocess.run([py, "-c", "import pandas, pyarrow"], capture_output=True).returncode != 0:
+        die(f"the module's server tests run Python on the compute pool and need an interpreter with pandas and pyarrow: set DRISHTI_PYTHON ({py} has none); a skipped test is a red here")
+    cmd = [*mvn, *maven_args(a, home), f"-Ddrishti.compute.test.python={py}", "clean", "verify", "-pl", "tests/it", *a.mvn_args]
     say(" ".join(cmd))
-    return subprocess.run(cmd, cwd=ROOT).returncode
+    return subprocess.run(cmd, cwd=ROOT, env={**os.environ, "DRISHTI_PYTHON": py}).returncode
 
 
 def parser() -> argparse.ArgumentParser:
