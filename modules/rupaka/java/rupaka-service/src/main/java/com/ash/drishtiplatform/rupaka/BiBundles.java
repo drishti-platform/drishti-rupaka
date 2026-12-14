@@ -370,8 +370,8 @@ public final class BiBundles {
         List<String> blocks = new ArrayList<>();
         String body = n.path("body").asText();
         // the item itself
-        if (!ItemService.KINDS.contains(kind)) {
-            blocks.add("kind '" + kind + "' is not one of " + ItemService.KINDS);
+        if (!bi.kinds().has(kind)) {
+            blocks.add("kind '" + kind + "' is not one of " + bi.kinds().names());
         }
         if (body.getBytes(StandardCharsets.UTF_8).length > biProps.maxBodyBytes()) {
             blocks.add("the body is larger than drishti.items.max-body-bytes");
