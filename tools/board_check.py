@@ -92,7 +92,7 @@ class Stack:
         senv = testenv.clean_env(DRISHTI_PACKS="core,market_data", DRISHTI_SECURITY_ENABLED="true", DRISHTI_TOKEN_SECRET=SECRET,
                                  DRISHTI_ITEMS_DIR=str(server / "config" / "bi"), DRISHTI_DATA_DIR=str(server / "data"), DRISHTI_HOME=str(server))
         args = ["-Xmx768m", "-jar", jars[0], f"--server.port={SERVER_PORT}", "--drishti.security.registered-users-only=false", "--drishti.sources.plugins.demo.settings.tick-ms=200",
-                f"--drishti.analytics.query.store-dir={self.work / 'store'}", "--drishti.bi.report.painter=sutra",   # the board check proves the Sutra painter (the page default is old)
+                f"--drishti.analytics.query.store-dir={self.work / 'store'}", "--drishti.rupaka.report.painter=sutra",   # the board check proves the Sutra painter (the page default is old)
                 f"--drishti.distribution={app / 'distribution' / 'drishti.rupaka.yaml'}",
                 f"--drishti.modules.home={self.fw / 'modules'},{app / 'modules'}"]
         self.procs["server"] = subprocess.Popen(java_cmd(java, args, tmp=self.work / "jvm-tmp", cwd=server, env=senv), cwd=server, env=senv, stdout=open(self.work / "server.log", "ab"), stderr=subprocess.STDOUT)

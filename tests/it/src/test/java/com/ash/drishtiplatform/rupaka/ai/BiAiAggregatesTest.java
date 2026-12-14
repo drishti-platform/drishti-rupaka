@@ -24,10 +24,10 @@ import org.junit.jupiter.api.Test;
 import org.springframework.test.context.TestPropertySource;
 
 /**
- * BI on the AI layer with the policy that lets the model see the reader's own aggregates ({@code drishti.bi.ai.values=aggregates}): what an ask and an explain give the model, and
+ * BI on the AI layer with the policy that lets the model see the reader's own aggregates ({@code drishti.rupaka.ai.values=aggregates}): what an ask and an explain give the model, and
  * what stays out (rows of other readers, masked columns).
  */
-@TestPropertySource(properties = "drishti.bi.ai.values=aggregates")
+@TestPropertySource(properties = "drishti.rupaka.ai.values=aggregates")
 class BiAiAggregatesTest extends BiAiSupport {
 
     @Test

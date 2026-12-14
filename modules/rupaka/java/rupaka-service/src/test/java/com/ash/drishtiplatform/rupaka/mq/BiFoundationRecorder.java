@@ -42,7 +42,7 @@ import org.junit.jupiter.api.io.TempDir;
  * {@code BiParityRecorder} (2.9.11.b) does from the totals of one dataset to every answer and every person. Runs only when asked:
  *
  * <pre>
- * mvn -o -q -pl :drishti-server -am -Dtest=BiFoundationRecorder -Ddrishti.bi.foundation.record=true -Dsurefire.failIfNoSpecifiedTests=false test
+ * mvn -o -q -pl :drishti-server -am -Dtest=BiFoundationRecorder -Ddrishti.rupaka.foundation.record=true -Dsurefire.failIfNoSpecifiedTests=false test
  * </pre>
  *
  * on the tree before anything of the release moves (develop after 2.9.11.d: copy this file, {@link BiFoundationCases} and
@@ -57,7 +57,7 @@ class BiFoundationRecorder {
     @TempDir Path liveStore;
 
     @Test
-    @EnabledIfSystemProperty(named = "drishti.bi.foundation.record", matches = "true")
+    @EnabledIfSystemProperty(named = "drishti.rupaka.foundation.record", matches = "true")
     void recordTheAnswersOfTheCodeItRunsOn() throws Exception {
         for (Map.Entry<String, Object> f : record(store, liveStore).entrySet()) {
             BiFoundationCases.write(f.getKey(), f.getValue());

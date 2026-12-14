@@ -228,13 +228,13 @@ public final class BiAiService {
 
     /**
      * Words a recipient's own figures (a subscription's narrative summary): {@code facts} was made from what that person may see, masked columns left out. Only when the
-     * AI policy lets the model see values ({@code drishti.bi.ai.values: aggregates}); otherwise, or when the AI layer is off or the policy refuses the recipient, this
+     * AI policy lets the model see values ({@code drishti.rupaka.ai.values: aggregates}); otherwise, or when the AI layer is off or the policy refuses the recipient, this
      * throws and the caller leaves the summary out.
      */
     public String narrate(Principal p, String facts) {
         on();
         if (!props.aggregates()) {
-            throw new DrishtiException(ErrorCode.AI_OFF, "the AI policy lets the model see labels only (drishti.bi.ai.values), so it writes no summary of figures");
+            throw new DrishtiException(ErrorCode.AI_OFF, "the AI policy lets the model see labels only (drishti.rupaka.ai.values), so it writes no summary of figures");
         }
         String text = call(p, NARRATE, BiAiPrompts.summariseSystem(), "TASK: summarise\n" + facts, false).strip();
         audit.record(p.user(), "ai-" + NARRATE, "-", "ok");
@@ -341,7 +341,7 @@ public final class BiAiService {
             throw new DrishtiException(ErrorCode.BAD_REQUEST, hint);
         }
         if (t.length() > props.maxQuestionChars()) {
-            throw new DrishtiException(ErrorCode.BAD_REQUEST, "at most " + props.maxQuestionChars() + " characters (drishti.bi.ai.max-question-chars)");
+            throw new DrishtiException(ErrorCode.BAD_REQUEST, "at most " + props.maxQuestionChars() + " characters (drishti.rupaka.ai.max-question-chars)");
         }
         return t;
     }

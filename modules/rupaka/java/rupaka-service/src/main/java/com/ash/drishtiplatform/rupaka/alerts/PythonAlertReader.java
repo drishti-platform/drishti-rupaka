@@ -52,7 +52,7 @@ public final class PythonAlertReader {
     private final TransformRunner runner;
     private final int maxRows;
 
-    /** @param maxRows most rows one run is handed (the {@code drishti.bi.report.python-rows} of a python visual) */
+    /** @param maxRows most rows one run is handed (the {@code drishti.rupaka.report.python-rows} of a python visual) */
     public PythonAlertReader(DatasetService datasets, BiReportService reports, PythonItems items, TransformRunner runner, int maxRows) {
         this.maxRows = maxRows;
         this.datasets = datasets;

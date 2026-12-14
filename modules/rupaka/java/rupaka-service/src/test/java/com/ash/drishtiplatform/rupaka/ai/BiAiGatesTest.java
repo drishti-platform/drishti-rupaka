@@ -37,7 +37,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * The two gates in front of the model that no HTTP route shows: a subscription's narrative is written only when the AI policy lets the model see aggregates
- * ({@code drishti.bi.ai.values=aggregates}), and every hook is refused in words when the AI layer is off. The model is a stub; nothing else of the module is
+ * ({@code drishti.rupaka.ai.values=aggregates}), and every hook is refused in words when the AI layer is off. The model is a stub; nothing else of the module is
  * needed, so these run without a server.
  */
 @Tag("kernel")

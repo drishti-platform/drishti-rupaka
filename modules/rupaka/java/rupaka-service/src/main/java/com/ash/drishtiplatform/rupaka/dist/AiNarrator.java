@@ -27,7 +27,7 @@ import java.util.List;
 /**
  * The narrative summary of a subscription ({@code narrative: true}), written through the existing LLM layer under the feature {@code subscription-narrative}. It is
  * asked of the model per recipient and only from that recipient's own render: the facts are the report's title, date and the tables as the recipient sees them, with every
- * column masked for them left out, cut to a few rows each. It is written only when the AI policy lets the model see values ({@code drishti.bi.ai.values: aggregates});
+ * column masked for them left out, cut to a few rows each. It is written only when the AI policy lets the model see values ({@code drishti.rupaka.ai.values: aggregates});
  * under {@code labels-only}, with the AI layer off, or when the policy refuses this recipient (feature roles, limits), the mail goes without it and the delivery says why.
  */
 public final class AiNarrator implements SubscriptionService.Narrator {

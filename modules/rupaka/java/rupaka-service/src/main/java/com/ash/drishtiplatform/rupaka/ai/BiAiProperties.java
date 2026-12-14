@@ -18,7 +18,7 @@ package com.ash.drishtiplatform.rupaka.ai;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
- * {@code drishti.bi.ai.*} (docs/guides/bi/README.md): the three BI hooks on the AI layer. They also need {@code drishti.ai.enabled}; while that is off every hook
+ * {@code drishti.rupaka.ai.*} (docs/guides/bi/README.md): the three BI hooks on the AI layer. They also need {@code drishti.ai.enabled}; while that is off every hook
  * answers DRS-4015.
  *
  * @param model the model the hooks use ({@code provider/model}); blank: the AI layer's default
@@ -33,7 +33,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param suggestions most visuals the designer copilot proposes at once
  * @param helperItems most items the dataset helper proposes per kind (relationships, measures, column descriptions)
  */
-@ConfigurationProperties("drishti.bi.ai")
+@ConfigurationProperties("drishti.rupaka.ai")
 public record BiAiProperties(String model, String values, Integer maxQuestionChars, Integer maxTokens, Integer timeoutSeconds, Integer askRows, Integer explainDimensions,
         Integer explainMembers, Integer suggestions, Integer helperItems) {
 

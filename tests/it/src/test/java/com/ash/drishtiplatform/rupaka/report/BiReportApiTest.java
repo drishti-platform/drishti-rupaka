@@ -60,7 +60,7 @@ import org.springframework.test.web.servlet.ResultActions;
         "drishti.identity.database-url=jdbc:sqlite:${drishti.test.dir}/bi-report-${random.uuid}/identity.db", "drishti.packs.overlay=${drishti.test.dir}/bi-report-overlay/added.yaml",
         "drishti.items.dir=${drishti.test.dir}/bi-report-folder", "drishti.tables.root=${drishti.test.dir}/bi-report-folder/tables", "drishti.items.folder-refresh=1s", "drishti.analytics.query.store-dir=${drishti.test.dir}/bi-report-store/${random.uuid}",
         "drishti.packs.samples=developers", "drishti.sources.plugins.file.enabled=false", "drishti.business-date.today=2026-10-08",
-        "drishti.analytics.live.resync=1s", "drishti.analytics.live.batch=100ms", "drishti.bi.report.painter=sutra"})        // the answers this class asserts are the Sutra painter's (the page default is old: OldPainterSettingTest)
+        "drishti.analytics.live.resync=1s", "drishti.analytics.live.batch=100ms", "drishti.rupaka.report.painter=sutra"})        // the answers this class asserts are the Sutra painter's (the page default is old: OldPainterSettingTest)
 @AutoConfigureMockMvc
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)

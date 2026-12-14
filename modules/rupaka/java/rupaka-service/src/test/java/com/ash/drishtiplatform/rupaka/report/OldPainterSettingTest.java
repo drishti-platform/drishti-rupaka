@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
- * The setting {@code drishti.bi.report.painter} (default {@code old}: a report page is drawn as in 0.9.0): with {@code old} every visual of a report is named
+ * The setting {@code drishti.rupaka.report.painter} (default {@code old}: a report page is drawn as in 0.9.0): with {@code old} every visual of a report is named
  * {@code old:<TYPE>}, the answerless ones (text, image, button, entity view, decomposition) on the report itself; with {@code sutra} the panel kinds are named {@code sutra}.
  * Exit condition (i11): see docs/admin/CONFIGURATION.md, the key's row.
  */

@@ -18,7 +18,7 @@ package com.ash.drishtiplatform.rupaka.report;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
- * Reports, {@code drishti.bi.report.*} (docs/admin/CONFIGURATION.md): how many rows each kind of visual asks the engine for. The engine's own limits
+ * Reports, {@code drishti.rupaka.report.*} (docs/admin/CONFIGURATION.md): how many rows each kind of visual asks the engine for. The engine's own limits
  * ({@code drishti.analytics.query.*}) still apply on top.
  *
  * @param chartRows most categories one chart draws (a chart asks for this many and says when it was cut)
@@ -38,7 +38,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  *        (framework branch wip/i11-on-port) are green under {@code sutra} with the dimming of the selected mark, table-row selection, the phone size, the waterfall total and the
  *        in-place redraw fixed; then this setting and the old page painter go.
  */
-@ConfigurationProperties("drishti.bi.report")
+@ConfigurationProperties("drishti.rupaka.report")
 public record BiReportProperties(Integer chartRows, Integer tableRows, Integer slicerValues, Integer showRows, Integer topCandidates, Integer perspectiveRows,
         Integer distributionRows, Integer totalsMaxRows, Integer pythonRows, java.util.List<String> pythonPackages, Integer pythonMaxSeconds, Integer pythonMaxMemoryMb, String painter) {
 
@@ -57,7 +57,7 @@ public record BiReportProperties(Integer chartRows, Integer tableRows, Integer s
         pythonMaxMemoryMb = pythonMaxMemoryMb == null || pythonMaxMemoryMb <= 0 ? 1024 : pythonMaxMemoryMb;
         painter = painter == null || painter.isBlank() ? "old" : painter.trim().toLowerCase(java.util.Locale.ROOT);
         if (!painter.equals("old") && !painter.equals("sutra")) {
-            throw new IllegalArgumentException("drishti.bi.report.painter is old or sutra, not '" + painter + "'");
+            throw new IllegalArgumentException("drishti.rupaka.report.painter is old or sutra, not '" + painter + "'");
         }
     }
 

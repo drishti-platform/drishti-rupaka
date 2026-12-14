@@ -904,7 +904,7 @@ public final class BiReportService implements RunQuestionSource {
 
     /** One visual ready to ask: {@code visual} with any field parameter's choice in place ({@code resolved} when one was), and the dataset item it asks. */
     /**
-     * Whether this visual is answered for the Sutra painter: the setting {@code drishti.bi.report.painter} is {@code sutra}, or the visual is on a tooltip page (the mark card of
+     * Whether this visual is answered for the Sutra painter: the setting {@code drishti.rupaka.report.painter} is {@code sutra}, or the visual is on a tooltip page (the mark card of
      * the Elements views is drawn from the panels of its answers, whichever painter the report page has).
      */
     private boolean sutraFor(Prepared pre) {

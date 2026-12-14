@@ -100,7 +100,7 @@ public final class PythonRuns implements TransformRunner {
 
     // ---- may code run here? ---------------------------------------------------------------------------------------------------------
 
-    /** The packages an item may list: the configured allow-list ({@code drishti.bi.report.python-packages}) that the lock pins. */
+    /** The packages an item may list: the configured allow-list ({@code drishti.rupaka.report.python-packages}) that the lock pins. */
     public List<String> packages() {
         Set<String> pinned = pins().keySet();
         return report.pythonPackages().stream().filter(pinned::contains).toList();
