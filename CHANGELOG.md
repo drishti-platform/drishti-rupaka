@@ -3,6 +3,8 @@
 
 ## Unreleased (i11a, lane `i11a/painter-f`)
 
+- **The phone-layout test builds a valid `window` stub.** `test_bi_phone.py` wrote `{ Drishti.bi: ... }` (invalid JavaScript, left by the `drishtiBi` to `Drishti.bi` rename); it is `{ Drishti: { bi: ... } }`.
+
 - **The console part no longer reads the retired `bi.enabled` state.** Every page router depended on `request.app.state.bi_on`, which the framework dropped with `bi.enabled` (A1 S3): each Rupaka page (the designer included) answered 500. The one switch is the rupaka module on the server (`core.modules.module_on("rupaka")`); off answers 404.
 
 - **Authored folders are `rupaka/` (A1 S5).** The module ships the two themes (Corporate, Print) in `modules/rupaka/rupaka/themes/`; a pack archive carries its BI content in `config/rupaka/` (the old `config/bi/` is refused at deploy, naming the new folder).
