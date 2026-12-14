@@ -210,7 +210,7 @@ class TransformInputsApiTest {
         Map<String, Object> in = Map.of("kind", "trade", "connector", "tin-lake", "fields", List.of("desk", "notional"));
         JsonNode rita = ok(call("POST", "/api/v1/bi/python/input", as("rita", "bi-risk"), Map.of("input", in, "asOf", DAY)));
         assertThat(rita.path("kind").asBoolean()).isTrue();
-        assertThat(rita.path("model").asText()).startsWith("dataset:pack.");
+        assertThat(rita.path("model").asText()).startsWith("table:pack.");
         assertThat(rita.path("columns").toString()).contains("\"desk\"").contains("\"notional\"").doesNotContain("trade.desk");
         assertThat(rita.path("rowCount").asInt()).as(rita.toString()).isEqualTo(24);
         Map<String, Double> all = byDesk(rita);

@@ -3,6 +3,8 @@
 
 ## Unreleased (i11a, lane `i11a/painter-f`)
 
+- **ITs follow the table-ref and the kernel catalogue.** `TransformInputsApiTest` expects a kind input's model as `table:pack.<domain>.<kind>` (the writers say `table:`; `dataset:` is still read); the catalogue test needs the framework fix that names the BI module's own shipped files (its themes) "kernel" (framework i11/develop, `ItemFolder`).
+
 - **The console part no longer reads the retired `bi.enabled` state.** Every page router depended on `request.app.state.bi_on`, which the framework dropped with `bi.enabled` (A1 S3): each Rupaka page (the designer included) answered 500. The one switch is the rupaka module on the server (`core.modules.module_on("rupaka")`); off answers 404.
 
 - **Authored folders are `rupaka/` (A1 S5).** The module ships the two themes (Corporate, Print) in `modules/rupaka/rupaka/themes/`; a pack archive carries its BI content in `config/rupaka/` (the old `config/bi/` is refused at deploy, naming the new folder).
