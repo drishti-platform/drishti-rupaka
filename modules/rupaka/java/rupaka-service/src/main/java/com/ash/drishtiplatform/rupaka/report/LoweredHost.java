@@ -17,12 +17,12 @@ package com.ash.drishtiplatform.rupaka.report;
 
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.framework.server.analytics.host.mq.MqService;
-import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
-import com.ash.drishtiplatform.framework.server.bi.dataset.Resolver;
-import com.ash.drishtiplatform.framework.server.bi.layer.ModelDef;
-import com.ash.drishtiplatform.framework.server.bi.mq.MqBound;
-import com.ash.drishtiplatform.framework.server.bi.mq.MqParser;
-import com.ash.drishtiplatform.framework.server.bi.mq.QueryResult;
+import com.ash.drishtiplatform.framework.server.model.dataset.Dataset;
+import com.ash.drishtiplatform.framework.server.model.dataset.Resolver;
+import com.ash.drishtiplatform.framework.server.model.layer.ModelDef;
+import com.ash.drishtiplatform.framework.server.model.mq.MqBound;
+import com.ash.drishtiplatform.framework.server.model.mq.MqParser;
+import com.ash.drishtiplatform.framework.server.model.mq.QueryResult;
 import com.ash.drishtiplatform.rachana.analytic.Analytic;
 import com.ash.drishtiplatform.rachana.el.BusinessCalendar;
 import com.ash.drishtiplatform.rachana.model.Effects;
@@ -363,7 +363,7 @@ public final class LoweredHost {
         String unsorted = null;
         try {
             a = service.ask(bound, parse(mq), false);
-        } catch (com.ash.drishtiplatform.framework.server.bi.mq.MqException e) {
+        } catch (com.ash.drishtiplatform.framework.server.model.mq.MqException e) {
             if (!(mq.get("sort") instanceof List<?> sort) || sort.isEmpty() || e.getMessage() == null || !e.getMessage().contains("cannot be sorted on")) {
                 throw e;
             }
@@ -504,7 +504,7 @@ public final class LoweredHost {
         mq.put("limit", Math.min(props.showRows(), want.limit() != null ? want.limit() : props.showRows()));
     }
 
-    private static com.ash.drishtiplatform.framework.server.bi.mq.ModelQuery parse(Map<String, Object> mq) {
+    private static com.ash.drishtiplatform.framework.server.model.mq.ModelQuery parse(Map<String, Object> mq) {
         return MqParser.parse(JSON.valueToTree(mq));
     }
 

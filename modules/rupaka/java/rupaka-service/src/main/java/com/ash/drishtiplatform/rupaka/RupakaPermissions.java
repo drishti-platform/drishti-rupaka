@@ -16,7 +16,7 @@
 package com.ash.drishtiplatform.rupaka;
 
 import com.ash.drishtiplatform.api.kernel.security.Principal;
-import com.ash.drishtiplatform.framework.server.bi.BiAccess;
+import com.ash.drishtiplatform.framework.server.items.ItemAccess;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
@@ -52,16 +52,16 @@ public final class RupakaPermissions {
 
     /** Registers the names with the platform's access check while the module is on. */
     static void register() {
-        POWER.forEach(BiAccess::alias);
+        POWER.forEach(ItemAccess::alias);
     }
 
     /** Withdraws them when the module goes. */
     static void withdraw() {
-        POWER.keySet().forEach(BiAccess::unalias);
+        POWER.keySet().forEach(ItemAccess::unalias);
     }
 
     /** The permissions {@code p} holds, sorted. */
-    public static Set<String> held(BiAccess access, Principal p) {
+    public static Set<String> held(ItemAccess access, Principal p) {
         Set<String> out = new TreeSet<>();
         POWER.forEach((permission, power) -> {
             if (access.has(p, power)) {

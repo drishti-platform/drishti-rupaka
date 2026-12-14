@@ -47,8 +47,8 @@ class SutraViewsTest {
     @Test
     void aTableCarriesTheServersCellTextOfRachanasFormats() {
         Report.Visual v = visual("table", Map.of("columns", List.of("trade.DESK", "MTM")), Map.of("conditional", List.of(Map.of("measure", "MTM", "op", "lt", "value", 0, "colour", "#b3261e"))));
-        com.ash.drishtiplatform.framework.server.bi.dataset.Dataset.Measure m = new com.ash.drishtiplatform.framework.server.bi.dataset.Dataset.Measure("MTM", "sum(x)", "signed0", null, null, List.of(), List.of());
-        SutraViews.Painted p = SutraViews.panel(v, DESKS, List.of(), new com.ash.drishtiplatform.framework.server.bi.dataset.Dataset("d", 1, "d", null, false, "duckdb", Map.of(), List.of(), Map.of("MTM", m),
+        com.ash.drishtiplatform.framework.server.model.dataset.Dataset.Measure m = new com.ash.drishtiplatform.framework.server.model.dataset.Dataset.Measure("MTM", "sum(x)", "signed0", null, null, List.of(), List.of());
+        SutraViews.Painted p = SutraViews.panel(v, DESKS, List.of(), new com.ash.drishtiplatform.framework.server.model.dataset.Dataset("d", 1, "d", null, false, "duckdb", Map.of(), List.of(), Map.of("MTM", m),
                 Map.of(), null, List.of(), null, null, null, List.of(), null));
         Map<String, Object> panel = panel(p);
         assertEquals("table", panel.get("kind"));
@@ -129,8 +129,8 @@ class SutraViewsTest {
                 Map.of("type", "rule", "apply", "MTM", "op", "ge", "value", 1000000, "background", "#2e7d32")));
         Map<String, Object> withTotals = new java.util.LinkedHashMap<>(DESKS);
         withTotals.put("totals", List.of(Map.of("by", List.of(), "columns", List.of("MTM"), "masked", List.of(), "rows", List.of(List.of(1204503.4)))));
-        com.ash.drishtiplatform.framework.server.bi.dataset.Dataset.Measure m = new com.ash.drishtiplatform.framework.server.bi.dataset.Dataset.Measure("MTM", "sum(x)", "signed0", null, null, List.of(), List.of());
-        com.ash.drishtiplatform.framework.server.bi.dataset.Dataset ds = new com.ash.drishtiplatform.framework.server.bi.dataset.Dataset("d", 1, "d", null, false, "duckdb", Map.of(), List.of(), Map.of("MTM", m),
+        com.ash.drishtiplatform.framework.server.model.dataset.Dataset.Measure m = new com.ash.drishtiplatform.framework.server.model.dataset.Dataset.Measure("MTM", "sum(x)", "signed0", null, null, List.of(), List.of());
+        com.ash.drishtiplatform.framework.server.model.dataset.Dataset ds = new com.ash.drishtiplatform.framework.server.model.dataset.Dataset("d", 1, "d", null, false, "duckdb", Map.of(), List.of(), Map.of("MTM", m),
                 Map.of(), null, List.of(), null, null, null, List.of(), null);
         Report.Visual v = visual("table", wells, rules);
         SutraViews.Painted p = SutraViews.panel(v, withTotals, List.of(), ds);
@@ -478,9 +478,9 @@ class SutraViewsTest {
     @SuppressWarnings("unchecked")
     @Test
     void aChartWhoseFiguresDifferInFormatWritesEachFiguresOwnFormat() {
-        com.ash.drishtiplatform.framework.server.bi.dataset.Dataset.Measure mtm = new com.ash.drishtiplatform.framework.server.bi.dataset.Dataset.Measure("MTM", "sum(x)", "signed0", null, null, List.of(), List.of());
-        com.ash.drishtiplatform.framework.server.bi.dataset.Dataset.Measure pct = new com.ash.drishtiplatform.framework.server.bi.dataset.Dataset.Measure("MARGIN", "avg(m)", "pct2", null, null, List.of(), List.of());
-        com.ash.drishtiplatform.framework.server.bi.dataset.Dataset ds = new com.ash.drishtiplatform.framework.server.bi.dataset.Dataset("d", 1, "d", null, false, "duckdb", Map.of(), List.of(),
+        com.ash.drishtiplatform.framework.server.model.dataset.Dataset.Measure mtm = new com.ash.drishtiplatform.framework.server.model.dataset.Dataset.Measure("MTM", "sum(x)", "signed0", null, null, List.of(), List.of());
+        com.ash.drishtiplatform.framework.server.model.dataset.Dataset.Measure pct = new com.ash.drishtiplatform.framework.server.model.dataset.Dataset.Measure("MARGIN", "avg(m)", "pct2", null, null, List.of(), List.of());
+        com.ash.drishtiplatform.framework.server.model.dataset.Dataset ds = new com.ash.drishtiplatform.framework.server.model.dataset.Dataset("d", 1, "d", null, false, "duckdb", Map.of(), List.of(),
                 Map.of("MTM", mtm, "MARGIN", pct), Map.of(), null, List.of(), null, null, null, List.of(), null);
         Map<String, Object> two = answer(List.of("trade.DESK", "MTM", "MARGIN"), List.of(List.of("FX", 10, 0.25), List.of("Rates", 20, 0.5)));
         Report.Visual v = visual("column", Map.of("axis", List.of("trade.DESK"), "values", List.of("MTM", "MARGIN")), Map.of());

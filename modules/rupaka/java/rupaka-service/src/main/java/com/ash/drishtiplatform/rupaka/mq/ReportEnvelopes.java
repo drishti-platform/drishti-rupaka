@@ -15,8 +15,8 @@
  */
 package com.ash.drishtiplatform.rupaka.mq;
 
-import com.ash.drishtiplatform.framework.server.bi.mq.Envelope;
-import com.ash.drishtiplatform.framework.server.bi.mq.ModelView;
+import com.ash.drishtiplatform.framework.server.model.mq.Envelope;
+import com.ash.drishtiplatform.framework.server.model.mq.ModelView;
 import com.ash.drishtiplatform.rupaka.report.Report;
 import java.util.LinkedHashSet;
 import java.util.List;

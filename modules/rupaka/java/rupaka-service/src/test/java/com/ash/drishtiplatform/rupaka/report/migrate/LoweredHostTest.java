@@ -18,15 +18,15 @@ package com.ash.drishtiplatform.rupaka.report.migrate;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.ash.drishtiplatform.framework.server.bi.Tables;
-import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
+import com.ash.drishtiplatform.framework.server.analytics.items.Tables;
+import com.ash.drishtiplatform.framework.server.model.dataset.Dataset;
 import com.ash.drishtiplatform.rachana.analytic.Lowering;
 import com.ash.drishtiplatform.rachana.model.Panel;
 import com.ash.drishtiplatform.rachana.model.Sutra;
 import com.ash.drishtiplatform.rupaka.report.BiReportProperties;
-import com.ash.drishtiplatform.rupaka.report.LoweredHost;
 import com.ash.drishtiplatform.rupaka.report.LoweredHost.Selection;
 import com.ash.drishtiplatform.rupaka.report.LoweredHost.Slots;
+import com.ash.drishtiplatform.rupaka.report.LoweredHost;
 import java.io.IOException;
 import java.util.List;
 import java.util.Map;
@@ -151,10 +151,10 @@ class LoweredHostTest {
         assertThat(lowered(s, "bar").get("steps")).isInstanceOf(List.class);
     }
 
-    private static final Map<String, com.ash.drishtiplatform.framework.server.bi.layer.ModelDef.Parameter> MODEL_PARAMS = Map.of(
-            "breakdown", new com.ash.drishtiplatform.framework.server.bi.layer.ModelDef.Parameter("breakdown", "field", "trade.PORTFOLIO", null, null, null, List.of(),
+    private static final Map<String, com.ash.drishtiplatform.framework.server.model.layer.ModelDef.Parameter> MODEL_PARAMS = Map.of(
+            "breakdown", new com.ash.drishtiplatform.framework.server.model.layer.ModelDef.Parameter("breakdown", "field", "trade.PORTFOLIO", null, null, null, List.of(),
                     List.of("trade.DESK", "trade.PORTFOLIO"), "Break down by", null),
-            "metric", new com.ash.drishtiplatform.framework.server.bi.layer.ModelDef.Parameter("metric", "field", null, null, null, null, List.of(), List.of("MTM", "Notional"), "Show", null));
+            "metric", new com.ash.drishtiplatform.framework.server.model.layer.ModelDef.Parameter("metric", "field", null, null, null, null, List.of(), List.of("MTM", "Notional"), "Show", null));
 
     @Test
     void aFieldParameterIsWorkedOutByTheOldPathsResolverAndFillsTheWellsOfItsControl() throws IOException {

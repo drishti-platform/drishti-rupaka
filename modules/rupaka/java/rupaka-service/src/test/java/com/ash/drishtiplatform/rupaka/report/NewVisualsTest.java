@@ -15,13 +15,14 @@
  */
 package com.ash.drishtiplatform.rupaka.report;
 
-import com.ash.drishtiplatform.framework.server.bi.mq.QueryMeta;
-import com.ash.drishtiplatform.framework.server.bi.mq.QueryResult;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
-import com.ash.drishtiplatform.framework.server.data.ArrowIpcWriter;
+import com.ash.drishtiplatform.framework.server.model.mq.QueryMeta;
+import com.ash.drishtiplatform.framework.server.model.mq.QueryResult;
+
 import com.ash.drishtiplatform.api.analytics.ModelQuery;
+import com.ash.drishtiplatform.framework.server.data.ArrowIpcWriter;
+import com.ash.drishtiplatform.framework.server.model.dataset.Dataset;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.util.ArrayList;

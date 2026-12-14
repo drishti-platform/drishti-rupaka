@@ -50,8 +50,8 @@ class SutraPlansTest {
         ReportState state = ReportState.of(JSON.readTree("{\"drill\": [\"2026\", 3], \"carry\": [{\"field\": \"trade.CURRENCY\", \"values\": [\"USD\"]}],"
                 + " \"selections\": [{\"visual\": \"chart\", \"field\": \"trade.DESK\", \"values\": [\"desk-0\"], \"highlight\": true}]}"));
         LoweredHost.Slots slots = SutraPlans.slots(plan, "overview", report.page("overview").visual("choice"), state, Map.of(
-                "breakdown", new com.ash.drishtiplatform.framework.server.bi.layer.ModelDef.Parameter("breakdown", "field", "trade.DESK", null, null, null, List.of(), List.of("trade.DESK", "trade.CURRENCY"), "By", null),
-                "metric", new com.ash.drishtiplatform.framework.server.bi.layer.ModelDef.Parameter("metric", "field", null, null, null, null, List.of(), List.of("MTM", "Notional"), "Show", null)));
+                "breakdown", new com.ash.drishtiplatform.framework.server.model.layer.ModelDef.Parameter("breakdown", "field", "trade.DESK", null, null, null, List.of(), List.of("trade.DESK", "trade.CURRENCY"), "By", null),
+                "metric", new com.ash.drishtiplatform.framework.server.model.layer.ModelDef.Parameter("metric", "field", null, null, null, null, List.of(), List.of("MTM", "Notional"), "Show", null)));
         assertThat(slots.params().values()).as("each field parameter's choice: its default, else its first choice").containsExactlyInAnyOrder("trade.DESK", "MTM");
         assertThat(slots.drill()).containsExactly("2026", "3");
         assertThat(slots.carry()).extracting(ReportState.Carry::field).containsExactly("trade.CURRENCY");

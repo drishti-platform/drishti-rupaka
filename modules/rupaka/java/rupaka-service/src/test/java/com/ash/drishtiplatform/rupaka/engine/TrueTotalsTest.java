@@ -15,21 +15,26 @@
  */
 package com.ash.drishtiplatform.rupaka.engine;
 
-import com.ash.drishtiplatform.framework.server.bi.engine.TestLake;
-import com.ash.drishtiplatform.api.analytics.ModelQuery;
-import com.ash.drishtiplatform.framework.server.bi.dataset.Masks;
-import com.ash.drishtiplatform.framework.server.bi.mq.LoadedDataset;
-import com.ash.drishtiplatform.framework.server.bi.mq.QueryCaller;
-import com.ash.drishtiplatform.framework.server.bi.mq.QueryResult;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
-import com.ash.drishtiplatform.framework.server.bi.dataset.DatasetParser;
+import com.ash.drishtiplatform.api.analytics.ModelQuery;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.TestLake;
+import com.ash.drishtiplatform.framework.server.model.dataset.Masks;
+import com.ash.drishtiplatform.framework.server.model.mq.LoadedDataset;
+import com.ash.drishtiplatform.framework.server.model.mq.QueryCaller;
+import com.ash.drishtiplatform.framework.server.model.mq.QueryResult;
+
+import com.ash.drishtiplatform.framework.server.analytics.host.query.BiAggregate;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.DuckDbEngine;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.Layers;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.QueryProperties;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.QueryService;
+import com.ash.drishtiplatform.framework.server.model.dataset.Dataset;
+import com.ash.drishtiplatform.framework.server.model.dataset.DatasetParser;
+import com.ash.drishtiplatform.framework.server.model.mq.BiMeasures;
 import com.ash.drishtiplatform.framework.server.security.UserAttributes;
 import com.ash.drishtiplatform.rupaka.report.Report;
 import com.ash.drishtiplatform.rupaka.report.ReportParser;
-import com.ash.drishtiplatform.framework.server.analytics.host.query.BiAggregate;
-import com.ash.drishtiplatform.framework.server.bi.mq.BiMeasures;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.util.ArrayList;
@@ -44,10 +49,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import com.ash.drishtiplatform.framework.server.analytics.host.query.DuckDbEngine;
-import com.ash.drishtiplatform.framework.server.analytics.host.query.Layers;
-import com.ash.drishtiplatform.framework.server.analytics.host.query.QueryProperties;
-import com.ash.drishtiplatform.framework.server.analytics.host.query.QueryService;
 
 /**
  * True totals on the pivot engine (ARCHITECTURE.md §28, totals; ARCHITECTURE.md section 26.9): every level of a matrix and a table, for every measure that is a

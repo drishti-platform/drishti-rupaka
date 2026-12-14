@@ -16,7 +16,7 @@
 package com.ash.drishtiplatform.rupaka.report;
 
 import com.ash.drishtiplatform.api.analytics.ModelQuery;
-import com.ash.drishtiplatform.framework.server.bi.mq.RelativeDates;
+import com.ash.drishtiplatform.framework.server.model.mq.RelativeDates;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -105,7 +105,7 @@ public final class ReportParser {
         try {
             root = yaml == null || yaml.isBlank() ? null : YAML.readTree(yaml);
         } catch (JsonProcessingException e) {
-            out.add(error(INVALID, "", "the YAML is not valid: " + com.ash.drishtiplatform.framework.server.bi.layer.YamlErrors.describe(e)));
+            out.add(error(INVALID, "", "the YAML is not valid: " + com.ash.drishtiplatform.framework.server.model.layer.YamlErrors.describe(e)));
             return new Result(null, out);
         }
         if (root == null || !root.isObject()) {
@@ -155,8 +155,8 @@ public final class ReportParser {
             out.add(new Problem("warning", INVALID, "board", "`board:` sets the board pages (rotation, notifications), and no page has layout: board"));
         }
         List<Report.Bookmark> bookmarks = bookmarks(root.path("bookmarks"), out);
-        List<com.ash.drishtiplatform.framework.server.bi.dataset.ExpectedValue.Problem> testProblems = new ArrayList<>();
-        List<com.ash.drishtiplatform.framework.server.bi.dataset.ExpectedValue> tests = com.ash.drishtiplatform.framework.server.bi.dataset.ExpectedValue.parse(root.path("tests"), "tests", true, testProblems);
+        List<com.ash.drishtiplatform.framework.server.model.dataset.ExpectedValue.Problem> testProblems = new ArrayList<>();
+        List<com.ash.drishtiplatform.framework.server.model.dataset.ExpectedValue> tests = com.ash.drishtiplatform.framework.server.model.dataset.ExpectedValue.parse(root.path("tests"), "tests", true, testProblems);
         testProblems.forEach(tp -> out.add(error(INVALID, tp.path(), tp.message())));
         Map<String, Report.LocalMeasure> local = localMeasures(root.path("measures"), out);
         String perspective = text(root, "perspective", "");

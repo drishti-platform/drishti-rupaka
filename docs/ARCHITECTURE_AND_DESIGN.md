@@ -823,7 +823,7 @@ is gone everywhere.
 
 | Leaves the kernel | Goes to |
 |---|---|
-| `server/bi/{report,board,ai,python}`, the BI controllers and `BiService` | Rūpaka (`drishti-rupaka`) |
+| `server/bi/{report,board,ai,python}`, the BI controllers and `ItemService` | Rūpaka (`drishti-rupaka`) |
 | `compute/drishti-bicompute`, `server/pivot`, the pivot parts of `kernel/drishti-engine` | Drishti Analytics (a product with its own repository and API) |
 | `kernel/drishti-ai`, `config/ai`, `config/mcp` | `drishti-ai` (section 13) |
 | BI console JavaScript, BI Studio, BI templates | Rachana Studio, Elements, Rūpaka's own Sutras |

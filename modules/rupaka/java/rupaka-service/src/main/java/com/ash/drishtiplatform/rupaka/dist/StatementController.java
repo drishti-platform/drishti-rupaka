@@ -15,12 +15,12 @@
  */
 package com.ash.drishtiplatform.rupaka.dist;
 
-import com.ash.drishtiplatform.framework.server.dist.ContentExporter;
-import com.ash.drishtiplatform.framework.server.dist.JsonlWriter;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
-import com.ash.drishtiplatform.framework.identity.AuditLog;
 import com.ash.drishtiplatform.api.kernel.security.Principal;
+import com.ash.drishtiplatform.framework.identity.AuditLog;
+import com.ash.drishtiplatform.framework.server.dist.ContentExporter;
+import com.ash.drishtiplatform.framework.server.dist.JsonlWriter;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
@@ -70,7 +70,7 @@ public class StatementController {
         if (r == null) {
             return ResponseEntity.ok(preview(body, p));
         }
-        return com.ash.drishtiplatform.framework.server.bi.runs.RunsController.submit(r, r.statement(p, body, "preview", "Statement preview " + body.path("report").asText(""), () -> preview(body, p)), prefer, "json", p, false, null);
+        return com.ash.drishtiplatform.framework.server.analytics.items.runs.RunsController.submit(r, r.statement(p, body, "preview", "Statement preview " + body.path("report").asText(""), () -> preview(body, p)), prefer, "json", p, false, null);
     }
 
     /**
@@ -84,7 +84,7 @@ public class StatementController {
         if (r == null) {
             return file(body, p);
         }
-        ResponseEntity<?> out = com.ash.drishtiplatform.framework.server.bi.runs.RunsController.submit(r, r.statement(p, body, "file", "Statement " + body.path("report").asText(""), () -> fileAsRun(body, p)), prefer, "json", p, false, null);
+        ResponseEntity<?> out = com.ash.drishtiplatform.framework.server.analytics.items.runs.RunsController.submit(r, r.statement(p, body, "file", "Statement " + body.path("report").asText(""), () -> fileAsRun(body, p)), prefer, "json", p, false, null);
         if (out.getStatusCode().value() == 200 && out.getBody() instanceof Map<?, ?> m && m.get("bytes") instanceof String b) {
             return ResponseEntity.ok().contentType(MediaType.parseMediaType(String.valueOf(m.get("contentType"))))
                     .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(String.valueOf(m.get("filename")), StandardCharsets.UTF_8).build().toString())

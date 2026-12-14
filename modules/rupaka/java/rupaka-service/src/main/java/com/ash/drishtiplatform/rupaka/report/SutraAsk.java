@@ -20,10 +20,10 @@ import com.ash.drishtiplatform.api.error.ErrorCode;
 import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.framework.server.analytics.host.mq.MqService;
 import com.ash.drishtiplatform.framework.server.analytics.host.query.DatasetService;
-import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
-import com.ash.drishtiplatform.framework.server.bi.layer.ModelDef;
-import com.ash.drishtiplatform.framework.server.bi.mq.ModelCatalog;
-import com.ash.drishtiplatform.framework.server.bi.mq.MqBound;
+import com.ash.drishtiplatform.framework.server.model.dataset.Dataset;
+import com.ash.drishtiplatform.framework.server.model.layer.ModelDef;
+import com.ash.drishtiplatform.framework.server.model.mq.ModelCatalog;
+import com.ash.drishtiplatform.framework.server.model.mq.MqBound;
 import com.ash.drishtiplatform.rachana.Rachana;
 import com.ash.drishtiplatform.rachana.RachanaOptions;
 import com.ash.drishtiplatform.rachana.SutraException;
@@ -167,7 +167,7 @@ public final class SutraAsk {
     }
 
     /** What a test of a panel reads: the table the panel answers and the measures it asks. */
-    public record Tested(com.ash.drishtiplatform.framework.server.bi.mq.QueryResult result, List<String> measures) {}
+    public record Tested(com.ash.drishtiplatform.framework.server.model.mq.QueryResult result, List<String> measures) {}
 
     /** Whether a body is a Sutra (a report item the canvas saved), not an old report. */
     public static boolean isSutra(String body) {

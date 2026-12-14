@@ -15,24 +15,24 @@
  */
 package com.ash.drishtiplatform.rupaka;
 
-import com.ash.drishtiplatform.framework.server.bi.BiGovProperties;
-import com.ash.drishtiplatform.framework.server.bi.BiAccess;
-import com.ash.drishtiplatform.framework.server.bi.BiFolder;
-import com.ash.drishtiplatform.framework.server.bi.BiProperties;
-import com.ash.drishtiplatform.framework.server.bi.BiService;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.framework.identity.AuditLog;
 import com.ash.drishtiplatform.framework.identity.UserService;
-import com.ash.drishtiplatform.framework.identity.bi.BiStore;
-import com.ash.drishtiplatform.framework.server.bi.dataset.DatasetParser;
+import com.ash.drishtiplatform.framework.identity.items.ItemStore;
+import com.ash.drishtiplatform.framework.server.deploy.PackArchive;
+import com.ash.drishtiplatform.framework.server.items.ItemAccess;
+import com.ash.drishtiplatform.framework.server.items.ItemFolder;
+import com.ash.drishtiplatform.framework.server.items.ItemGovProperties;
+import com.ash.drishtiplatform.framework.server.items.ItemProperties;
+import com.ash.drishtiplatform.framework.server.items.ItemService;
+import com.ash.drishtiplatform.framework.server.model.dataset.DatasetParser;
+import com.ash.drishtiplatform.framework.server.security.PackAccess;
+import com.ash.drishtiplatform.framework.server.security.RoleCatalog;
 import com.ash.drishtiplatform.rupaka.gov.ImpactAnalyzer;
 import com.ash.drishtiplatform.rupaka.report.Report;
 import com.ash.drishtiplatform.rupaka.report.ReportParser;
-import com.ash.drishtiplatform.framework.server.deploy.PackArchive;
-import com.ash.drishtiplatform.framework.server.security.PackAccess;
-import com.ash.drishtiplatform.api.kernel.security.Principal;
-import com.ash.drishtiplatform.framework.server.security.RoleCatalog;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
@@ -60,19 +60,19 @@ public final class BiBundles {
 
     private static final ObjectMapper JSON = com.ash.drishtiplatform.framework.common.KernelJson.plainMapper();
 
-    private final BiService bi;
-    private final BiStore store;
-    private final BiAccess access;
+    private final ItemService bi;
+    private final ItemStore store;
+    private final ItemAccess access;
     private final ImpactAnalyzer impact;
-    private final BiGovProperties props;
-    private final BiProperties biProps;
+    private final ItemGovProperties props;
+    private final ItemProperties biProps;
     private final AuditLog audit;
     private final UserService users;
     private final RoleCatalog roles;
     private final PackAccess packs;
     private final ImportLog log;
 
-    public BiBundles(BiService bi, BiStore store, BiAccess access, ImpactAnalyzer impact, BiGovProperties props, BiProperties biProps, AuditLog audit, UserService users,
+    public BiBundles(ItemService bi, ItemStore store, ItemAccess access, ImpactAnalyzer impact, ItemGovProperties props, ItemProperties biProps, AuditLog audit, UserService users,
             RoleCatalog roles, PackAccess packs, ImportLog log) {
         this.log = log;
         this.bi = bi;
@@ -97,31 +97,31 @@ public final class BiBundles {
         bi.requirePower(p, com.ash.drishtiplatform.rupaka.RupakaPermissions.AUTHOR);
         List<String> wanted = new ArrayList<>(ids == null ? List.of() : ids);
         if (workspace != null && !workspace.isBlank()) {
-            BiStore.Workspace w = "me".equals(workspace) ? bi.personal(p) : bi.workspaceOf(workspace);
+            ItemStore.Workspace w = "me".equals(workspace) ? bi.personal(p) : bi.workspaceOf(workspace);
             bi.requireRole(w, p, "contributor", "exporting its items");
             store.itemsIn(w.id()).forEach(i -> wanted.add(i.id()));
         }
         if (wanted.isEmpty()) {
             throw new DrishtiException(ErrorCode.BI_INVALID, "name the items to export (items=a,b) or a workspace (workspace=...)");
         }
-        Map<String, BiStore.Item> chosen = new LinkedHashMap<>();
+        Map<String, ItemStore.Item> chosen = new LinkedHashMap<>();
         List<Map<String, Object>> skipped = new ArrayList<>();
         for (String id : new LinkedHashSet<>(wanted)) {
             take(p, id, chosen, skipped, "asked for");
         }
         if (withDependencies) {
-            for (BiStore.Item i : new ArrayList<>(chosen.values())) {
+            for (ItemStore.Item i : new ArrayList<>(chosen.values())) {
                 if (com.ash.drishtiplatform.rupaka.board.ReportBoards.isBoard(i.kind(), i.body())) {
-                    for (BiStore.Item rep : impact.reportsOf(i.body())) {
+                    for (ItemStore.Item rep : impact.reportsOf(i.body())) {
                         if (!chosen.containsKey(rep.id())) {
                             take(p, rep.id(), chosen, skipped, "a report on the board '" + i.title() + "'");
                         }
                     }
                 }
             }
-            for (BiStore.Item i : new ArrayList<>(chosen.values())) {
+            for (ItemStore.Item i : new ArrayList<>(chosen.values())) {
                 if ("report".equals(i.kind())) {
-                    BiStore.Item ds = impact.datasetOf(i.body());
+                    ItemStore.Item ds = impact.datasetOf(i.body());
                     if (ds != null && !chosen.containsKey(ds.id())) {
                         take(p, ds.id(), chosen, skipped, "the dataset of '" + i.title() + "'");
                     }
@@ -130,7 +130,7 @@ public final class BiBundles {
         }
         ArrayNode items = JSON.createArrayNode();
         List<String> lines = new ArrayList<>();
-        for (BiStore.Item i : chosen.values()) {
+        for (ItemStore.Item i : chosen.values()) {
             items.add(node(i, lines));
         }
         ObjectNode root = JSON.createObjectNode();
@@ -145,14 +145,14 @@ public final class BiBundles {
         return root;
     }
 
-    private void take(Principal p, String id, Map<String, BiStore.Item> chosen, List<Map<String, Object>> skipped, String why) {
+    private void take(Principal p, String id, Map<String, ItemStore.Item> chosen, List<Map<String, Object>> skipped, String why) {
         try {
-            if (BiFolder.isShipped(id)) {
+            if (ItemFolder.isShipped(id)) {
                 skipped.add(Map.of("id", id, "reason", "shipped content is a file of the BI folder; it travels with the folder"));
                 return;
             }
-            BiStore.Item i = bi.readableForGovernance(p, id);
-            if (BiAccess.rank(bi.roleIn(bi.workspaceOf(i.workspace()), p)) < BiAccess.rank("contributor")) {
+            ItemStore.Item i = bi.readableForGovernance(p, id);
+            if (ItemAccess.rank(bi.roleIn(bi.workspaceOf(i.workspace()), p)) < ItemAccess.rank("contributor")) {
                 skipped.add(Map.of("id", id, "reason", "you may read '" + i.title() + "' but not edit it, so you may not export its draft"));
                 return;
             }
@@ -162,7 +162,7 @@ public final class BiBundles {
         }
     }
 
-    private ObjectNode node(BiStore.Item i, List<String> lines) {
+    private ObjectNode node(ItemStore.Item i, List<String> lines) {
         ObjectNode n = JSON.createObjectNode();
         n.put("id", i.id());
         n.put("kind", i.kind());
@@ -172,7 +172,7 @@ public final class BiBundles {
         n.put("workspace", i.workspace());
         n.put("workspaceName", bi.workspaceOf(i.workspace()).name());
         n.set("tags", JSON.valueToTree(i.tags()));
-        n.put("sample", i.tags().contains(BiFolder.SAMPLE_TAG));
+        n.put("sample", i.tags().contains(ItemFolder.SAMPLE_TAG));
         n.put("endorsement", i.endorsement());
         ObjectNode a = n.putObject("audience");
         a.set("roles", JSON.valueToTree(i.audienceRoles()));
@@ -184,7 +184,7 @@ public final class BiBundles {
         n.put("sha256", PackArchive.sha256(i.body().getBytes(StandardCharsets.UTF_8)));
         ArrayNode versions = n.putArray("versions");
         StringBuilder line = new StringBuilder(i.id()).append('|').append(n.get("sha256").asText()).append('|').append(i.publishedVersion());
-        for (BiStore.Version v : store.versions(i.id()).stream().sorted(java.util.Comparator.comparingInt(BiStore.Version::version)).toList()) {
+        for (ItemStore.Version v : store.versions(i.id()).stream().sorted(java.util.Comparator.comparingInt(ItemStore.Version::version)).toList()) {
             ObjectNode vn = versions.addObject();
             vn.put("version", v.version());
             vn.put("note", v.note());
@@ -212,7 +212,7 @@ public final class BiBundles {
         List<String> lines = new ArrayList<>();
         Instant now = Instant.now();
         for (PackItem it : items) {
-            BiStore.Item here = store.item(it.id()).orElse(null);
+            ItemStore.Item here = store.item(it.id()).orElse(null);
             String have = here == null ? null : impact.publishedBody(here);
             int pv = here == null ? 1 : it.body().equals(have) ? here.publishedVersion() : here.publishedVersion() + 1;
             ObjectNode n = JSON.createObjectNode();
@@ -370,8 +370,8 @@ public final class BiBundles {
         List<String> blocks = new ArrayList<>();
         String body = n.path("body").asText();
         // the item itself
-        if (!BiService.KINDS.contains(kind)) {
-            blocks.add("kind '" + kind + "' is not one of " + BiService.KINDS);
+        if (!ItemService.KINDS.contains(kind)) {
+            blocks.add("kind '" + kind + "' is not one of " + ItemService.KINDS);
         }
         if (body.getBytes(StandardCharsets.UTF_8).length > biProps.maxBodyBytes()) {
             blocks.add("the body is larger than drishti.bi.max-body-bytes");
@@ -387,7 +387,7 @@ public final class BiBundles {
         String target = o.workspaces().getOrDefault(src, src.startsWith("u-") && !o.workspaces().containsKey(src) ? "me" : o.workspace() != null && !o.workspace().isBlank() ? o.workspace() : src);
         String wsId = target;
         try {
-            BiStore.Workspace w = "me".equals(target) ? bi.personal(p) : bi.workspaceOf(target);
+            ItemStore.Workspace w = "me".equals(target) ? bi.personal(p) : bi.workspaceOf(target);
             wsId = w.id();
             bi.requireRole(w, p, n.path("publishedVersion").asInt(0) > 0 ? "member" : "contributor", "importing into it");
             if (w.personal() && n.path("publishedVersion").asInt(0) > 0) {
@@ -406,9 +406,9 @@ public final class BiBundles {
             warnings.add("owner '" + srcOwner + "' is mapped to '" + owner + "'");
         }
         // what is there now
-        BiStore.Item here = store.item(id).orElse(null);
+        ItemStore.Item here = store.item(id).orElse(null);
         String action = "create";
-        if (here == null && BiFolder.isShipped(id)) {
+        if (here == null && ItemFolder.isShipped(id)) {
             blocks.add("shipped ids cannot be imported");
         }
         if (here != null) {
@@ -506,7 +506,7 @@ public final class BiBundles {
     private boolean datasetKnown(String ref, JsonNode all) {
         for (JsonNode n : all) {
             if (Set.of("dataset", "table").contains(n.path("kind").asText()) && (n.path("id").asText().equals(ref) || n.path("title").asText().equalsIgnoreCase(ref)
-                    || ref.equals(com.ash.drishtiplatform.framework.server.bi.layer.DatasetDefParser.declaredName(n.path("body").asText())))) {
+                    || ref.equals(com.ash.drishtiplatform.framework.server.model.layer.DatasetDefParser.declaredName(n.path("body").asText())))) {
                 return true;
             }
         }
@@ -561,7 +561,7 @@ public final class BiBundles {
     private ObjectNode apply(Principal p, Plan x, String madeBy) {
         JsonNode n = x.src();
         Instant now = Instant.now();
-        BiStore.Item here = store.item(x.id()).orElse(null);
+        ItemStore.Item here = store.item(x.id()).orElse(null);
         ObjectNode entry = JSON.createObjectNode();
         entry.put("itemId", x.id());
         entry.put("title", n.path("title").asText());
@@ -574,9 +574,9 @@ public final class BiBundles {
         String body = n.path("body").asText();
         String pub = publishedBody(n);
         List<String> tags = strings(n.path("tags"));
-        if (n.path("sample").asBoolean(false) && !tags.contains(BiFolder.SAMPLE_TAG)) {
+        if (n.path("sample").asBoolean(false) && !tags.contains(ItemFolder.SAMPLE_TAG)) {
             tags = new ArrayList<>(tags);
-            tags.add(BiFolder.SAMPLE_TAG);
+            tags.add(ItemFolder.SAMPLE_TAG);
         }
         List<String> installed = packs.installed();
         String endorsement = n.path("endorsement").asText("none").equals("none") ? "none" : "promoted";
@@ -584,16 +584,16 @@ public final class BiBundles {
         if (here != null) {
             revise(here, here.body(), "before import by " + p.user(), p.user(), "save");
         }
-        BiStore.Item item = new BiStore.Item(x.id(), x.workspace(), n.path("kind").asText(), n.path("title").asText(), n.path("description").asText(), x.owner(), tags, body, status, pv,
+        ItemStore.Item item = new ItemStore.Item(x.id(), x.workspace(), n.path("kind").asText(), n.path("title").asText(), n.path("description").asText(), x.owner(), tags, body, status, pv,
                 endorsement, endorsement.equals("none") ? "" : p.user(), keep(n.path("audience").path("roles"), r -> roles.exists(r) || r.equals("*")),
                 keep(n.path("audience").path("users"), u -> users.find(u).isPresent()), keep(n.path("audience").path("packs"), installed::contains), "", null,
                 here == null ? now : here.createdAt(), now, p.user(), pv > 0 ? now : null, pv > 0 ? p.user() : "");
         store.saveItem(item);
         for (JsonNode v : n.path("versions")) {
-            store.addVersion(new BiStore.Version(x.id(), v.path("version").asInt(), v.path("body").asText(), v.path("note").asText(), v.path("createdBy").asText(),
+            store.addVersion(new ItemStore.Version(x.id(), v.path("version").asInt(), v.path("body").asText(), v.path("note").asText(), v.path("createdBy").asText(),
                     v.path("createdAt").isTextual() ? Instant.parse(v.path("createdAt").asText()) : now), biProps.versionsKeep());
         }
-        BiStore.Revision r = revise(item, body, "imported from a bundle made by " + madeBy, p.user(), "import");
+        ItemStore.Revision r = revise(item, body, "imported from a bundle made by " + madeBy, p.user(), "import");
         store.addEvent(x.id(), "import", p.user(), "from a bundle made by " + madeBy + (x.warnings().isEmpty() ? "" : "; " + String.join("; ", x.warnings())), r.seq(), now);
         audit.record(p.user(), "bi-item-imported", x.id(), n.path("kind").asText() + " '" + n.path("title").asText() + "' in " + x.workspace() + (here == null ? " (created)" : " (overwritten)"));
         entry.put("afterRevision", r.seq());
@@ -604,7 +604,7 @@ public final class BiBundles {
     // ---- rolling an import back ---------------------------------------------------------------------------------------------
 
     /** Everything about an item that an import can change: its row, its published versions. */
-    private ObjectNode snapshot(BiStore.Item i) {
+    private ObjectNode snapshot(ItemStore.Item i) {
         ObjectNode n = JSON.createObjectNode();
         n.put("id", i.id());
         n.put("workspace", i.workspace());
@@ -627,7 +627,7 @@ public final class BiBundles {
         n.put("publishedAt", i.publishedAt() == null ? null : i.publishedAt().toString());
         n.put("publishedBy", i.publishedBy());
         ArrayNode versions = n.putArray("versions");
-        for (BiStore.Version v : store.versions(i.id())) {
+        for (ItemStore.Version v : store.versions(i.id())) {
             ObjectNode vn = versions.addObject();
             vn.put("version", v.version());
             vn.put("body", v.body());
@@ -678,11 +678,11 @@ public final class BiBundles {
 
     /** True when the item is no longer as the import left it (edited or published since), or has gone. */
     private boolean changedSince(JsonNode e) {
-        BiStore.Item now = store.item(e.path("itemId").asText()).orElse(null);
+        ItemStore.Item now = store.item(e.path("itemId").asText()).orElse(null);
         if (now == null) {
             return true;
         }
-        int latest = store.revisions(now.id()).stream().findFirst().map(BiStore.Revision::seq).orElse(0);
+        int latest = store.revisions(now.id()).stream().findFirst().map(ItemStore.Revision::seq).orElse(0);
         return latest != e.path("afterRevision").asInt() || now.publishedVersion() != e.path("afterVersion").asInt();
     }
 
@@ -724,14 +724,14 @@ public final class BiBundles {
             JsonNode b = e.path("before");
             store.dropVersionsAbove(itemId, b.path("publishedVersion").asInt(0));
             for (JsonNode v : b.path("versions")) {
-                store.addVersion(new BiStore.Version(itemId, v.path("version").asInt(), v.path("body").asText(), v.path("note").asText(), v.path("createdBy").asText(), instant(v.path("createdAt"))),
+                store.addVersion(new ItemStore.Version(itemId, v.path("version").asInt(), v.path("body").asText(), v.path("note").asText(), v.path("createdBy").asText(), instant(v.path("createdAt"))),
                         biProps.versionsKeep());
             }
-            store.saveItem(new BiStore.Item(itemId, b.path("workspace").asText(), b.path("kind").asText(), b.path("title").asText(), b.path("description").asText(), b.path("owner").asText(),
+            store.saveItem(new ItemStore.Item(itemId, b.path("workspace").asText(), b.path("kind").asText(), b.path("title").asText(), b.path("description").asText(), b.path("owner").asText(),
                     strings(b.path("tags")), b.path("body").asText(), b.path("status").asText(), b.path("publishedVersion").asInt(0), b.path("endorsement").asText("none"),
                     b.path("endorsedBy").asText(), strings(b.path("audienceRoles")), strings(b.path("audienceUsers")), strings(b.path("audiencePacks")), b.path("proposedBy").asText(),
                     instant(b.path("proposedAt")), instant(b.path("createdAt")) == null ? now : instant(b.path("createdAt")), now, p.user(), instant(b.path("publishedAt")), b.path("publishedBy").asText()));
-            BiStore.Revision rev = revise(store.item(itemId).orElseThrow(), b.path("body").asText(), "rolled back import " + id, p.user(), "rollback");
+            ItemStore.Revision rev = revise(store.item(itemId).orElseThrow(), b.path("body").asText(), "rolled back import " + id, p.user(), "rollback");
             store.addEvent(itemId, "rollback", p.user(), "import " + id + " rolled back", rev.seq(), now);
             restored++;
         }
@@ -748,7 +748,7 @@ public final class BiBundles {
     }
 
 
-    private BiStore.Revision revise(BiStore.Item i, String body, String message, String actor, String origin) {
+    private ItemStore.Revision revise(ItemStore.Item i, String body, String message, String actor, String origin) {
         return store.addRevision(i.id(), body, message, actor, Instant.now(), origin, 0, props.revisionsKeep());
     }
 }

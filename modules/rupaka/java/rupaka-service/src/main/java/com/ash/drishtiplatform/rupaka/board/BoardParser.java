@@ -15,8 +15,9 @@
  */
 package com.ash.drishtiplatform.rupaka.board;
 
+import com.ash.drishtiplatform.framework.common.schedule.SubscriptionSchedule;
 import com.ash.drishtiplatform.framework.server.alerts.TileAlert;
-import com.ash.drishtiplatform.framework.server.bi.dataset.DatasetParser;
+import com.ash.drishtiplatform.framework.server.model.dataset.DatasetParser;
 import com.ash.drishtiplatform.rupaka.report.Report;
 import com.ash.drishtiplatform.rupaka.report.ReportParser.Problem;
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -27,7 +28,6 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import com.ash.drishtiplatform.framework.common.schedule.SubscriptionSchedule;
 import java.util.regex.Pattern;
 
 /**
@@ -73,7 +73,7 @@ public final class BoardParser {
         try {
             root = yaml == null || yaml.isBlank() ? null : YAML.readTree(yaml);
         } catch (JsonProcessingException e) {
-            out.add(error("", "the YAML is not valid: " + com.ash.drishtiplatform.framework.server.bi.layer.YamlErrors.describe(e)));
+            out.add(error("", "the YAML is not valid: " + com.ash.drishtiplatform.framework.server.model.layer.YamlErrors.describe(e)));
             return new Result(null, out);
         }
         if (root == null || !root.isObject()) {

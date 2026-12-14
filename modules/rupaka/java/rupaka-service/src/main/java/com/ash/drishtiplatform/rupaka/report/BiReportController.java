@@ -17,8 +17,8 @@ package com.ash.drishtiplatform.rupaka.report;
 
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
-import com.ash.drishtiplatform.framework.server.analytics.host.query.BiLiveProperties;
 import com.ash.drishtiplatform.api.kernel.security.Principal;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.BiLiveProperties;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
@@ -28,8 +28,8 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
-import org.springframework.http.MediaType;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -132,7 +132,7 @@ public class BiReportController {
             @org.springframework.web.bind.annotation.RequestHeader(value = HttpHeaders.ACCEPT, required = false) String accept) {
         com.ash.drishtiplatform.framework.server.analytics.host.runs.RunSources r = runs == null ? null : runs.getIfAvailable();
         if (r != null && r.async(prefer) && !explain && !"arrow".equalsIgnoreCase(format)) {
-            return com.ash.drishtiplatform.framework.server.bi.runs.RunsController.submit(r, r.report(p, id, body.path("page").asText(""), body.path("visual").asText(""), body.get("state"), body.path("interaction").asBoolean(false),
+            return com.ash.drishtiplatform.framework.server.analytics.items.runs.RunsController.submit(r, r.report(p, id, body.path("page").asText(""), body.path("visual").asText(""), body.get("state"), body.path("interaction").asBoolean(false),
                     body.path("supersedes").isTextual() ? body.path("supersedes").asText() : null, null), prefer, "json", p, body.path("confirm").asBoolean(false),
                     body.path("confirmToken").isTextual() ? body.path("confirmToken").asText() : null);
         }

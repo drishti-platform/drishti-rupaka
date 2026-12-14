@@ -15,8 +15,8 @@
  */
 package com.ash.drishtiplatform.rupaka.report;
 
-import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
-import com.ash.drishtiplatform.framework.server.bi.dataset.Resolver;
+import com.ash.drishtiplatform.framework.server.model.dataset.Dataset;
+import com.ash.drishtiplatform.framework.server.model.dataset.Resolver;
 import com.ash.drishtiplatform.rupaka.report.ReportParser.Problem;
 import java.util.ArrayList;
 import java.util.List;
@@ -166,7 +166,7 @@ public final class ReportValidator {
     /** A test names a visual of the report or a measure of its dataset, and the fields it groups, picks and filters by exist. */
     private void tests() {
         int i = 0;
-        for (com.ash.drishtiplatform.framework.server.bi.dataset.ExpectedValue t : report.tests()) {
+        for (com.ash.drishtiplatform.framework.server.model.dataset.ExpectedValue t : report.tests()) {
             String p = "tests[" + i++ + "]";
             if (t.visual() != null) {
                 Report.Visual v = report.pages().stream().flatMap(x -> x.visuals().stream()).filter(x -> x.id().equals(t.visual())).findFirst().orElse(null);

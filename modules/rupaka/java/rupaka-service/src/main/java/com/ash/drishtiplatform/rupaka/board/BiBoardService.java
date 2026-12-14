@@ -17,13 +17,13 @@ package com.ash.drishtiplatform.rupaka.board;
 
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
-import com.ash.drishtiplatform.framework.identity.bi.BiStore;
-import com.ash.drishtiplatform.framework.server.bi.BiFolder;
-import com.ash.drishtiplatform.framework.server.bi.BiService;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
+import com.ash.drishtiplatform.framework.identity.items.ItemStore;
+import com.ash.drishtiplatform.framework.server.items.ItemFolder;
+import com.ash.drishtiplatform.framework.server.items.ItemService;
 import com.ash.drishtiplatform.rupaka.report.BiReportService;
 import com.ash.drishtiplatform.rupaka.report.Report;
 import com.ash.drishtiplatform.rupaka.report.ReportParser;
-import com.ash.drishtiplatform.api.kernel.security.Principal;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -37,17 +37,17 @@ import java.util.Map;
  */
 public final class BiBoardService {
 
-    private final BiService bi;
+    private final ItemService bi;
     private final BiReportService reports;
 
-    public BiBoardService(BiService bi, BiReportService reports) {
+    public BiBoardService(ItemService bi, BiReportService reports) {
         this.bi = bi;
         this.reports = reports;
         reports.tileResolver(this::tileCheck);
     }
 
     /** The board of an item's text: a report's board pages, or a 2.3 board; null when the text has none. */
-    private static BoardParser.Result read(BiStore.Item item, String body) {
+    private static BoardParser.Result read(ItemStore.Item item, String body) {
         if ("board".equals(item.kind())) {
             return BoardParser.parse(body);
         }
@@ -60,8 +60,8 @@ public final class BiBoardService {
         return new BoardParser.Result(b.board(), all);
     }
 
-    private BiStore.Item boardItem(Principal p, String id) {
-        BiStore.Item i = bi.readableItem(p, id);
+    private ItemStore.Item boardItem(Principal p, String id) {
+        ItemStore.Item i = bi.readableItem(p, id);
         if (!"board".equals(i.kind()) && !"report".equals(i.kind())) {
             throw new DrishtiException(ErrorCode.BI_NOT_FOUND, "'" + id + "' is not a board (a report with board pages)");
         }
@@ -69,14 +69,14 @@ public final class BiBoardService {
     }
 
     /** The report a tile names: by catalogue id, shipped file name, the report's own name or its title, among the reports the caller may see. */
-    BiStore.Item reportFor(Principal p, String ref) {
-        List<BiStore.Item> pool = bi.reportItemsWithDrafts(p);
-        for (BiStore.Item i : pool) {
+    ItemStore.Item reportFor(Principal p, String ref) {
+        List<ItemStore.Item> pool = bi.reportItemsWithDrafts(p);
+        for (ItemStore.Item i : pool) {
             if (i.id().equals(ref) || i.id().equals("file:report:" + ref)) {
                 return i;
             }
         }
-        for (BiStore.Item i : pool) {
+        for (ItemStore.Item i : pool) {
             if (i.title().equalsIgnoreCase(ref)) {
                 return i;
             }
@@ -88,11 +88,11 @@ public final class BiBoardService {
     public List<Map<String, Object>> reportChoices(Principal p) {
         bi.requirePower(p, com.ash.drishtiplatform.rupaka.RupakaPermissions.AUTHOR);
         List<Map<String, Object>> out = new ArrayList<>();
-        for (BiStore.Item i : bi.reportItemsWithDrafts(p)) {
+        for (ItemStore.Item i : bi.reportItemsWithDrafts(p)) {
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("id", i.id());
             m.put("title", i.title());
-            m.put("draft", !i.isPublished() && !BiFolder.isShipped(i.id()));
+            m.put("draft", !i.isPublished() && !ItemFolder.isShipped(i.id()));
             m.put("status", i.status());
             Report r = ReportParser.parse(bi.bodyFor(p, i)).report();
             if (r != null) {                                                  // the visuals a tile can show, for the designer's picker (no tiles of tiles, no slicers)
@@ -121,7 +121,7 @@ public final class BiBoardService {
 
     /** The report and page a tile resolves to for this person, or empty when the report is not theirs to see or lacks the visual. */
     public java.util.Optional<TileTarget> target(Principal p, Board.Tile t) {
-        BiStore.Item item = t.report().isBlank() ? null : reportFor(p, t.report());
+        ItemStore.Item item = t.report().isBlank() ? null : reportFor(p, t.report());
         Report r = item == null ? null : ReportParser.parse(bi.bodyFor(p, item)).report();
         if (r == null) {
             return java.util.Optional.empty();
@@ -146,7 +146,7 @@ public final class BiBoardService {
             for (int ti = 0; ti < page.tiles().size(); ti++) {
                 Board.Tile t = page.tiles().get(ti);
                 String tp = path.apply(pi, ti);
-                BiStore.Item item = t.report().isBlank() ? null : reportFor(p, t.report());
+                ItemStore.Item item = t.report().isBlank() ? null : reportFor(p, t.report());
                 Map<String, Object> info = new LinkedHashMap<>();
                 if (item == null) {
                     if (!t.report().isBlank()) {
@@ -232,7 +232,7 @@ public final class BiBoardService {
 
     /** One board: its model, its problems, and for each tile the report item it resolves to. A report with board pages answers its boards' tiles only. */
     public Map<String, Object> get(Principal p, String id) {
-        BiStore.Item item = boardItem(p, id);
+        ItemStore.Item item = boardItem(p, id);
         BoardParser.Result parsed = read(item, bi.bodyFor(p, item));
         List<ReportParser.Problem> problems = new ArrayList<>(parsed.problems());
         Map<String, Map<String, Object>> resolved = new LinkedHashMap<>();
@@ -248,8 +248,8 @@ public final class BiBoardService {
         m.put("title", item.title());
         m.put("description", item.description());
         m.put("status", item.status());
-        m.put("shipped", BiFolder.isShipped(item.id()));
-        m.put("sample", item.tags().contains(BiFolder.SAMPLE_TAG));
+        m.put("shipped", ItemFolder.isShipped(item.id()));
+        m.put("sample", item.tags().contains(ItemFolder.SAMPLE_TAG));
         m.put("valid", problems.stream().noneMatch(ReportParser.Problem::error));
         m.put("problems", problems.stream().map(ReportParser.Problem::toMap).toList());
         if (parsed.board() != null) {

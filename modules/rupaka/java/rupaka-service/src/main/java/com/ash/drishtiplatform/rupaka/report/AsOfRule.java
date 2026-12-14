@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.rupaka.report;
 
-import com.ash.drishtiplatform.framework.server.bi.mq.RelativeDates;
+import com.ash.drishtiplatform.framework.server.model.mq.RelativeDates;
 import com.ash.drishtiplatform.rachana.el.BusinessCalendar;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.time.LocalDate;

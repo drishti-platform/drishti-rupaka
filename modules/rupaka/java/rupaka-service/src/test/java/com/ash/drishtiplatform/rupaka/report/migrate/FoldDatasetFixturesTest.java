@@ -17,20 +17,20 @@ package com.ash.drishtiplatform.rupaka.report.migrate;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.ash.drishtiplatform.framework.identity.bi.BiStore;
+import com.ash.drishtiplatform.framework.identity.items.ItemStore;
 import com.ash.drishtiplatform.framework.server.analytics.host.mq.MqService;
 import com.ash.drishtiplatform.framework.server.analytics.host.query.Layers;
 import com.ash.drishtiplatform.framework.server.analytics.host.query.QueryService;
-import com.ash.drishtiplatform.framework.server.bi.Tables;
-import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
-import com.ash.drishtiplatform.framework.server.bi.layer.DatasetDef;
-import com.ash.drishtiplatform.framework.server.bi.layer.DatasetDefParser;
-import com.ash.drishtiplatform.framework.server.bi.layer.Flattener;
-import com.ash.drishtiplatform.framework.server.bi.layer.ImplicitModels;
-import com.ash.drishtiplatform.framework.server.bi.layer.ResolvedDataset;
-import com.ash.drishtiplatform.framework.server.bi.mq.LoadedDataset;
-import com.ash.drishtiplatform.framework.server.bi.mq.MqHarness;
-import com.ash.drishtiplatform.framework.server.bi.mq.SampleLake;
+import com.ash.drishtiplatform.framework.server.analytics.items.Tables;
+import com.ash.drishtiplatform.framework.server.model.dataset.Dataset;
+import com.ash.drishtiplatform.framework.server.model.layer.DatasetDef;
+import com.ash.drishtiplatform.framework.server.model.layer.DatasetDefParser;
+import com.ash.drishtiplatform.framework.server.model.layer.Flattener;
+import com.ash.drishtiplatform.framework.server.model.layer.ImplicitModels;
+import com.ash.drishtiplatform.framework.server.model.layer.ResolvedDataset;
+import com.ash.drishtiplatform.framework.server.model.mq.LoadedDataset;
+import com.ash.drishtiplatform.framework.server.model.mq.MqHarness;
+import com.ash.drishtiplatform.framework.server.model.mq.SampleLake;
 import com.ash.drishtiplatform.rupaka.report.BiReportProperties;
 import com.ash.drishtiplatform.rupaka.report.DatasetSet;
 import com.ash.drishtiplatform.rupaka.report.Report;
@@ -87,9 +87,9 @@ class FoldDatasetFixturesTest {
         return ref.startsWith("dataset:") ? ref.substring("dataset:".length()) : ref.startsWith("table:") ? ref.substring("table:".length()) : ref;
     }
 
-    private static BiStore.Item item(String name) {
+    private static ItemStore.Item item(String name) {
         Instant t = Instant.EPOCH;
-        return new BiStore.Item("file:table:" + name, "w", "table", name, "", "o", List.of(), "", "published", 1, "", "", List.of(), List.of(), List.of(), "", t, t, t, "o", t, "o");
+        return new ItemStore.Item("file:table:" + name, "w", "table", name, "", "o", List.of(), "", "published", 1, "", "", List.of(), List.of(), List.of(), "", t, t, t, "o", t, "o");
     }
 
     private static String one(List<List<Object>> rows) {

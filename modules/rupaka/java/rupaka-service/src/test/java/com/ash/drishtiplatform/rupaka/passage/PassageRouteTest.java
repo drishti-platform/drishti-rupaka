@@ -25,7 +25,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
 import com.ash.drishtiplatform.api.kernel.security.Principal;
-import com.ash.drishtiplatform.framework.server.bi.BiService;
+import com.ash.drishtiplatform.framework.server.items.ItemService;
 import com.ash.drishtiplatform.rachana.brief.Canon;
 import com.ash.drishtiplatform.rachana.brief.offer.Offer;
 import com.ash.drishtiplatform.rupaka.RupakaPermissions;
@@ -43,7 +43,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 @Tag("kernel")
 class PassageRouteTest {
 
-    BiService bi = Mockito.mock(BiService.class);
+    ItemService bi = Mockito.mock(ItemService.class);
     Principal rita = Mockito.mock(Principal.class);
     Principal ann = Mockito.mock(Principal.class);
     Principal nobody = Mockito.mock(Principal.class);
