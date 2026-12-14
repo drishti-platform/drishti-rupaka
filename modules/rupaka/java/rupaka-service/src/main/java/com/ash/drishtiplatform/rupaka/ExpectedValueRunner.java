@@ -110,7 +110,7 @@ public final class ExpectedValueRunner {
 
     /**
      * Runs a Drishti SQL statement over the implicit model of a {@code rachana: 2} dataset's text ({@code model} null), or over a model named by reference
-     * ({@code dataset:<name>}, for the other side of a references-exist test), as a reader (set by the SQL module).
+     * ({@code table:<name>}, for the other side of a references-exist test), as a reader (set by the SQL module).
      */
     public interface DatasetTests {
         QueryResult run(Principal as, String body, String model, String sql);

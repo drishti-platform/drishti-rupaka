@@ -130,7 +130,7 @@ final class LayerDatasetTests {
         String otherAlias = aliasOf(otherName);
         QueryResult mine = sql.run(as, body, null, "SELECT " + alias + "." + column + ", COUNT(*) AS n FROM " + alias + " WHERE " + alias + "." + column
                 + " IS NOT NULL GROUP BY " + alias + "." + column);
-        QueryResult keys = sql.run(as, null, "dataset:" + otherName, "SELECT " + otherAlias + "." + key + ", COUNT(*) AS n FROM " + otherAlias + " GROUP BY " + otherAlias + "." + key);
+        QueryResult keys = sql.run(as, null, "table:" + otherName, "SELECT " + otherAlias + "." + key + ", COUNT(*) AS n FROM " + otherAlias + " GROUP BY " + otherAlias + "." + key);
         Set<String> known = new LinkedHashSet<>();
         for (Object v : keys.columns().get(0).values()) {
             known.add(String.valueOf(v));

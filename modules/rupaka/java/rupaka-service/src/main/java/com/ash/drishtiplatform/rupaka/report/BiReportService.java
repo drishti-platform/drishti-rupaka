@@ -498,18 +498,18 @@ public final class BiReportService implements RunQuestionSource {
         if (com.ash.drishtiplatform.framework.server.model.layer.DatasetDefParser.isTable(body)) {
             com.ash.drishtiplatform.framework.server.model.layer.DatasetDef d = com.ash.drishtiplatform.framework.server.model.layer.DatasetDefParser.parse(body).dataset();
             if (d != null) {
-                return datasets.describeModel(p, com.ash.drishtiplatform.framework.server.model.layer.ImplicitModels.QUERY_PREFIX + d.name());
+                return datasets.describeModel(p, com.ash.drishtiplatform.framework.server.model.layer.ImplicitModels.TABLE_PREFIX + d.name());
             }
         }
         return datasetSummary(p, found);
     }
 
-    /** The model reference {@code ref} is, when it is one: {@code name@range}, {@code dataset:<name>}, or the id of a model item the caller reads; else null. */
+    /** The model reference {@code ref} is, when it is one: {@code name@range}, {@code table:<name>} ({@code dataset:<name>} read), or the id of a model item the caller reads; else null. */
     public String layerRef(Principal p, String ref) {
         if (ref == null || ref.isBlank()) {
             return null;
         }
-        if (ref.startsWith(com.ash.drishtiplatform.framework.server.model.layer.ImplicitModels.QUERY_PREFIX) || ref.contains("@")) {
+        if (com.ash.drishtiplatform.framework.server.model.layer.ImplicitModels.isImplicitRef(ref) || ref.contains("@")) {
             return ref;
         }
         try {

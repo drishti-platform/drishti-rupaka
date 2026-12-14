@@ -162,7 +162,7 @@ public final class PythonFrames {
         if (s.startsWith("file:dataset:")) {
             s = s.substring("file:dataset:".length());
         }
-        if (s.startsWith("dataset:") || s.startsWith("bi-") || s.contains("@") || s.isEmpty()) {
+        if (s.startsWith("dataset:") || s.startsWith("table:") || s.startsWith("bi-") || s.contains("@") || s.isEmpty()) {
             return s;
         }
         return s + "@1";

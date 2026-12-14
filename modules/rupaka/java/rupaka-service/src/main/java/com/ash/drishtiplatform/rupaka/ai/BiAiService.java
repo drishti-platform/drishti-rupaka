@@ -266,7 +266,7 @@ public final class BiAiService {
         m.put("version", d.get("version"));
         String version = String.valueOf(d.get("version"));
         String major = version.contains(".") ? version.substring(0, version.indexOf('.')) : version;
-        m.put(LAYER_REF, Boolean.TRUE.equals(d.get("implicit")) ? com.ash.drishtiplatform.framework.server.model.layer.ImplicitModels.QUERY_PREFIX + d.get("name") : d.get("name") + "@" + major);
+        m.put(LAYER_REF, Boolean.TRUE.equals(d.get("implicit")) ? com.ash.drishtiplatform.framework.server.model.layer.ImplicitModels.TABLE_PREFIX + d.get("name") : d.get("name") + "@" + major);
         List<Map<String, Object>> tables = new ArrayList<>();
         for (Object o : sets) {
             Map<String, Object> s = (Map<String, Object>) o;
