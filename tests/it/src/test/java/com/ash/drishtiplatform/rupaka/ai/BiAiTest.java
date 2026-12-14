@@ -27,7 +27,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 /**
- * BI on the AI layer (docs/guides/bi/README.md) with the mock provider only, the policy at its default (labels only): the prompt carries the dataset model and no row, a
+ * BI on the AI layer (docs/guides/rupaka/README.md) with the mock provider only, the policy at its default (labels only): the prompt carries the dataset model and no row, a
  * draft is shown only if the report checker passes it, a question runs on the engine as the reader (two readers, two answers; a masked field stays masked), and a number's
  * lineage and breakdown come from the engine. What the model is asked is read from the mock provider of the site ({@link PromptSpy}). Security on, a small generated lake.
  */

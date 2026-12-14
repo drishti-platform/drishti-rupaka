@@ -51,13 +51,13 @@ class OldDesignerBoundaryTest {
     @Test
     void theOldDesignerFilesAreNothingButTheListedOnes() throws IOException {
         try (var s = Files.list(PLUGIN.resolve("static/js"))) {
-            Set<String> designer = s.map(p -> "static/js/" + p.getFileName()).filter(n -> n.startsWith("static/js/drishti_bi-design")).collect(Collectors.toSet());
-            assertThat(OldDesigner.allFiles()).as("a drishti_bi-design* script that no entry names would escape the list").containsAll(designer);
+            Set<String> designer = s.map(p -> "static/js/" + p.getFileName()).filter(n -> n.startsWith("static/js/drishti_rupaka-design")).collect(Collectors.toSet());
+            assertThat(OldDesigner.allFiles()).as("a drishti_rupaka-design* script that no entry names would escape the list").containsAll(designer);
         }
     }
 
     @Test
     void theCanvasPageIsNotPartOfTheOldDesigner() {
-        assertThat(OldDesigner.allFiles()).noneMatch(f -> f.contains("rupaka-studio-host") || f.endsWith("bi/studio_canvas.html"));
+        assertThat(OldDesigner.allFiles()).noneMatch(f -> f.contains("rupaka-studio-host") || f.endsWith("rupaka/studio_canvas.html"));
     }
 }

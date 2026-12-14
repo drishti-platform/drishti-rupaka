@@ -102,7 +102,7 @@ class StudioCanvasTest {
 
     @Test
     void anOldReportOpensConvertedInBlockStyleAndEveryMigratedReportOfTheModuleIsBlockStyle() throws IOException {
-        Path boards = Path.of("src/test/resources/bi/boards-2.3-reports"), folds = Path.of("src/test/resources/bi/fold-fixtures");
+        Path boards = Path.of("src/test/resources/rupaka/boards-2.3-reports"), folds = Path.of("src/test/resources/rupaka/fold-fixtures");
         int migrated = 0;
         for (Path dir : List.of(boards, folds)) {
             try (Stream<Path> s = Files.list(dir)) {

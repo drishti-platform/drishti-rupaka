@@ -59,11 +59,11 @@ class Stack:
             raise
 
     def _start(self) -> "Stack":
-        import bi_stack
+        import rupaka_stack
         import testenv
         from java_launch import java_cmd, server_jars
         for p in (SERVER_PORT, CONSOLE_PORT):
-            if bi_stack.listening(p):
+            if rupaka_stack.listening(p):
                 die(f"port {p} is in use: stop whatever listens there")
         app, server = self.work / "app", self.work / "server"
         shutil.rmtree(self.work, ignore_errors=True)
@@ -97,18 +97,18 @@ class Stack:
                 f"--drishti.modules.home={self.fw / 'modules'},{app / 'modules'}"]
         self.procs["server"] = subprocess.Popen(java_cmd(java, args, tmp=self.work / "jvm-tmp", cwd=server, env=senv), cwd=server, env=senv, stdout=open(self.work / "server.log", "ab"), stderr=subprocess.STDOUT)
         say(f"server pid {self.procs['server'].pid} on :{SERVER_PORT}")
-        bi_stack.wait_ready(f"http://127.0.0.1:{SERVER_PORT}", proc=self.procs["server"])
+        rupaka_stack.wait_ready(f"http://127.0.0.1:{SERVER_PORT}", proc=self.procs["server"])
         self.seed()
         cenv = testenv.clean_env(DRISHTI_AUTH_ENABLED="true", DRISHTI_SESSION_SECRET="s" * 40, DRISHTI_TOKEN_SECRET=SECRET, DRISHTI_SECURE_COOKIE="false",
                                  DRISHTI_SESSION_RECHECK_SECONDS="1", DRISHTI_CONSOLE__PLUGINS__DIRS=str(app / "console-plugins"))
         self.procs["console"] = subprocess.Popen([sys.executable, str(self.fw / "drishti-console" / "run_drishti_web.py"), f"--server.port={CONSOLE_PORT}",
                                                   f"--backend.url=http://127.0.0.1:{SERVER_PORT}"], env=cenv, stdout=open(self.work / "console.log", "ab"), stderr=subprocess.STDOUT)
         say(f"console pid {self.procs['console'].pid} on :{CONSOLE_PORT}")
-        bi_stack.wait(f"http://127.0.0.1:{CONSOLE_PORT}/healthz", proc=self.procs["console"])
+        rupaka_stack.wait(f"http://127.0.0.1:{CONSOLE_PORT}/healthz", proc=self.procs["console"])
         return self
 
     def seed(self) -> None:
-        """The people (rita: BI and raw rows) through the server's admin API, as the lane stacks do (tests/bi_live_stack.py)."""
+        """The people (rita: BI and raw rows) through the server's admin API, as the lane stacks do (tests/rupaka_live_stack.py)."""
         import urllib.error
         import urllib.request
         sys.path.insert(0, str(self.fw / "drishti-console"))

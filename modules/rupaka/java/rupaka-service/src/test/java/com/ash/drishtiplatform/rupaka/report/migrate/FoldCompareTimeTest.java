@@ -34,7 +34,7 @@ import org.junit.jupiter.api.Test;
 @Tag("kernel")
 class FoldCompareTimeTest {
 
-    private static final Path SAMPLES = Path.of("src/test/resources/bi/samples");
+    private static final Path SAMPLES = Path.of("src/test/resources/rupaka/samples");
     private static final Path REPORT = SAMPLES.resolve("reports/trades-overview.report.yaml");
 
     private static List<String> codes(String lines, UnaryOperator<String> mutate) throws Exception {

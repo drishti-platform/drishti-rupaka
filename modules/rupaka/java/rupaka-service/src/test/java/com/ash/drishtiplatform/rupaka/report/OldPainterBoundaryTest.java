@@ -84,7 +84,7 @@ class OldPainterBoundaryTest {
 
     @Test
     void thePageHasNoQuietFallBackToTheOldPainter() throws IOException {
-        String js = Files.readString(Path.of("../../../../console-plugin/rupaka/static/js/drishti_bi-sutra.js"));
+        String js = Files.readString(Path.of("../../../../console-plugin/rupaka/static/js/drishti_rupaka-sutra.js"));
         assertThat(js).as("the old painter is drawn only when the answer says old:").contains("indexOf('old:') === 0");
         assertThat(js).as("a missing views library or an answer without paintedBy is said in words").contains("did not load").contains("does not say who paints it");
         assertThat(js).as("one wrap of V.draw").containsOnlyOnce("V.draw = function");

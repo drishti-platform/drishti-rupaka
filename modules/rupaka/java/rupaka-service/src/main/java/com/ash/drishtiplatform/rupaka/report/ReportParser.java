@@ -31,7 +31,7 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
- * Reads a report's YAML (ARCHITECTURE.md §28 › Rūpaka: the original design and every phase as built, section 8, docs/guides/bi/README.md) into a {@link Report} and checks its structure; what the report names inside its
+ * Reads a report's YAML (ARCHITECTURE.md §28 › Rūpaka: the original design and every phase as built, section 8, docs/guides/rupaka/README.md) into a {@link Report} and checks its structure; what the report names inside its
  * dataset is checked by {@link ReportValidator}. Never throws for a bad document: the problems come back with their DRS code and the path of the
  * offending key, so an author sees every mistake at once. Missing page and visual ids are made up ({@code page1}, {@code v1}) so the result is
  * complete; nothing in a report is executed.
@@ -105,7 +105,7 @@ public final class ReportParser {
         try {
             root = yaml == null || yaml.isBlank() ? null : YAML.readTree(yaml);
         } catch (JsonProcessingException e) {
-            out.add(error(INVALID, "", "the YAML is not valid: " + com.ash.drishtiplatform.framework.server.model.layer.YamlErrors.describe(e)));
+            out.add(error(INVALID, "", "the YAML is not valid: " + com.ash.drishtiplatform.framework.common.YamlErrors.describe(e)));
             return new Result(null, out);
         }
         if (root == null || !root.isObject()) {

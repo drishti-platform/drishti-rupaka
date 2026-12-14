@@ -13,8 +13,8 @@
 # See the LICENSE file in the root of this repository for the full terms.
 
 # The rupaka module's console part (docs/architecture/KERNEL_AND_MODULES.md section 8). While the module is off for a person, everything listed here is gone
-# for them: its routes answer 404, its templates are never drawn and its static files are not served. The core's BI shell (routes/bi_routes.py: the
-# page frame, the /bi/api proxy, the model, dataset, table, Notebook and Transform pages; core/bi.py; the BI menu) stays with the platform console.
+# for them: its routes answer 404, its templates are never drawn and its static files are not served. The core's BI shell (routes/rupaka_routes.py: the
+# page frame, the /bi/api proxy, the model, dataset, table, Notebook and Transform pages; core/rupaka.py; the BI menu) stays with the platform console.
 # Code, templates (templates/) and static files (static/, served at /static/...) live here.
 module: rupaka
 title: Rupaka
@@ -25,36 +25,36 @@ code: [plugins.rupaka.bi_catalogue_tabs]
 paths: [/bi/catalogue, /bi/workspaces, /bi/w/, /bi/i/, /bi/environments, /bi/r/, /bi/designer, /bi/design/, /bi/studio, /bi/studio/, /bi/run/, /admin/bi/runs,
         /bi/api/runs/, /bi/api/admin/runs, /bi/api/catalogue-tabs]
 assets:
-  - js/drishti_bi-design*.js
-  - js/drishti_bi-elements.js
-  - js/drishti_bi-env.js
-  - js/drishti_bi-export.js
-  - js/drishti_bi-extras.js
-  - js/drishti_bi-format-*.js
-  - js/drishti_bi-frame.js
-  - js/drishti_bi-govern.js
-  - js/drishti_bi-grids.js
-  - js/drishti_bi-linked.js
-  - js/drishti_bi-live.js
-  - js/drishti_bi-matrix.js
-  - js/drishti_bi-sutra.js
-  - js/drishti_bi-hostkinds.js
-  - js/drishti_bi-phone.js
-  - js/drishti_bi-report*.js
-  - js/drishti_bi-runs*.js
+  - js/drishti_rupaka-design*.js
+  - js/drishti_rupaka-elements.js
+  - js/drishti_rupaka-env.js
+  - js/drishti_rupaka-export.js
+  - js/drishti_rupaka-extras.js
+  - js/drishti_rupaka-format-*.js
+  - js/drishti_rupaka-frame.js
+  - js/drishti_rupaka-govern.js
+  - js/drishti_rupaka-grids.js
+  - js/drishti_rupaka-linked.js
+  - js/drishti_rupaka-live.js
+  - js/drishti_rupaka-matrix.js
+  - js/drishti_rupaka-sutra.js
+  - js/drishti_rupaka-hostkinds.js
+  - js/drishti_rupaka-phone.js
+  - js/drishti_rupaka-report*.js
+  - js/drishti_rupaka-runs*.js
   - js/drishti_rupaka-studio-*.js
   - studio/*
-  - js/drishti_bi-statement.js
-  - js/drishti_bi-studio.js
-  - js/drishti_bi-theme-designer.js
-  - js/drishti_bi-tooltips.js
-  - js/drishti_bi-visuals*.js
-  - css/drishti_bi-board.css
-  - css/drishti_bi-design.css
-  - css/drishti_bi-report.css
-  - css/drishti_bi-runs.css
-  - css/drishti_bi-statement.css
-  - css/drishti_bi-studio.css
+  - js/drishti_rupaka-statement.js
+  - js/drishti_rupaka-studio.js
+  - js/drishti_rupaka-theme-designer.js
+  - js/drishti_rupaka-tooltips.js
+  - js/drishti_rupaka-visuals*.js
+  - css/drishti_rupaka-board.css
+  - css/drishti_rupaka-design.css
+  - css/drishti_rupaka-report.css
+  - css/drishti_rupaka-runs.css
+  - css/drishti_rupaka-statement.css
+  - css/drishti_rupaka-studio.css
   - css/drishti_rupaka-studio-start.css
-templates: [bi/catalogue.html, bi/environments.html, bi/item.html, bi/workspace.html, bi/workspaces.html, bi/runs_admin.html, bi/report.html,
-            bi/design.html, bi/design_theme.html, bi/designer.html, bi/studio_canvas.html, bi/studio_start.html]
+templates: [rupaka/catalogue.html, rupaka/environments.html, rupaka/item.html, rupaka/workspace.html, rupaka/workspaces.html, rupaka/runs_admin.html, rupaka/report.html,
+            rupaka/design.html, rupaka/design_theme.html, rupaka/designer.html, rupaka/studio_canvas.html, rupaka/studio_start.html]

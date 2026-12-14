@@ -486,11 +486,14 @@ class BiApiTest {
         r1(call("POST", "/api/v1/approvals/bi/" + id + "/approve", bob(), Map.of()));
     }
 
-    /** Each catalogue item says which module contributes it ("kernel" for the core, the site and BI's own items); a module the person may not open brings them nothing (MM10). */
+    /** Each catalogue item says which module contributes it ("kernel" for the core, the site and BI's own items; a stock content module's shipped reports carry that module); a module the person may not open brings them nothing (MM10). */
     @Test @Order(100)
     void catalogueItemsCarryTheirModuleAndHideAModuleThePersonMayNotOpen() throws Exception {
+        // stock content modules ship their own reports since A1 S5 (framework modules/external_data/rupaka/reports): their items carry that module
+        java.util.Map<String, String> shippedBy = java.util.Map.of("Region economics", "external_data", "World economics", "external_data");
         for (JsonNode it : ok(call("GET", "/api/v1/bi/catalogue", cat(), null)).path("items")) {
-            assertThat(it.path("module").asText()).as(it.path("title").asText()).isEqualTo("kernel");
+            String title = it.path("title").asText();
+            assertThat(it.path("module").asText()).as(title).isEqualTo(shippedBy.getOrDefault(title, "kernel"));
         }
         Path moduleFile = com.ash.drishtiplatform.framework.server.TestRun.root().resolve("bi-api-module/reports/mod-only.report.yaml");
         Files.createDirectories(moduleFile.getParent());

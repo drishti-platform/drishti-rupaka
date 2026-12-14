@@ -26,7 +26,7 @@ public final class ReportRelativeDates {
     }
 
     /**
-     * Works out the relative-date slicers of a report (bi/REPORTS.md › Reports: the YAML, the visuals and how they behave, section 4.6): a slicer's choice {@code {relative: "last-30-days"}}, or its {@code default}
+     * Works out the relative-date slicers of a report (rupaka/REPORTS.md › Reports: the YAML, the visuals and how they behave, section 4.6): a slicer's choice {@code {relative: "last-30-days"}}, or its {@code default}
      * when the person made none, becomes {@code {from, to, day: true}} from the report's as-of date (the end of its dates, else the current business date) and
      * the business-day calendar. Done on the server, so a screen, an export and a subscription mean the same dates.
      */

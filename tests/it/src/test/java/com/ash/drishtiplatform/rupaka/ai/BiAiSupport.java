@@ -47,7 +47,7 @@ import org.springframework.test.web.servlet.ResultActions;
  * {@link PromptSpy} what it is asked), the readers and authors with their roles; security on. The module answers over the platform's HTTP surface, as hosted.
  */
 @Tag("kernel")
-@SpringBootTest(properties = {"drishti.sources.connectors-dir=${drishti.test.dir}/connectors/bi-ai", "drishti.sources.plugins.demo.settings.ticking=false", "drishti.security.enabled=true",
+@SpringBootTest(properties = {"drishti.sources.connectors-dir=${drishti.test.dir}/connectors/rupaka-ai", "drishti.sources.plugins.demo.settings.ticking=false", "drishti.security.enabled=true",
         "drishti.security.secret=test-secret-that-is-at-least-32-bytes-long", "drishti.packs.enabled=finance",
         "drishti.identity.database-url=jdbc:sqlite:${drishti.test.dir}/bi-ai-${random.uuid}/identity.db", "drishti.packs.overlay=${drishti.test.dir}/bi-ai-overlay/added.yaml",
         "drishti.items.dir=${drishti.test.dir}/bi-ai-folder", "drishti.tables.root=${drishti.test.dir}/bi-ai-folder/tables", "drishti.items.folder-refresh=1s", "drishti.analytics.query.store-dir=${drishti.test.dir}/bi-ai-store/${random.uuid}",
@@ -59,7 +59,7 @@ import org.springframework.test.web.servlet.ResultActions;
 abstract class BiAiSupport {
 
     static {
-        com.ash.drishtiplatform.framework.server.ConnectorFixtures.copy("bi-ai");
+        com.ash.drishtiplatform.framework.server.ConnectorFixtures.copy("rupaka-ai");
     }
 
     static final String REPORT = "file:report:lake-report";

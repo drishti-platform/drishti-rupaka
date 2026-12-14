@@ -32,7 +32,7 @@ import java.util.regex.Pattern;
 
 /**
  * The typed {@code format:} of a report visual (report schema v2, docs/architecture/ARCHITECTURE.md §28 section 11.1, item R6): one JSON Schema per visual family, written in
- * YAML under {@code src/main/resources/bi/report/format/} ({@code common.yaml} holds the shared parts). {@link #check} validates a visual's format against
+ * YAML under {@code src/main/resources/rupaka/report/format/} ({@code common.yaml} holds the shared parts). {@link #check} validates a visual's format against
  * its family; {@link #toMap} serves the schemas, resolved and flattened per family, to the designer, whose Format pane is generated from them.
  *
  * <p>The validator knows the subset of JSON Schema 2020-12 the files use: {@code type, enum, const, minimum, maximum, maxLength, pattern, properties,
@@ -71,9 +71,9 @@ public final class FormatSchemas {
         List<String> all = new ArrayList<>(FAMILIES);
         all.add(0, "common");
         for (String f : all) {
-            try (InputStream in = FormatSchemas.class.getResourceAsStream("/bi/report/format/" + f + ".yaml")) {
+            try (InputStream in = FormatSchemas.class.getResourceAsStream("/rupaka/report/format/" + f + ".yaml")) {
                 if (in == null) {
-                    throw new IllegalStateException("the format schema bi/report/format/" + f + ".yaml is missing from the server");
+                    throw new IllegalStateException("the format schema rupaka/report/format/" + f + ".yaml is missing from the server");
                 }
                 files.put(f, YAML.readTree(in));
             } catch (IOException e) {

@@ -37,7 +37,7 @@ import java.util.Map;
 import java.util.stream.Stream;
 
 /**
- * The BI content a pack archive carries (docs/guides/bi/README.md, "BI content in packs"): {@code config/rupaka/tables|models|reports|boards|notebooks|python/} (tables and models of the table layer, {@code rachana: 3}) inside
+ * The BI content a pack archive carries (docs/guides/rupaka/README.md, "BI content in packs"): {@code config/rupaka/tables|models|reports|boards|notebooks|python/} (tables and models of the table layer, {@code rachana: 3}) inside
  * the pack folder, in the same file shapes as the BI folder. A deploy does not copy the files anywhere readers could use them unchecked: they become a bundle that
  * goes through the bundle import, so the same rules apply as to any import (the draft and the published text must parse, a dataset change that would break published
  * reports is refused unless a bi-admin forces it, the audience is the pack, certification does not travel), and the import is kept so it can be rolled back.

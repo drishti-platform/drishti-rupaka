@@ -33,14 +33,14 @@ import org.junit.jupiter.api.Test;
 /**
  * Migrates every report file of the repositories (read only) and holds three things: each result is deterministic, each migrated text
  * compiles with no problem under the {@code analytic} profile (Rachana's own compiler), and the table of results (report, result, codes) equals
- * the recorded golden file {@code bi/migrator/golden-results.tsv}. The repositories are the folders of {@code -Drupaka.migrator.corpus}
+ * the recorded golden file {@code rupaka/migrator/golden-results.tsv}. The repositories are the folders of {@code -Drupaka.migrator.corpus}
  * (separated by the path separator; default: the {@code drishti} and {@code drishti-banking} clones beside the other Drishti clones, and this module's board report fixtures); the test is
  * skipped where none is found. {@code -Drupaka.migrator.record=true} rewrites the golden file.
  */
 @Tag("kernel")
 class ReportMigratorGoldenTest {
 
-    private static final Path GOLDEN = Path.of("src/test/resources/bi/migrator/golden-results.tsv");
+    private static final Path GOLDEN = Path.of("src/test/resources/rupaka/migrator/golden-results.tsv");
 
     private static List<Path> roots() {
         String given = System.getProperty("rupaka.migrator.corpus");
@@ -53,11 +53,11 @@ class ReportMigratorGoldenTest {
             throw new IllegalStateException("-Drupaka.migrator.corpus is not set. It names the folders of the report corpus, separated by '" + java.io.File.pathSeparator
                     + "' (your checkouts of the framework 'drishti' and of 'drishti-banking'); the tests never read the owner's stack checkout by default. The module's own board fixtures are always added.");
         }
-        Path boards = Path.of("src/test/resources/bi/boards-2.3-reports").toAbsolutePath().normalize();      // the board report fixtures of this module, always part of the corpus
+        Path boards = Path.of("src/test/resources/rupaka/boards-2.3-reports").toAbsolutePath().normalize();      // the board report fixtures of this module, always part of the corpus
         if (!roots.contains(boards)) {
             roots.add(boards);
         }
-        Path fixtures = Path.of("src/test/resources/bi/fold-fixtures").toAbsolutePath().normalize();      // the fold proof's own report with field parameters, a statement and tests
+        Path fixtures = Path.of("src/test/resources/rupaka/fold-fixtures").toAbsolutePath().normalize();      // the fold proof's own report with field parameters, a statement and tests
         if (!roots.contains(fixtures)) {
             roots.add(fixtures);
         }

@@ -3,7 +3,11 @@
 
 ## Unreleased (i11a, lane `i11a/painter-f`)
 
-- **ITs follow the table-ref and the kernel catalogue.** `TransformInputsApiTest` expects a kind input's model as `table:pack.<domain>.<kind>` (the writers say `table:`; `dataset:` is still read); the catalogue test needs the framework fix that names the BI module's own shipped files (its themes) "kernel" (framework i11/develop, `ItemFolder`).
+- **ITs follow the table-ref and the kernel catalogue.** `TransformInputsApiTest` expects a kind input's model as `table:pack.<domain>.<kind>` (the writers say `table:`; `dataset:` is still read); the catalogue test expects the stock content module's reports (Region and World economics) under module `external_data` (A1 S5); BI's own themes are `kernel` (framework `ItemFolder`, merged).
+
+- **Files and folders are `rupaka` (A1 S6).** `console-plugin/rupaka/templates/rupaka/`, the scripts and sheets `drishti_rupaka-*.js|css`, `rupaka_catalogue_tabs.py`, the module's test resources `src/test/resources/rupaka/` and the test connector folders `rupaka-ai`, `rupaka-report-api`; the format schemas are read from `/rupaka/report/format/`. URLs, stored names and the table domain `bi` keep their names.
+
+- **The phone-layout test builds a valid `window` stub.** `test_bi_phone.py` wrote `{ Drishti.bi: ... }` (invalid JavaScript, left by the `drishtiBi` to `Drishti.bi` rename); it is `{ Drishti: { bi: ... } }`.
 
 - **The console part no longer reads the retired `bi.enabled` state.** Every page router depended on `request.app.state.bi_on`, which the framework dropped with `bi.enabled` (A1 S3): each Rupaka page (the designer included) answered 500. The one switch is the rupaka module on the server (`core.modules.module_on("rupaka")`); off answers 404.
 

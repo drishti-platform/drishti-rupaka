@@ -55,7 +55,7 @@ import org.springframework.test.web.servlet.ResultActions;
  * and "show the rows" give the right numbers, the designer's endpoints check and write YAML, and the refusals carry their DRS codes.
  */
 @Tag("kernel")
-@SpringBootTest(properties = {"drishti.sources.connectors-dir=${drishti.test.dir}/connectors/bi-report-api", "drishti.sources.plugins.demo.settings.ticking=false", "drishti.security.enabled=true",
+@SpringBootTest(properties = {"drishti.sources.connectors-dir=${drishti.test.dir}/connectors/rupaka-report-api", "drishti.sources.plugins.demo.settings.ticking=false", "drishti.security.enabled=true",
         "drishti.security.secret=test-secret-that-is-at-least-32-bytes-long", "drishti.packs.enabled=finance",
         "drishti.identity.database-url=jdbc:sqlite:${drishti.test.dir}/bi-report-${random.uuid}/identity.db", "drishti.packs.overlay=${drishti.test.dir}/bi-report-overlay/added.yaml",
         "drishti.items.dir=${drishti.test.dir}/bi-report-folder", "drishti.tables.root=${drishti.test.dir}/bi-report-folder/tables", "drishti.items.folder-refresh=1s", "drishti.analytics.query.store-dir=${drishti.test.dir}/bi-report-store/${random.uuid}",
@@ -67,7 +67,7 @@ import org.springframework.test.web.servlet.ResultActions;
 class BiReportApiTest {
 
     static {
-        com.ash.drishtiplatform.framework.server.ConnectorFixtures.copy("bi-report-api");
+        com.ash.drishtiplatform.framework.server.ConnectorFixtures.copy("rupaka-report-api");
     }
 
     static final String REPORT = "file:report:lake-report";

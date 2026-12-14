@@ -1,0 +1,54 @@
+{#
+  Project Drishti · Any data. Any domain. One grammar.
+
+  Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>.
+  All rights reserved.
+
+  PROPRIETARY AND CONFIDENTIAL.
+
+  This file is the confidential and proprietary property of Ashutosh Sinha.
+  Unauthorised copying, use, modification, distribution or disclosure of this
+  file, via any medium, is strictly prohibited except with the express prior
+  written permission of the copyright holder.
+
+  See the LICENSE file in the root of this repository for the full terms.
+#}
+{# The theme designer (report schema v2, 2.4.0; docs/guides/rupaka/README.md › Reports: the YAML, the visuals and how they behave, section 5.2), inside BI Studio: a theme item's colours, type and format defaults per kind of
+   visual, with a preview, drawn by static/js/drishti_rupaka-theme-designer.js from /bi/api/items/<id>, its YAML in the Studio shell's YAML panel (the kit's YamlPane); /bi/design/theme/new makes one. #}
+{% extends "rupaka/shell.html" %}
+{% block bi_title %}Theme{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-grid-view/drishti_grid-view.css?v={{ ASSET_V }}">
+<link rel="stylesheet" href="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-grid-live/drishti_grid-live.css?v={{ ASSET_V }}">
+<link rel="stylesheet" href="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-grid-view/drishti_grid-cells.css?v={{ ASSET_V }}"><link rel="stylesheet" href="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-chart-core/drishti_chart-head.css?v={{ ASSET_V }}">
+<link rel="stylesheet" href="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-visual/drishti_bullet.css?v={{ ASSET_V }}">
+<link rel="stylesheet" href="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-chart-core/drishti_chart-print.css?v={{ ASSET_V }}">
+<link rel="stylesheet" href="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-visual/drishti_bullet-forced.css?v={{ ASSET_V }}">
+<link rel="stylesheet" href="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-chart-core/drishti_chart-tail.css?v={{ ASSET_V }}"><link rel="stylesheet" href="{{ BASE }}/static/css/drishti_rupaka.css?v={{ ASSET_V }}"><link rel="stylesheet" href="{{ BASE }}/static/css/drishti_rupaka-report.css?v={{ ASSET_V }}"><link rel="stylesheet" href="{{ BASE }}/static/css/drishti_rupaka-design.css?v={{ ASSET_V }}"><link rel="stylesheet" href="{{ BASE }}/static/css/drishti_rupaka-studio.css?v={{ ASSET_V }}">{% endblock %}
+{% block bi_main %}
+<div data-studio data-studio-kind="theme">{# drishti_rupaka-studio.js builds the kit's DesignerShell here and moves the designer into it #}
+<div class="bi-design bi-theme-design" data-theme-root data-ready="">
+  <div class="bi-theme-main">
+    <section class="bi-theme-edit" aria-labelledby="thE"><h2 id="thE">Theme</h2><div data-theme-editor></div></section>
+    <section class="bi-theme-side" aria-labelledby="thP"><h2 id="thP">Preview</h2>
+      <p class="text-muted-d">Sample figures, drawn as a report in this theme draws them.</p>
+      <div class="bi-theme-preview bi-rgrid" data-theme-preview></div>
+      <p data-theme-valid role="status" aria-live="polite"></p><ul class="bi-warn" data-theme-problems></ul>
+    </section>
+  </div>
+</div>
+</div>
+{% endblock %}
+{% block scripts %}{% include "_designer_kit.html" %}<script src="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-kernel/drishti_kernel.js?v={{ ASSET_V }}"></script>
+<script src="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-values/drishti_values.js?v={{ ASSET_V }}"></script>
+<script src="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-inputs-core/drishti_inputs_core.js?v={{ ASSET_V }}"></script>
+<script src="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-tables/drishti_tables.js?v={{ ASSET_V }}"></script>
+<script src="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-keys/drishti_keys.js?v={{ ASSET_V }}"></script>
+<script src="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-grid-model/drishti_grid_model.js?v={{ ASSET_V }}"></script>
+<script src="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-grid-window/drishti_grid_window.js?v={{ ASSET_V }}"></script>
+<script src="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-visual/drishti_visual.js?v={{ ASSET_V }}"></script>
+<script src="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-inputs-dates/drishti_inputs_dates.js?v={{ ASSET_V }}"></script>
+<script src="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-inputs-code/drishti_inputs_code.js?v={{ ASSET_V }}"></script>
+<script src="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-inputs-forms/drishti_inputs_forms.js?v={{ ASSET_V }}"></script>
+<script src="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-grid-view/drishti_grid_view.js?v={{ ASSET_V }}"></script>
+<script src="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-grid-ag/drishti_grid_ag.js?v={{ ASSET_V }}"></script>
+<script src="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-grid-live/drishti_grid_live.js?v={{ ASSET_V }}"></script><script src="{{ BASE }}/static/js/drishti_command.js?v={{ ASSET_V }}"></script><script src="{{ BASE }}/static/js/drishti_rupaka.js?v={{ ASSET_V }}"></script><script src="{{ BASE }}/static/js/drishti_rupaka-lib.js?v={{ ASSET_V }}"></script><script src="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-chart-core/drishti_chart_core.js?v={{ ASSET_V }}"></script><script src="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-chart-vega/drishti_chart_vega.js?v={{ ASSET_V }}"></script><script src="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-chart-panels/drishti_chart_panels.js?v={{ ASSET_V }}"></script><script src="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-maps/drishti_maps.js?v={{ ASSET_V }}"></script><script src="{{ BASE }}{{ ELEMENTS_DIR }}/elements/drishti-chart-report/drishti_chart_report.js?v={{ ASSET_V }}"></script><script src="{{ BASE }}/static/js/drishti_rupaka-visuals.js?v={{ ASSET_V }}"></script><script src="{{ BASE }}/static/js/drishti_rupaka-visuals-format.js?v={{ ASSET_V }}"></script><script src="{{ BASE }}/static/js/drishti_rupaka-grids.js?v={{ ASSET_V }}"></script><script src="{{ BASE }}/static/js/drishti_rupaka-matrix.js?v={{ ASSET_V }}"></script><script src="{{ BASE }}/static/js/drishti_rupaka-frame.js?v={{ ASSET_V }}"></script><script src="{{ BASE }}/static/js/drishti_rupaka-studio.js?v={{ ASSET_V }}"></script><script src="{{ BASE }}/static/js/drishti_rupaka-format-pane.js?v={{ ASSET_V }}"></script><script src="{{ BASE }}/static/js/drishti_rupaka-format-rules.js?v={{ ASSET_V }}"></script><script src="{{ BASE }}/static/js/drishti_rupaka-theme-designer.js?v={{ ASSET_V }}"></script>{% endblock %}

@@ -59,12 +59,12 @@ import org.junit.jupiter.api.Test;
  * of each report is asked as it is today ({@link VisualQueries} with a {@link DatasetSet}, the dataset the table's implicit model gives) for six readers, plain, with each
  * slicer's first choice and with a click on the first mark of each chart; the query and the table it returns are the expected values of the builds that put these
  * reports on the Sutra path (they must give the same tables). The promoted run's rows are a run store's, which the sample lake does not hold: its queries are recorded, its
- * tables are not. Golden: {@code bi/fold-fixtures/expected/dataset-bound.answers.tsv}; record again with {@code -Drupaka.fixtures.record=true}.
+ * tables are not. Golden: {@code rupaka/fold-fixtures/expected/dataset-bound.answers.tsv}; record again with {@code -Drupaka.fixtures.record=true}.
  */
 @Tag("kernel")
 class FoldDatasetFixturesTest {
 
-    private static final Path DIR = Path.of("src/test/resources/bi/fold-fixtures");
+    private static final Path DIR = Path.of("src/test/resources/rupaka/fold-fixtures");
     private static final Path GOLDEN = DIR.resolve("expected/dataset-bound.answers.tsv");
     private static final List<String> REPORTS = List.of("fold-ds-trade", "fold-ds-two", "fold-ds-run");
 

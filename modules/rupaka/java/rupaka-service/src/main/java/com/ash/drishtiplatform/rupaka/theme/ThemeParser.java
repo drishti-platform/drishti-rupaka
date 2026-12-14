@@ -30,7 +30,7 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
- * Reads a theme item's YAML (docs/guides/bi/README.md › Reports: the YAML, the visuals and how they behave, section 5.2) into a {@link Theme}. Never throws for a bad document: every problem comes back with
+ * Reads a theme item's YAML (docs/guides/rupaka/README.md › Reports: the YAML, the visuals and how they behave, section 5.2) into a {@link Theme}. Never throws for a bad document: every problem comes back with
  * {@code DRS-9036} and the path of the key. The visual defaults are checked against the format schemas of their family ({@link FormatSchemas}), so a theme
  * cannot set what no visual would accept.
  *
@@ -76,7 +76,7 @@ public final class ThemeParser {
         try {
             root = yaml == null || yaml.isBlank() ? null : YAML.readTree(yaml);
         } catch (JsonProcessingException e) {
-            out.add(error("", "the YAML is not valid: " + com.ash.drishtiplatform.framework.server.model.layer.YamlErrors.describe(e)));
+            out.add(error("", "the YAML is not valid: " + com.ash.drishtiplatform.framework.common.YamlErrors.describe(e)));
             return new Result(null, out);
         }
         if (root == null || !root.isObject()) {

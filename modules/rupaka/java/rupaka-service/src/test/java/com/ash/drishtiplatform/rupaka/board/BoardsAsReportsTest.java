@@ -37,9 +37,9 @@ import org.junit.jupiter.api.Test;
 @Tag("kernel")
 class BoardsAsReportsTest {
 
-    static final Path OLD = Path.of(TestRoots.module(), "src", "test", "resources", "bi", "boards-2.3");
+    static final Path OLD = Path.of(TestRoots.module(), "src", "test", "resources", "rupaka", "boards-2.3");
     /** The reports the two 2.3 boards convert to (once shipped by a domain module; kept here as the conversion's expected output). */
-    static final Path SHIPPED = Path.of(TestRoots.module(), "src", "test", "resources", "bi", "boards-2.3-reports");
+    static final Path SHIPPED = Path.of(TestRoots.module(), "src", "test", "resources", "rupaka", "boards-2.3-reports");
 
     @Test
     void eachTwoThreeBoardConvertsToAReportThatReadsBackToTheSameBoard() throws IOException {

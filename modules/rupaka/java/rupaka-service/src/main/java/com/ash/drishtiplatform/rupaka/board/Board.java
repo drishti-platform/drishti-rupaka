@@ -25,7 +25,7 @@ import com.ash.drishtiplatform.framework.server.alerts.TileAlert.Alert;
 import com.ash.drishtiplatform.framework.server.alerts.TileAlert.Notify;
 
 /**
- * A board (ARCHITECTURE.md §28 › Rūpaka: the original design and every phase as built, section 12, docs/guides/bi/README.md): a wall of tiles, each one a visual of a report, laid out on the report grid, in pages that can rotate
+ * A board (ARCHITECTURE.md §28 › Rūpaka: the original design and every phase as built, section 12, docs/guides/rupaka/README.md): a wall of tiles, each one a visual of a report, laid out on the report grid, in pages that can rotate
  * by themselves on a screen on the wall. A tile does not copy its visual: it names a report and a visual and the board asks that report for the data, as the
  * person looking, so the report's dataset, row rules and masks apply to every tile. Immutable; produced by {@link BoardParser}.
  *

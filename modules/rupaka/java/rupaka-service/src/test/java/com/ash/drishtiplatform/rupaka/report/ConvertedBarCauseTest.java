@@ -41,7 +41,7 @@ class ConvertedBarCauseTest {
             Map.of("name", "NOTIONAL", "type", "decimal")), "rows", List.of(List.of("FX", 1.5, 10), List.of("Rates", -2.5, 20)), "meta", Map.of());
 
     private static Panel converted(String file, String id) throws IOException {
-        String old = Files.readString(Path.of("src/test/resources/bi/fold-fixtures", file));
+        String old = Files.readString(Path.of("src/test/resources/rupaka/fold-fixtures", file));
         var migrated = ReportMigrator.migrate(old);
         assertThat(migrated.ok()).as(String.valueOf(migrated.refusals())).isTrue();
         Sutra s = SutraAsk.compiler().parser().parse(migrated.yaml(), "sutra.yaml", "host");

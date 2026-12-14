@@ -34,7 +34,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Statements (2.6.0, docs/guides/bi/README.md): the BI Studio's page-by-page preview of a statement, and a statement as a file. Both are made for the caller,
+ * Statements (2.6.0, docs/guides/rupaka/README.md): the BI Studio's page-by-page preview of a statement, and a statement as a file. Both are made for the caller,
  * with their own masks and row rules; a draft's YAML may be previewed by its author. A subscription delivers the same file to each recipient, made as them.
  */
 @RestController
