@@ -21,7 +21,7 @@
    Statement. Nothing here computes: the browser draws what the server laid out. */
 (function () {
   'use strict';
-  const B = window.drishtiBi;
+  const B = window.Drishti.bi;
   const D = B && B.design;
   if (!D) { return; }
   const h = B.h;

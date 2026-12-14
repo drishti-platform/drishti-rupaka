@@ -19,7 +19,7 @@
    Under it, "My data" lists the person's declared tables, each with a button that adds it to the pane. The server's endpoints are the only ones called. */
 (function () {
   'use strict';
-  const B = window.drishtiBi;
+  const B = window.Drishti.bi;
   const D = B && B.design;
   if (!D) { return; }
   const W = window, h = B.h;

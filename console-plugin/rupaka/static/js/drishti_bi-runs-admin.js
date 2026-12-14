@@ -18,7 +18,7 @@
    questions a rollup would answer, each accepted (the rollup added to the model's draft for review) or dismissed. Every part is optional: what the server does not report is left out, never shown as zero. */
 (function () {
   'use strict';
-  const B = window.drishtiBi, R = B && B.runs;
+  const B = window.Drishti.bi, R = B && B.runs;
   const root = document.querySelector('[data-bi-runs-admin]');
   if (!B || !R || !root) { return; }
   const h = B.h, q = B.q;

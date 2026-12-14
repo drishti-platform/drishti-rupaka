@@ -20,7 +20,7 @@
    list, each part a live drishti-inputs Form (B.formatPane.form) whose controls keep their data-* hooks: nothing here needs the YAML tab. */
 (function () {
   'use strict';
-  const B = window.drishtiBi;
+  const B = window.Drishti.bi;
   const D = B.design;
   if (!D) { return; }
   const h = B.h;

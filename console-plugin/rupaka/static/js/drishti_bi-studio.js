@@ -21,10 +21,10 @@
    under it with Problems (what the server's Check says about the draft) and Query (the selected visual's model query and SQL). Its layout (studio,
    side by side, terminal: the kit's three, with the terminal's DESIGN> line and function keys) is remembered for the person in this browser.
    A designer page opts in with `data-studio` (and `data-studio-kind`) on its root, its own content inside, and tells the shell what it holds
-   (`window.drishtiBi.studio.attach`). */
+   (`window.Drishti.bi.studio.attach`). */
 (function () {
   'use strict';
-  const B = window.drishtiBi;
+  const B = window.Drishti.bi;
   const root = document.querySelector('[data-studio]');
   const K = window.Drishti.elements && window.Drishti.elements.designer;
   if (!B || !root || !K) { return; }

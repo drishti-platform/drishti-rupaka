@@ -17,10 +17,10 @@
 /* The workspace's tabs (Items · Runs · Members, ?tab=) and the Runs tab (docs/architecture/ARCHITECTURE.md §28 › BI runs: every BI query as a bounded, visible job (built in 2.6.7), section 7): the list with its filters, rows that change as
    the runs do (the live channel's biruns subscription, no polling), and the drawer of one run with every action its `can` allows (open, cancel, re-run on the same or the newest
    data, export, share, promote, keep longer, delete the result, schedule, confirm or discard). Keyboard: the tabs take the arrow keys (drishti_bi-lib.js), the rows
-   ↑ ↓ and Enter, the drawer Esc. Uses drishtiBi.runs (drishti_bi-runs.js) for the words. */
+   ↑ ↓ and Enter, the drawer Esc. Uses Drishti.bi.runs (drishti_bi-runs.js) for the words. */
 (function () {
   'use strict';
-  const B = window.drishtiBi, R = B && B.runs;
+  const B = window.Drishti.bi, R = B && B.runs;
   const canvas = document.getElementById('biCanvas');
   if (!R || !canvas || !document.querySelector('[data-ws-tabs]')) { return; }
   const h = B.h, q = B.q, qa = B.qa;

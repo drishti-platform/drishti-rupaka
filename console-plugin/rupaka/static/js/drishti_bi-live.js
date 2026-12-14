@@ -25,7 +25,7 @@
      B.live.indicator(el, watch)   the words, the dot and the time a person reads ("Live", "Last update 12:03:04"), and the Pause / Resume button. */
 (function () {
   'use strict';
-  const B = (window.drishtiBi = window.drishtiBi || {});
+  const B = (window.Drishti.bi = window.Drishti.bi || {});
   const L = (B.live = B.live || {});
 
   const clockTime = (d) => d.toTimeString().slice(0, 8);

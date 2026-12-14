@@ -19,7 +19,7 @@
    to review. The engine, the validator and the viewer already understand all of it; this file is the author's way in. Same-origin JSON only. */
 (function () {
   'use strict';
-  const B = window.drishtiBi;
+  const B = window.Drishti.bi;
   const D = B.design;
   if (!D) { return; }
   const h = B.h;

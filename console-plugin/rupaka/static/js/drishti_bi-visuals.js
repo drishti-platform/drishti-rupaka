@@ -22,7 +22,7 @@
    visuals are in drishti_bi-grids.js. Everything is built with DOM calls and textContent, never markup strings. */
 (function () {
   'use strict';
-  const B = window.drishtiBi;
+  const B = window.Drishti.bi;
   const h = B.h;
   const V = (B.visuals = B.visuals || {});
   const R = () => window.Drishti.elements && window.Drishti.elements.chart_report;   // drishti-chart's report part (the page loads it beside the bundle)

@@ -20,7 +20,7 @@
    Vega-Lite rows, the selected key of an entity view, the tile's own asked visual. Nothing is asked or computed here; each draws with the function the page has always used for it. */
 (function () {
   'use strict';
-  const B = window.drishtiBi;
+  const B = window.Drishti.bi;
   const V = (B.visuals = B.visuals || {});
   let registered = null;
 

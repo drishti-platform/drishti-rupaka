@@ -247,8 +247,8 @@ def matrix_header(page, chk: Check) -> None:
 
 
 def map_shapes(page, chk: Check) -> None:
-    """The map visual's helper, as the page makes it (drishtiBi.visuals.env): present, and its world shapes (the vendored map files) load: the panel says "The map data did not load." when either fails."""
-    got = page.evaluate("""async () => { const env = window.drishtiBi.visuals.env(document.body, { type: 'map' }, {}); if (!env.geo) { return 'no map helper (the maps library is not where the page looks)'; }
+    """The map visual's helper, as the page makes it (Drishti.bi.visuals.env): present, and its world shapes (the vendored map files) load: the panel says "The map data did not load." when either fails."""
+    got = page.evaluate("""async () => { const env = window.Drishti.bi.visuals.env(document.body, { type: 'map' }, {}); if (!env.geo) { return 'no map helper (the maps library is not where the page looks)'; }
       try { const w = await env.geo.world(); return w && w.shapes ? 'ok' : 'world shapes empty'; } catch (e) { return 'world did not load: ' + e; } }""")
     chk.step("the map helper loads the world shapes", got == "ok", got)
 

@@ -18,7 +18,7 @@
    known-people search on the workspace's "add a member" box (the directory the share dialog uses). No data passes through this file. */
 (function () {
   'use strict';
-  const B = window.drishtiBi;
+  const B = window.Drishti.bi;
   if (!B) { return; }
 
   const list = (text) => String(text || '').split(',').map((x) => x.trim()).filter(Boolean);

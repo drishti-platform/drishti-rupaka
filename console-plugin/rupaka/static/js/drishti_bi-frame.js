@@ -19,7 +19,7 @@
    same in both. A visual whose query was refused shows the server's code and words in place of the picture, with a Retry button. */
 (function () {
   'use strict';
-  const B = window.drishtiBi;
+  const B = window.Drishti.bi;
   const h = B.h;
 
   /**

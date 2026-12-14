@@ -19,7 +19,7 @@
    nothing itself. */
 (function () {
   'use strict';
-  const B = window.drishtiBi;
+  const B = window.Drishti.bi;
   const V = (B.visuals = B.visuals || {});
   const E = () => window.Drishti.elements;
 

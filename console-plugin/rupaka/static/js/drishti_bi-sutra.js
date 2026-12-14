@@ -27,7 +27,7 @@
    apply-bookmark, the page runs through options.host.run (ctx.navigate). */
 (function () {
   'use strict';
-  const B = window.drishtiBi;
+  const B = window.Drishti.bi;
   const V = (B.visuals = B.visuals || {});
   const views = () => window.Drishti && window.Drishti.elements && window.Drishti.elements.views_core;
   V.hostOf = V.hostOf || {};            // visual id -> { spec, ctx, res, draw }: what a host kind's painter draws from (set while the visual's view is painted)

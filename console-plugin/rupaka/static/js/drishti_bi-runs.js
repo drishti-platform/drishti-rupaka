@@ -17,10 +17,10 @@
 /* BI runs in the browser (docs/architecture/ARCHITECTURE.md §28 › BI runs: every BI query as a bounded, visible job (built in 2.6.7), sections 6, 7, 11 and 14.3): the words for a run's state, estimate and failure; the one event stream
    of the person's runs (/bi/api/runs/events); the run card a visual shows while its question runs in the background, with the confirm and "needs a background
    run" cards; and drawing a visual from a stored result (?run=<id>). The Runs tab is drishti_bi-runs-tab.js. Every right comes from the run's `can`, computed by the
-   server: this file never decides who may do what. Exposes drishtiBi.runs. */
+   server: this file never decides who may do what. Exposes Drishti.bi.runs. */
 (function () {
   'use strict';
-  const B = (window.drishtiBi = window.drishtiBi || {});
+  const B = (window.Drishti.bi = window.Drishti.bi || {});
   const R = (B.runs = B.runs || {});
   const h = B.h;
 

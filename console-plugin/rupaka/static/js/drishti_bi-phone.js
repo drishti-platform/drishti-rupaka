@@ -17,10 +17,10 @@
    tablet (1024 px and narrower): `layouts: { phone: { <page id>: { order, hide, span } }, tablet: { <page id>: { order, hide, span, wide } } }`, where `order` and
    `hide` are visual ids, `span` maps a visual id to its height in grid rows, and `wide` (tablet only) lists the visuals that take the whole width instead of half.
    Without a layout a phone keeps the automatic single column in the grid's reading order and a tablet the 12-column grid. This file only decides WHAT to draw and
-   in which order, width and height; the viewer, the embedded element and the designer's previews all use it, so they agree. Exposes window.drishtiBi.phone. */
+   in which order, width and height; the viewer, the embedded element and the designer's previews all use it, so they agree. Exposes window.Drishti.bi.phone. */
 (function () {
   'use strict';
-  const B = (window.drishtiBi = window.drishtiBi || {});
+  const B = (window.Drishti.bi = window.Drishti.bi || {});
   const P = (B.phone = {});
 
   P.MAX = 640;                                   // a screen or element this narrow (or narrower) uses the phone layout

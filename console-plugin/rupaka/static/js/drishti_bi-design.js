@@ -16,14 +16,14 @@
 (function (g) { g.Drishti = g.Drishti || {}; })(typeof window !== 'undefined' ? window : globalThis); /* one namespace for everything the console puts on window (tools/dev/asset_prefix.py) */
 /* Rupaka phase 3 (ARCHITECTURE.md §28 › Rūpaka: the original design and every phase as built, section 9): the report designer's core - the draft being edited (the report model the server parses and writes), its undo
    history, the page tabs, the YAML tab (the same draft as text; an edit in either appears in the other), Check, and Save. The canvas, the Fields pane and the
-   Visualizations and Filters panes are in drishti_bi-design-canvas.js and drishti_bi-design-panes.js and talk to this through window.drishtiBi.design (events: 'model',
+   Visualizations and Filters panes are in drishti_bi-design-canvas.js and drishti_bi-design-panes.js and talk to this through window.Drishti.bi.design (events: 'model',
    'select', 'page', 'preview'). The draft is a report item of a workspace you may edit; a shipped report opens read-only and can be saved as a copy.
    The designer also holds the Designer start page (your report drafts, and a new report on a dataset). Same-origin JSON only. */
 (function () {
   'use strict';
   const canvas = document.getElementById('biCanvas');
   if (!canvas || canvas.getAttribute('data-bi-page') !== 'designer') { return; }
-  const B = window.drishtiBi;
+  const B = window.Drishti.bi;
   const h = B.h, q = (s, sc) => B.q(s, sc || canvas);
   const D = (B.design = { modules: [] });
 

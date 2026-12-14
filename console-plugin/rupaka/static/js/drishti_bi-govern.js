@@ -19,7 +19,7 @@
    bi-admin gets after a refusal. drishti_bi.js announces the item it has drawn with the event bi:item and a refused action with bi:refused. Text only, never markup. */
 (function () {
   'use strict';
-  var B = window.drishtiBi, canvas = document.getElementById('biCanvas');
+  var B = window.Drishti.bi, canvas = document.getElementById('biCanvas');
   if (!B || !canvas || canvas.getAttribute('data-bi-page') !== 'item') { return; }
   var h = B.h, q = B.q, clear = B.clear, icon = B.icon;
   var item = null, seq = 0;                    // seq: the item drawn last (bi:item), so an older answer never overwrites a newer one

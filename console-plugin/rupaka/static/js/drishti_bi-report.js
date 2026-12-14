@@ -24,7 +24,7 @@
   'use strict';
   const canvas = document.getElementById('biCanvas');
   if (!canvas || canvas.getAttribute('data-bi-page') !== 'report') { return; }
-  const B = window.drishtiBi;
+  const B = window.Drishti.bi;
   const h = B.h, q = (s, sc) => B.q(s, sc || canvas);
   if (document.querySelector('[data-personal-data][data-refused]')) { return; }         // the page says in words why the numbers are not shown to this reader (core/personal_data.py)
   const reportId = canvas.getAttribute('data-item');
@@ -142,7 +142,7 @@
   /** Chart any table (RACHANA_REFERENCE.md): a table or matrix visual, or any visual shown as a table or as its rows, charts its last answer. */
   function chartable(spec) { return spec.type === 'table' || spec.type === 'matrix' || !!state.asTable[spec.id] || !!state.rows[spec.id]; }
   function chartOf(spec, opener) {
-    const T = (window.drishtiModules || {}).tables, e = frames.get(spec.id);
+    const T = (window.Drishti.modules || {}).tables, e = frames.get(spec.id);
     if (!T || !e || !e.res || !e.res.columns) { return; }
     T.openChart((S) => S.bi(e.res, { title: spec.title || spec.id, identity: 'bi:' + reportId + '/' + pageId + '/' + spec.id }), opener || e.frame.el);
   }

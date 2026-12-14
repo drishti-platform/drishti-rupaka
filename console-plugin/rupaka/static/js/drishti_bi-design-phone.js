@@ -22,7 +22,7 @@
    the page is the automatic arrangement again. */
 (function () {
   'use strict';
-  const B = window.drishtiBi;
+  const B = window.Drishti.bi;
   const D = B.design;
   if (!D) { return; }
   const h = B.h;

@@ -31,7 +31,7 @@ PAGE = {"id": "desk", "visuals": [
 
 
 def run(script: str):
-    prelude = "global.window = { drishtiBi: { ROW_PX: 56, GAP_PX: 10 } }; require(%s); const P = window.drishtiBi.phone;" % json.dumps(str(JS))
+    prelude = "global.window = { Drishti.bi: { ROW_PX: 56, GAP_PX: 10 } }; require(%s); const P = window.Drishti.bi.phone;" % json.dumps(str(JS))
     out = subprocess.run([node, "-e", prelude + script], capture_output=True, text=True, timeout=30)
     assert out.returncode == 0, out.stderr
     return json.loads(out.stdout)

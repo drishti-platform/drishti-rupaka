@@ -21,7 +21,7 @@
    the numbers. The 2.1 short form (`conditional:`) is a Form of repeatable rows. */
 (function () {
   'use strict';
-  const B = window.drishtiBi;
+  const B = window.Drishti.bi;
   const h = B.h;
   const P = B.formatPane;
   const OPS = ['lt', 'le', 'gt', 'ge', 'eq', 'ne', 'between'], OP_WORDS = ['<', '≤', '>', '≥', '=', '≠', 'between'];

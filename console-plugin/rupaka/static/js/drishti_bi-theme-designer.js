@@ -23,7 +23,7 @@
   'use strict';
   const canvas = document.getElementById('biCanvas');
   if (!canvas || canvas.getAttribute('data-bi-page') !== 'theme-designer') { return; }
-  const B = window.drishtiBi;
+  const B = window.Drishti.bi;
   const h = B.h, q = (s) => B.q(s, canvas);
   const P = B.formatPane;
   const itemId = canvas.getAttribute('data-item');

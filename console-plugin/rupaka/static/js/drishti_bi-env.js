@@ -17,7 +17,7 @@
    left alone or refused, then the import. The bundle is read in the browser and sent as JSON; the server checks every checksum. Text only, never markup. */
 (function () {
   'use strict';
-  var B = window.drishtiBi, canvas = document.getElementById('biCanvas');
+  var B = window.Drishti.bi, canvas = document.getElementById('biCanvas');
   if (!B || !canvas || !B.q('[data-export]')) { return; }
   var h = B.h, q = B.q, clear = B.clear;
   var bundle = null, last = null, admin = false;

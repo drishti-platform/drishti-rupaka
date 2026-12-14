@@ -21,7 +21,7 @@
    Ctrl+D, Enter to Format); each move is one step of the designer's undo, settled as a report page settles. */
 (function () {
   'use strict';
-  const B = window.drishtiBi;
+  const B = window.Drishti.bi;
   const D = B.design;
   if (!D) { return; }
   const h = B.h;

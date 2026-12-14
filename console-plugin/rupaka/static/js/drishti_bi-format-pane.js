@@ -22,7 +22,7 @@
    so tutorials and tests find it. A key whose default is on stores only false, one whose default is off only true; '' removes a key. */
 (function () {
   'use strict';
-  const B = window.drishtiBi;
+  const B = window.Drishti.bi;
   const h = B.h;
   const P = (B.formatPane = B.formatPane || {});
   const HEX = /^#[0-9a-fA-F]{6}$/;

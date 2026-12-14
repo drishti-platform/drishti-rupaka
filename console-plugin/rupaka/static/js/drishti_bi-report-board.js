@@ -21,7 +21,7 @@
    console's default); Esc leaves it. */
 (function () {
   'use strict';
-  const B = window.drishtiBi;
+  const B = window.Drishti.bi;
   const h = B.h;
 
   /**

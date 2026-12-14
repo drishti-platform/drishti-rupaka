@@ -20,7 +20,7 @@
    (element.style), never a style attribute, so the pages' strict policy holds. */
 (function () {
   'use strict';
-  const B = window.drishtiBi;
+  const B = window.Drishti.bi;
   const h = B.h;
   const V = (B.visuals = B.visuals || {});
   const HEX = /^#[0-9a-fA-F]{6}$/;

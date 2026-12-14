@@ -21,7 +21,7 @@
    visuals like any mark. Everything is built with DOM calls and textContent. */
 (function () {
   'use strict';
-  const B = window.drishtiBi;
+  const B = window.Drishti.bi;
   const h = B.h;
   const V = B.visuals;
   const NONE = { dispose() {}, resize() {} };

@@ -25,7 +25,7 @@
    /reports/dataset answers the model's fields. A report without `model:` is untouched. */
 (function () {
   'use strict';
-  const B = window.drishtiBi;
+  const B = window.Drishti.bi;
   const canvas = document.getElementById('biCanvas');
   if (!B || !B.layer || !B.mq || !canvas) { return; }
   const api = B.api;

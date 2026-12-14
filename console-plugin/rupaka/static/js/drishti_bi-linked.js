@@ -24,7 +24,7 @@
    the business date the reader chose, so the pills say "as of" and a panel that keeps no history says so. Nothing is added up here; the server's figures are the only figures. */
 (function () {
   'use strict';
-  const B = window.drishtiBi;
+  const B = window.Drishti.bi;
   const lib = () => window.Drishti && window.Drishti.elements && window.Drishti.elements.linked;
 
   /** The marks of the server's answer, as the coordinator's marks read them: what the answer itself says (masked, cut, as-of date), never a guess from its rows. */
