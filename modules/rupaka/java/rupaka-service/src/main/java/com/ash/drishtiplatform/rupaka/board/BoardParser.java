@@ -73,7 +73,7 @@ public final class BoardParser {
         try {
             root = yaml == null || yaml.isBlank() ? null : YAML.readTree(yaml);
         } catch (JsonProcessingException e) {
-            out.add(error("", "the YAML is not valid: " + com.ash.drishtiplatform.framework.server.items.YamlErrors.describe(e)));
+            out.add(error("", "the YAML is not valid: " + com.ash.drishtiplatform.framework.common.YamlErrors.describe(e)));
             return new Result(null, out);
         }
         if (root == null || !root.isObject()) {
