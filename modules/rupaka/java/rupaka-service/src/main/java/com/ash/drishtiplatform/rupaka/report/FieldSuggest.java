@@ -21,7 +21,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The best visual for the fields dropped on the canvas: the rule the old designer's drop used ({@code autoRetype} of {@code drishti_bi-design-canvas.js}), here on the
+ * The best visual for the fields dropped on the canvas: the rule the old designer's drop used ({@code autoRetype} of {@code drishti_rupaka-design-canvas.js}), here on the
  * server so the canvas (which never fits, joins or aggregates) asks it through {@code StudioHost.suggest}. Measures alone: a card for one, a multi-row card for
  * several; one field and measures: a line when the field is a date, else a bar; two fields (the first not a date) and measures: a matrix; fields alone: a table;
  * anything else: none. Pure: the caller says what each name is.

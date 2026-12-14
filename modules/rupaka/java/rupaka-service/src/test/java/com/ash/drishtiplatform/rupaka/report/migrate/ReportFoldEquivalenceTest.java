@@ -40,7 +40,7 @@ import org.junit.jupiter.api.Test;
 /**
  * The side-by-side proof of the fold (W8a step 2, queue item 6): every report file of the repositories is read by the old path and, migrated, by the
  * new path, and the two are compared at the level of what is asked of the server and what the reader gets ({@link FoldCompare}). The table
- * {@code bi/migrator/fold-equivalence.tsv} holds, per report, whether the two are equal, the documented differences (the owner's decisions) and the
+ * {@code rupaka/migrator/fold-equivalence.tsv} holds, per report, whether the two are equal, the documented differences (the owner's decisions) and the
  * findings, by code and count; it is the golden of this test (record again with {@code -Drupaka.migrator.record=true}). The full text of every
  * difference is written to {@code target/fold-differences.txt}. The corpus is that of {@link ReportMigratorGoldenTest}.
  *
@@ -92,7 +92,7 @@ class ReportFoldEquivalenceTest {
      */
     private static final Map<String, String> UNCOVERED = Map.of();
 
-    private static final Path GOLDEN = Path.of("src/test/resources/bi/migrator/fold-equivalence.tsv");
+    private static final Path GOLDEN = Path.of("src/test/resources/rupaka/migrator/fold-equivalence.tsv");
 
     private static List<Path> roots() {
         String given = System.getProperty("rupaka.migrator.corpus");
@@ -105,11 +105,11 @@ class ReportFoldEquivalenceTest {
             throw new IllegalStateException("-Drupaka.migrator.corpus is not set. It names the folders of the report corpus, separated by '" + java.io.File.pathSeparator
                     + "' (your checkouts of the framework 'drishti' and of 'drishti-banking'); the tests never read the owner's stack checkout by default. The module's own board fixtures are always added.");
         }
-        Path boards = Path.of("src/test/resources/bi/boards-2.3-reports").toAbsolutePath().normalize();      // the board report fixtures of this module, always part of the corpus
+        Path boards = Path.of("src/test/resources/rupaka/boards-2.3-reports").toAbsolutePath().normalize();      // the board report fixtures of this module, always part of the corpus
         if (!roots.contains(boards)) {
             roots.add(boards);
         }
-        Path fixtures = Path.of("src/test/resources/bi/fold-fixtures").toAbsolutePath().normalize();      // the proof's own model with field parameters and its report (G4-5)
+        Path fixtures = Path.of("src/test/resources/rupaka/fold-fixtures").toAbsolutePath().normalize();      // the proof's own model with field parameters and its report (G4-5)
         if (!roots.contains(fixtures)) {
             roots.add(fixtures);
         }
@@ -213,7 +213,7 @@ class ReportFoldEquivalenceTest {
     @Test
     void theKernelCopyOfTheCounterpartyReportLowersToTheSameQueriesAsTheBankingCopy() throws Exception {
         List<Path> roots = roots();
-        Path kernel = find(roots, "kernel/drishti-server/src/test/resources/bi/samples/reports/counterparty-risk.report.yaml");
+        Path kernel = find(roots, "kernel/drishti-server/src/test/resources/rupaka/samples/reports/counterparty-risk.report.yaml");
         Path banking = find(roots, "modules/banking/rupaka/reports/counterparty-risk.report.yaml");
         assumeTrue(kernel != null && banking != null, "both copies of the counterparty-risk report are needed (set -Drupaka.migrator.corpus)");
         Map<String, String> a = lowered(kernel);

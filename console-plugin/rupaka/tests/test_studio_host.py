@@ -138,8 +138,8 @@ def test_the_host_opens_converts_saves_as_a_new_item_and_keeps_the_bytes_of_a_su
 
 def test_the_page_the_route_and_the_plugin_files_agree():
     plugin = (PLUGIN / "plugin.yaml").read_text(encoding="utf-8")
-    assert "bi/studio_canvas.html" in plugin and "/bi/studio/" in plugin and "js/drishti_rupaka-studio-*.js" in plugin and "studio/*" in plugin
-    page = (PLUGIN / "templates/bi/studio_canvas.html").read_text(encoding="utf-8")
+    assert "rupaka/studio_canvas.html" in plugin and "/bi/studio/" in plugin and "js/drishti_rupaka-studio-*.js" in plugin and "studio/*" in plugin
+    page = (PLUGIN / "templates/rupaka/studio_canvas.html").read_text(encoding="utf-8")
     for needle in ("drishti_rachana-studio.js", "drishti_rupaka-studio-host.js", "drishti_rupaka-studio-home.js", "drishti_rupaka-studio-start.js", "js-yaml.min.js", "drishti_adddata.js", "/bi/design/", 'data-base="{{ BASE }}"'):
         assert needle in page, needle
     assert "<script>" not in page and " style=" not in page, "the console's policy allows no inline script or style"
@@ -148,7 +148,7 @@ def test_the_page_the_route_and_the_plugin_files_agree():
     assert '"/bi/studio/{item:path}"' in routes and 'STUDIO_ELEMENTS = "' in routes
     pin = routes.split('STUDIO_ELEMENTS = "')[1].split('"')[0]
     assert pin.count("+") == 0 and "-dev" not in pin, "a release pins the released pack (X.Y.Z), never a dev pack, and a label has no +"
-    assert 'data-open-canvas' in (PLUGIN / "templates/bi/design.html").read_text(encoding="utf-8"), "the old designer links to the canvas"
+    assert 'data-open-canvas' in (PLUGIN / "templates/rupaka/design.html").read_text(encoding="utf-8"), "the old designer links to the canvas"
 
 
 HOME = PLUGIN / "static/js/drishti_rupaka-studio-home.js"
@@ -179,10 +179,10 @@ def test_the_start_page_makes_a_kebab_name_a_starter_sutra_and_lists_what_the_pe
 
 def test_the_start_page_route_template_and_plugin_files_agree():
     routes = (PLUGIN / "routes/pages_routes.py").read_text(encoding="utf-8")
-    assert '@router.get("/bi/studio")' in routes and "bi/studio_start.html" in routes
+    assert '@router.get("/bi/studio")' in routes and "rupaka/studio_start.html" in routes
     plugin = (PLUGIN / "plugin.yaml").read_text(encoding="utf-8")
-    assert "/bi/studio," in plugin and "bi/studio_start.html" in plugin and "css/drishti_rupaka-studio-start.css" in plugin
-    page = (PLUGIN / "templates/bi/studio_start.html").read_text(encoding="utf-8")
+    assert "/bi/studio," in plugin and "rupaka/studio_start.html" in plugin and "css/drishti_rupaka-studio-start.css" in plugin
+    page = (PLUGIN / "templates/rupaka/studio_start.html").read_text(encoding="utf-8")
     for needle in ("drishti_rupaka-studio-home.js", "drishti_rupaka-studio-host.js", "drishti_rupaka-studio-start.css", 'id="studio-start"', "STUDIO_ELEMENTS"):
         assert needle in page, needle
     assert "<script>" not in page and " style=" not in page, "the console's policy allows no inline script or style"

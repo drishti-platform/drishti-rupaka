@@ -27,7 +27,7 @@ import java.util.List;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
-/** The board parser (docs/guides/bi/README.md): the shipped sample is clean, and every kind of mistake comes back with its DRS code and the path of the key. */
+/** The board parser (docs/guides/rupaka/README.md): the shipped sample is clean, and every kind of mistake comes back with its DRS code and the path of the key. */
 @Tag("kernel")
 class BoardParserTest {
 
@@ -43,7 +43,7 @@ class BoardParserTest {
 
     @Test
     void theSampleBoardIsCleanAndKeepsItsModel() throws IOException {
-        BoardParser.Result r = BoardParser.parse(Files.readString(Path.of(TestRoots.module(), "src", "test", "resources", "bi", "boards-2.3", "desk-wall.board.yaml")));
+        BoardParser.Result r = BoardParser.parse(Files.readString(Path.of(TestRoots.module(), "src", "test", "resources", "rupaka", "boards-2.3", "desk-wall.board.yaml")));
         assertThat(r.ok()).as(r.firstError()).isTrue();
         Board b = r.board();
         assertThat(b.name()).isEqualTo("desk-wall");

@@ -11,7 +11,7 @@
 # written permission of the copyright holder.
 #
 # See the LICENSE file in the root of this repository for the full terms.
-"""A board tile with a hysteresis keeps its colour while the value hovers at a threshold (docs/guides/bi/README.md): the browser's rule, run in Node, is the same
+"""A board tile with a hysteresis keeps its colour while the value hovers at a threshold (docs/guides/rupaka/README.md): the browser's rule, run in Node, is the same
 rule TileLevel.java applies for the notification (the Java side is tested in TileLevelHysteresisTest)."""
 import json
 import shutil
@@ -30,7 +30,7 @@ ALERT = {"on": "MTM", "warn": {"op": "lt", "value": 100}, "crit": {"op": "lt", "
 def level(alert, value, previous=""):
     res = {"columns": [{"name": "MTM", "type": "decimal"}], "rows": [[value]]}
     script = ("global.window = {}; require(%s); console.log(JSON.stringify(window.Drishti.bi.live.level(%s, %s, %s)))"
-              % (json.dumps(str(STATIC / "js/drishti_bi-live.js")), json.dumps(alert), json.dumps(res), json.dumps(previous)))
+              % (json.dumps(str(STATIC / "js/drishti_rupaka-live.js")), json.dumps(alert), json.dumps(res), json.dumps(previous)))
     out = subprocess.run([node, "-e", script], capture_output=True, text=True, timeout=30)
     assert out.returncode == 0, out.stderr
     return json.loads(out.stdout)

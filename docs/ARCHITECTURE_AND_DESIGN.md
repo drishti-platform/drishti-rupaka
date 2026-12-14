@@ -91,7 +91,7 @@ stated.
 | Semantic layer: tables (virtual, any connector) and models (relationships, measures, perspectives, row rules, masks); the model query (MQ); read-only Drishti SQL with `MEASURE()` | `compute/drishti-tables`; `kernel/drishti-server/.../server/bi/{model,mq,sql,layer}` (`ModelQuery`, `MqCompiler`, `MqService`, `ModelCatalog`, `Envelope`) | The one metric store. Rūpaka adds no second one |
 | Pivot and BI compute | `compute/drishti-bicompute` (`RowsProvider`, `AggFunction` implementations, the `GROUP BY GROUPING SETS` compiler, DuckDB provider); `server/pivot` (`PivotController`, `PivotFunctionsController`, `FunctionApprovals`, `M4Form`, `BinsForm`, `PivotScaleController`); `kernel/drishti-kernel-api/.../kernel/api/pivot` (`PivotProvider`, `AggFunction`) | Becomes Drishti Analytics in i10 |
 | BI report YAML, boards of live tiles, about 30 visual types, three filter levels, slicers, bookmarks, drill-through, tooltip pages, phone layouts, themes, field parameters, statements, `tests:` | `kernel/drishti-server/.../server/bi/report` (`ReportParser`, `ReportValidator`, `VisualCatalogue`, `VisualFit`, `FormatSchemas`), `server/bi/board`; samples under `config/rupaka/reports` | A second dashboard grammar beside Sutra. Folded into Sutra (section 4) |
-| BI Studio report designer and the BI painters (about 13K lines of `drishti_bi-*.js`) | `drishti-console/web/static/js`, templates in `drishti-console/web/templates/bi` | Replaced by Rachana Studio with the BI canvas and by Elements |
+| BI Studio report designer and the BI painters (about 13K lines of `drishti_rupaka-*.js`) | `drishti-console/web/static/js`, templates in `drishti-console/web/templates/rupaka` | Replaced by Rachana Studio with the BI canvas and by Elements |
 | AI in BI: draft a report, ask the data, explain, suggest visuals | `server/bi/ai` (`BiAiController`, `BiAiCopilot`, `BiAiPrompts`, `BiAiService`) | Retired by the fold; the good parts (model-description prompt, two gates, double audit) move into the one brief pipeline |
 | Python in BI: Python measures and Python visuals | `server/bi/python` (`PythonController`, `PythonRuns`, `PythonManifest`), `server/bi/mq/PythonMeasureRunner` | Rebased on the one function and CIP contract (sections 8, 9) |
 | Browser Python (Calc) | `drishti-console/web/static/js/drishti_calc-worker.js`, `drishti_calc.js`; Pyodide vendored (`vendor/VENDOR.md`, installed on demand by `tools/drishti.py calc install`); role flag `calc` in `identity/RoleDefinition` | The browser runtime of CIPs (section 9). The worker holds no credential; data requests go through the page with the user's session |
@@ -616,7 +616,7 @@ One document, `docs/BENCHMARK.md` of this repository (one benchmark document rul
 
 ### 8.1 Build on the pivot contract, do not invent another
 
-The base exists: PIVOT guide section 19 ("Custom functions", `docs/guides/bi/PIVOT.md` in the framework). Every function, built-in or yours, is
+The base exists: PIVOT guide section 19 ("Custom functions", `docs/guides/rupaka/PIVOT.md` in the framework). Every function, built-in or yours, is
 four steps: `start` (an empty state), `add` (a columnar batch of a cell's rows: only declared inputs, already ruled and masked for the
 reader), `merge` (two partial states as one) and `finish` (the figure). The **kind** says how totals are made: **mergeable** (small state,
 exact merge), **sketch** (bounded state, stated error) or **holistic** (no merge; all of a cell's rows in one call up to

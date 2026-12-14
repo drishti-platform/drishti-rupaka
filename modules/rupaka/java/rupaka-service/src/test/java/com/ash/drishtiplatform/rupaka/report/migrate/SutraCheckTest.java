@@ -52,7 +52,7 @@ import org.junit.jupiter.api.Test;
 class SutraCheckTest {
 
     private static final ObjectMapper JSON = new ObjectMapper();
-    private static final Path FIXTURES = Path.of("src/test/resources/bi/fold-fixtures").toAbsolutePath().normalize();
+    private static final Path FIXTURES = Path.of("src/test/resources/rupaka/fold-fixtures").toAbsolutePath().normalize();
 
     @Test
     void aVisualTestOfASutraPassesWhenTheFigureIsRightAndFailsWhenItIsNot() throws Exception {

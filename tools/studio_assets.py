@@ -28,7 +28,7 @@ def css_needed(into: Path) -> list[Path]:
     """The stylesheets the canvas pages link under /static/studio/ (read from their templates, `{{ STUDIO_ELEMENTS }}` replaced by the pin), as files of `into`."""
     need: list[Path] = []
     for name in TEMPLATES:
-        text = (ROOT / "console-plugin/rupaka/templates/bi" / name).read_text(encoding="utf-8")
+        text = (ROOT / "console-plugin/rupaka/templates/rupaka" / name).read_text(encoding="utf-8")
         for href in re.findall(r'<link[^>]+rel="stylesheet"[^>]+href="\{\{ BASE \}\}/static/studio/([^"?]+)', text):
             p = into / href.replace("{{ STUDIO_ELEMENTS }}", PIN)
             if p not in need:

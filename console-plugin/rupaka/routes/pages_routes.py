@@ -12,9 +12,9 @@
 #
 # See the LICENSE file in the root of this repository for the full terms.
 
-"""The rupaka module's pages and the calls behind them (moved from routes/bi_routes.py in i10 W6, unchanged): the catalogue of reports and boards,
+"""The rupaka module's pages and the calls behind them (moved from routes/rupaka_routes.py in i10 W6, unchanged): the catalogue of reports and boards,
 workspaces, an item, environments, the report page, the designer and its theme designer, a run's address and Admin > BI > Runs. The shell
-(``_page``, the problem shape, the ``/bi/api`` proxy) stays with the platform console (routes/bi_routes.py): it serves the model and table pages too."""
+(``_page``, the problem shape, the ``/bi/api`` proxy) stays with the platform console (routes/rupaka_routes.py): it serves the model and table pages too."""
 from __future__ import annotations
 
 import json
@@ -26,7 +26,7 @@ from fastapi.responses import JSONResponse, RedirectResponse, Response
 from core import personal_data
 from core.backend import BackendError
 from core.csrf import json_body
-from routes.bi_routes import QUERY_WAIT_SECONDS, _page, _problem
+from routes.rupaka_routes import QUERY_WAIT_SECONDS, _page, _problem
 from routes.common import ident, render
 
 
@@ -52,29 +52,29 @@ def _board_as_report(item: str) -> str:
 
 @router.get("/bi/catalogue")
 async def catalogue(request: Request):
-    return _page(request, "bi/catalogue.html", "catalogue")
+    return _page(request, "rupaka/catalogue.html", "catalogue")
 
 @router.get("/bi/workspaces")
 async def workspaces(request: Request):
-    return _page(request, "bi/workspaces.html", "workspaces")
+    return _page(request, "rupaka/workspaces.html", "workspaces")
 
 @router.get("/bi/w/{workspace}")
 async def workspace(request: Request, workspace: str):
-    return _page(request, "bi/workspace.html", "workspace", workspace=workspace)
+    return _page(request, "rupaka/workspace.html", "workspace", workspace=workspace)
 
 @router.get("/bi/i/{item:path}")
 async def item(request: Request, item: str):
-    return _page(request, "bi/item.html", "item", item=item)
+    return _page(request, "rupaka/item.html", "item", item=item)
 
 @router.get("/bi/environments")
 async def environments(request: Request):
-    """Environments: export a workspace as a bundle, import one (dry run first). Drawn by ``drishti_bi-env.js`` (phase 4)."""
-    return _page(request, "bi/environments.html", "environments")
+    """Environments: export a workspace as a bundle, import one (dry run first). Drawn by ``drishti_rupaka-env.js`` (phase 4)."""
+    return _page(request, "rupaka/environments.html", "environments")
 
 @router.get("/bi/r/{item}")
 @router.get("/bi/r/{item}/{page}")
 async def report(request: Request, item: str, page: str = ""):
-    """A report, drawn by ``drishti_bi-report.js``: its pages are tabs, its visuals ask the server for their data one query at a time (phase 3). Every report page has
+    """A report, drawn by ``drishti_rupaka-report.js``: its pages are tabs, its visuals ask the server for their data one query at a time (phase 3). Every report page has
     the strict policy: no WebAssembly (wave B, ARCHITECTURE.md §28 P3: the servers compute, the browser draws).
 
     A report that reads a personal table (``personal:<name>``, docs/guides/DATA_GUIDE.md "Declared tables") carries a mark for its owner and, for anyone
@@ -88,25 +88,25 @@ async def report(request: Request, item: str, page: str = ""):
             personal = await personal_data.notice(backend, ident(request), got)
         except BackendError:
             personal = {}                                                # an unreadable report is the page's own refusal to say
-    return _page(request, "bi/report.html", "report", item=item, report_page=page, personal=personal)
+    return _page(request, "rupaka/report.html", "report", item=item, report_page=page, personal=personal)
 
 
 @router.get("/bi/designer")
 async def designer(request: Request):
     """The designer's start: your report drafts, and a new report on a dataset."""
-    return _page(request, "bi/designer.html", "designer")
+    return _page(request, "rupaka/designer.html", "designer")
 
 @router.get("/bi/studio")
 async def studio_start(request: Request):
     """The canvas's start page: your report drafts (opened in the canvas) and a new report on a model. Drawn by ``drishti_rupaka-studio-home.js`` with Elements' own controls."""
-    return _page(request, "bi/studio_start.html", "studio", STUDIO_ELEMENTS=STUDIO_ELEMENTS)
+    return _page(request, "rupaka/studio_start.html", "studio", STUDIO_ELEMENTS=STUDIO_ELEMENTS)
 
 
 @router.get("/bi/studio/{item:path}")
 async def studio_canvas(request: Request, item: str):
     """The canvas (Rachana Studio, layout B) on one report item: the item's Sutra, or an old report converted when it is opened and written only when you save, as a new item. The
     old designer stays at ``/bi/design/<item>`` behind the shrink-only ``OldDesigner`` list. A bare page: Studio owns the window."""
-    return _page(request, "bi/studio_canvas.html", "studio", item=item, STUDIO_ELEMENTS=STUDIO_ELEMENTS)
+    return _page(request, "rupaka/studio_canvas.html", "studio", item=item, STUDIO_ELEMENTS=STUDIO_ELEMENTS)
 
 
 @router.get("/bi/design/board/{draft:path}")
@@ -117,12 +117,12 @@ async def design_board(request: Request, draft: str):
 @router.get("/bi/design/theme/{draft:path}")
 async def design_theme(request: Request, draft: str):
     """The theme designer in BI Studio (2.4.0): a theme item's colours, type and format defaults per kind of visual, with a preview; ``new`` makes one."""
-    return _page(request, "bi/design_theme.html", "theme-designer", item=draft)
+    return _page(request, "rupaka/design_theme.html", "theme-designer", item=draft)
 
 @router.get("/bi/design/{draft}")
 async def design(request: Request, draft: str):
     """The report designer on one draft (a report item you may edit): the canvas, Fields, Visualizations, Filters, pages, YAML, preview and Check."""
-    return _page(request, "bi/design.html", "designer", item=draft)
+    return _page(request, "rupaka/design.html", "designer", item=draft)
 
 @router.get("/bi/api/runs/events")
 async def run_events(request: Request):
@@ -160,7 +160,7 @@ async def open_run(request: Request, run_id: str):
     other in the Runs tab with its drawer open. A run the person may not see opens the Runs tab, which says so."""
     me = getattr(request.state, "bi_me", None) or {}
     if not me.get("enabled"):
-        return render(request, "bi/denied.html", status_code=403, screen="bi", bi_page="workspace")
+        return render(request, "rupaka/denied.html", status_code=403, screen="bi", bi_page="workspace")
     fallback = "/bi/w/me?tab=runs&run=" + quote(run_id, safe="")
     try:
         run = await request.app.state.backend.bi("GET", "/runs/" + quote(run_id, safe=""), ident(request))
@@ -175,11 +175,11 @@ async def open_run(request: Request, run_id: str):
 @router.get("/admin/bi/runs")
 async def runs_admin(request: Request):
     """Admin → BI → Runs (ARCHITECTURE.md §28 › BI runs: every BI query as a bounded, visible job (built in 2.6.7), section 17.2): the gate now, what runs and waits, the result store, how honest the estimates are, how often the inline wait
-    was enough. Drawn by ``drishti_bi-runs-admin.js`` from ``GET /api/v1/bi/admin/runs``; bi-admin only. State, sizes and nodes, never a value."""
+    was enough. Drawn by ``drishti_rupaka-runs-admin.js`` from ``GET /api/v1/bi/admin/runs``; bi-admin only. State, sizes and nodes, never a value."""
     me = getattr(request.state, "bi_me", None) or {}
     if "bi-admin" not in (me.get("powers") or []):
         return render(request, "admin/forbidden.html", status_code=403)
-    return render(request, "bi/runs_admin.html", screen="admin")
+    return render(request, "rupaka/runs_admin.html", screen="admin")
 
 @router.get("/bi/api/admin/runs")
 @router.post("/bi/api/admin/runs/{run_id}/cancel")
@@ -207,7 +207,7 @@ async def runs_suggestion(request: Request, suggestion_id: str, verb: str):
 
 @router.get("/bi/api/catalogue-tabs")
 async def catalogue_tabs(request: Request):
-    """The catalogue for one of its tabs (Reports · Boards · Models · Datasets · Python · All) with every tab's count (core/bi_catalogue_tabs.py)."""
+    """The catalogue for one of its tabs (Reports · Boards · Models · Datasets · Python · All) with every tab's count (core/rupaka_catalogue_tabs.py)."""
     from plugins.rupaka.bi_catalogue_tabs import tabbed
     try:
         answer = await tabbed(request.app.state.backend, ident(request), dict(request.query_params))

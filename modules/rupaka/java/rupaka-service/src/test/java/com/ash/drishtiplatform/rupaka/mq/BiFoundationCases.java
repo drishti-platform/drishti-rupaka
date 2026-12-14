@@ -97,7 +97,7 @@ import java.util.stream.Stream;
 public final class BiFoundationCases {
 
     /** Where the fixtures live (the module's test resources): one JSON file per model, per report, and the live replay. */
-    public static final Path FIXTURES = Path.of(TestRoots.module(), "src", "test", "resources", "bi", "foundation-parity");
+    public static final Path FIXTURES = Path.of(TestRoots.module(), "src", "test", "resources", "rupaka", "foundation-parity");
 
     /** The shipped BI folder, read only. */
     static final Path BI = Path.of(TestRoots.repo(), "config", "rupaka");

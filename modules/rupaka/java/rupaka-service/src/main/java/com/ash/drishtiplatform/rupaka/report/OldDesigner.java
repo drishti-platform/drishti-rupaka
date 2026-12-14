@@ -28,17 +28,17 @@ import java.util.stream.Collectors;
 public enum OldDesigner {
 
     /** The report designer page and its canvas, panes, model binding, datasets, phone layout and the second-generation controls. */
-    REPORT_DESIGNER("templates/bi/design.html", "static/js/drishti_bi-design.js", "static/js/drishti_bi-design-canvas.js", "static/js/drishti_bi-design-panes.js",
-            "static/js/drishti_bi-design-model.js", "static/js/drishti_bi-design-datasets.js", "static/js/drishti_bi-design-v2.js", "static/js/drishti_bi-design-phone.js",
-            "static/css/drishti_bi-design.css"),
+    REPORT_DESIGNER("templates/rupaka/design.html", "static/js/drishti_rupaka-design.js", "static/js/drishti_rupaka-design-canvas.js", "static/js/drishti_rupaka-design-panes.js",
+            "static/js/drishti_rupaka-design-model.js", "static/js/drishti_rupaka-design-datasets.js", "static/js/drishti_rupaka-design-v2.js", "static/js/drishti_rupaka-design-phone.js",
+            "static/css/drishti_rupaka-design.css"),
     /** The Add data drawer the old designer carries (the canvas calls the console's one drawer through {@code host.addData}). */
-    ADD_DATA_DRAWER("static/js/drishti_bi-design-adddata.js"),
+    ADD_DATA_DRAWER("static/js/drishti_rupaka-design-adddata.js"),
     /** The designer's start page (new report, drafts, samples, boards). */
-    DESIGNER_START("templates/bi/designer.html"),
+    DESIGNER_START("templates/rupaka/designer.html"),
     /** BI Studio's panes: the format pane and its rules, and the studio script. */
-    STUDIO_PANES("static/js/drishti_bi-studio.js", "static/css/drishti_bi-studio.css", "static/js/drishti_bi-format-pane.js", "static/js/drishti_bi-format-rules.js"),
+    STUDIO_PANES("static/js/drishti_rupaka-studio.js", "static/css/drishti_rupaka-studio.css", "static/js/drishti_rupaka-format-pane.js", "static/js/drishti_rupaka-format-rules.js"),
     /** The theme designer. */
-    THEME_DESIGNER("templates/bi/design_theme.html", "static/js/drishti_bi-theme-designer.js");
+    THEME_DESIGNER("templates/rupaka/design_theme.html", "static/js/drishti_rupaka-theme-designer.js");
 
     private final java.util.List<String> files;
 

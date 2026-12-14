@@ -27,7 +27,7 @@ import studio_assets  # noqa: E402
 def steps(browser, stack_mod, report_stack) -> list[tuple[str, bool, str]]:
     out: list[tuple[str, bool, str]] = []
     ok = lambda name, cond, note="": out.append((name, bool(cond), str(note)))     # noqa: E731
-    helpers = __import__("bi_report_helpers")
+    helpers = __import__("rupaka_report_helpers")
     page = helpers.sign_in(browser, "wes")
     errs = page.errors
     page.on("console", lambda m: errs.append(m.text) if m.type == "error" else None)
@@ -120,7 +120,7 @@ def main() -> int:
     tmp = Path(tempfile.mkdtemp(prefix="studio-flow-", dir=os.environ.get("TMPDIR")))
     testenv.scrub()                                                       # the harness's one environment: every DRISHTI_* is then ours
     os.environ["DRISHTI_CONSOLE__PLUGINS__DIRS"] = rupaka_assets.plugin_dirs(tmp / "plugins") or ""
-    import bi_report_stack as rs
+    import rupaka_report_stack as rs
     rs.SERVER_PORT, rs.CONSOLE_PORT = 18590, 17590
     rs.PACKS = [rs.lane_profile.FIXTURE_PACK]                              # the modules folder holds rupaka and no stock pack: the fixture's own pack is the data
     rs.PACKS_ENV = ",".join(rs.PACKS)

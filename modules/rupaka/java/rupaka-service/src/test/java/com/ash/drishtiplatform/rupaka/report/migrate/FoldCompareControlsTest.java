@@ -34,7 +34,7 @@ import org.junit.jupiter.api.Test;
 @Tag("kernel")
 class FoldCompareControlsTest {
 
-    private static final Path SAMPLES = Path.of("src/test/resources/bi/samples");
+    private static final Path SAMPLES = Path.of("src/test/resources/rupaka/samples");
     private static final Path REPORT = SAMPLES.resolve("reports/trades-overview.report.yaml");
 
     private static List<String> codes(UnaryOperator<String> mutate) throws Exception {
@@ -69,7 +69,7 @@ class FoldCompareControlsTest {
         assertThat(codes(replace("        hierarchy: Desk and book\n", "        hierarchy: Desk and book\n        filters:\n          - field: trade.DESK\n            op: eq\n            values:\n              - DESK-FX\n"))).contains("F-QUERY-FILTERS");
     }
 
-    private static final Path FIXTURES = Path.of("src/test/resources/bi/fold-fixtures");
+    private static final Path FIXTURES = Path.of("src/test/resources/rupaka/fold-fixtures");
     private static final Path FP_REPORT = FIXTURES.resolve("fold-fp-statement.report.yaml");
 
     private static List<String> fpCodes(UnaryOperator<String> mutate) throws Exception {

@@ -72,7 +72,7 @@ class OldPainterFrozenTest {
     @Test
     void theShippedReportsOldPaintedNeverMoreThanTheCeiling() throws IOException {
         int ceiling = fileLines().stream().filter(l -> l.startsWith("ceiling-old-painted-reports:")).map(l -> Integer.parseInt(l.substring(l.indexOf(':') + 1).trim())).findFirst().orElseThrow();
-        Path dir = Path.of("src/test/resources/bi/samples/reports");
+        Path dir = Path.of("src/test/resources/rupaka/samples/reports");
         int old = 0;
         List<String> which = new java.util.ArrayList<>();
         try (Stream<Path> files = Files.list(dir)) {

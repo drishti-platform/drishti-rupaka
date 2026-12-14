@@ -251,7 +251,7 @@ public class RupakaConfiguration {
                     model == null ? "dataset" : model, text, null));
         }
         runner.sutra(sutraAsk.getIfAvailable());                         // a Sutra item's tests: the same endpoint, the same gate
-        bi.testGate(runner::failures);                                   // publishing runs the item's tests (docs/guides/bi/README.md › Reports: the YAML, the visuals and how they behave, section 14)
+        bi.testGate(runner::failures);                                   // publishing runs the item's tests (docs/guides/rupaka/README.md › Reports: the YAML, the visuals and how they behave, section 14)
         return runner;
     }
 

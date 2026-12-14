@@ -28,7 +28,7 @@ import org.junit.jupiter.api.Test;
 /** The plan a stored report serves as, and the slots the reader's state becomes ({@link SutraPlans}). */
 class SutraPlansTest {
 
-    private static final Path FIXTURE = Path.of("src/test/resources/bi/fold-fixtures/fold-fp-statement.report.yaml");
+    private static final Path FIXTURE = Path.of("src/test/resources/rupaka/fold-fixtures/fold-fp-statement.report.yaml");
     private static final ObjectMapper JSON = new ObjectMapper();
 
     @Test

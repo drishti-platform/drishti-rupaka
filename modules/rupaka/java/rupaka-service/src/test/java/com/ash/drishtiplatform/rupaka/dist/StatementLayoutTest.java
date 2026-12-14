@@ -33,7 +33,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
- * The statement layout on its own (docs/guides/bi/README.md › Reports: the YAML, the visuals and how they behave, section 24.3): page breaks before and after a band, the column titles repeated on every page a
+ * The statement layout on its own (docs/guides/rupaka/README.md › Reports: the YAML, the visuals and how they behave, section 24.3): page breaks before and after a band, the column titles repeated on every page a
  * table runs onto, keep-together groups and bands, the header and footer with the page count, cells cut at the paper's edge, the page limit; and the period
  * a statement covers. Writes {@code target/statement-sample.pdf} (a picture to look at; nothing reads it back).
  */

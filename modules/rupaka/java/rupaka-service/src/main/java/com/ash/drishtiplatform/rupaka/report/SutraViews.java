@@ -62,7 +62,7 @@ public final class SutraViews {
 
     /**
      * The visuals the Sutra painter draws as a HOST panel of the module's own host kinds ({@code host-kinds.yaml}): the page registers the painter of each kind
-     * ({@code drishti_bi-hostkinds.js}), which draws it from the visual and, for a python or Vega-Lite visual, from the answer the page already holds. A button is the exception: it is
+     * ({@code drishti_rupaka-hostkinds.js}), which draws it from the visual and, for a python or Vega-Lite visual, from the answer the page already holds. A button is the exception: it is
      * a {@code markdown} panel with one action (the host effects {@code goto-page} and {@code apply-bookmark}).
      */
     public static final Set<String> HOST_KINDS = Set.of("python", "vega-lite", "entity-view", "tile", "image", "button", "decomposition");

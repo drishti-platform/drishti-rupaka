@@ -31,7 +31,7 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
- * Reads a board's YAML (docs/guides/bi/README.md) into a {@link Board} and checks its structure; what a tile names inside its report is checked by
+ * Reads a board's YAML (docs/guides/rupaka/README.md) into a {@link Board} and checks its structure; what a tile names inside its report is checked by
  * {@link com.ash.drishtiplatform.rupaka.board.BiBoardService}. Never throws for a bad document: the problems come back with their DRS code ({@code DRS-9052}, and
  * {@code DRS-9053} for what the grammar still reserves: {@code notifications} and {@code subscriptions}) and the path of the offending key.
  */

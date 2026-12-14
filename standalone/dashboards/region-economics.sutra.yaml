@@ -21,7 +21,7 @@ page:
 notes: |-
   SAMPLE REPORT 8: "Region economics". The map opens at the world and shades Australia and the United States by the sum of their regions' GDP (rows that name only regions shade
   their country with the sum, so the map shows an additive measure); a click opens that country's states, shaded by GDP, and filters the table and the bar. THE FIGURES ARE ILLUSTRATIVE,
-  ROUNDED FROM PUBLIC FIGURES, NOT FOR REPORTING; the text on the page says so. Reference: docs/guides/bi/README.md (the map, "Sample: Region economics").
+  ROUNDED FROM PUBLIC FIGURES, NOT FOR REPORTING; the text on the page says so. Reference: docs/guides/rupaka/README.md (the map, "Sample: Region economics").
 
   Migrated from the report file 'region-economics' by the Rūpaka report migrator (analytic profile, level 1.7).
   MIG-003 theme.palette: the palette 'default' is not written: the Elements series tokens of the host's theme are the default colours
