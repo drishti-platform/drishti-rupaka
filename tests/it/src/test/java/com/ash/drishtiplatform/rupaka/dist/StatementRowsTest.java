@@ -125,7 +125,7 @@ class StatementRowsTest {
             Path models = Files.createDirectories(folder.resolve("models"));
             Path reports = Files.createDirectories(folder.resolve("reports"));
             Files.writeString(reports.resolve("rows-statement.report.yaml"), STATEMENT);
-            com.ash.drishtiplatform.framework.server.bi.TablesFolder.place(folder, "StatementRowsTest");
+            com.ash.drishtiplatform.framework.server.analytics.items.TablesFolder.place(folder, "StatementRowsTest");
         } catch (java.io.IOException e) {
             throw new java.io.UncheckedIOException(e);
         }

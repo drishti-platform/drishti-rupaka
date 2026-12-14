@@ -15,21 +15,22 @@
  */
 package com.ash.drishtiplatform.rupaka;
 
-import com.ash.drishtiplatform.framework.server.bi.BiService;
-import com.ash.drishtiplatform.framework.common.Branding;
+import com.ash.drishtiplatform.api.analytics.ModelQuery;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
+import com.ash.drishtiplatform.framework.common.Branding;
 import com.ash.drishtiplatform.framework.identity.AuditLog;
-import com.ash.drishtiplatform.framework.identity.bi.BiStore;
-import com.ash.drishtiplatform.framework.server.bi.dataset.DatasetParser;
-import com.ash.drishtiplatform.framework.server.bi.dataset.ExpectedValue;
-import com.ash.drishtiplatform.framework.server.bi.mq.QueryResult;
+import com.ash.drishtiplatform.framework.identity.items.ItemStore;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.DatasetService;
 import com.ash.drishtiplatform.framework.server.data.ArrowIpcWriter;
-import com.ash.drishtiplatform.api.analytics.ModelQuery;
+import com.ash.drishtiplatform.framework.server.items.ItemService;
+import com.ash.drishtiplatform.framework.server.model.dataset.DatasetParser;
+import com.ash.drishtiplatform.framework.server.model.dataset.ExpectedValue;
+import com.ash.drishtiplatform.framework.server.model.mq.QueryResult;
 import com.ash.drishtiplatform.rupaka.report.BiReportService;
 import com.ash.drishtiplatform.rupaka.report.Report;
 import com.ash.drishtiplatform.rupaka.report.ReportParser;
-import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.time.LocalDate;
@@ -37,7 +38,6 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import com.ash.drishtiplatform.framework.server.analytics.host.query.DatasetService;
 
 /**
  * Runs the expected values ({@link ExpectedValue}) of a report or a dataset (docs/guides/bi/README.md › Reports: the YAML, the visuals and how they behave, section 14): Check shows each as passed, failed or
@@ -92,7 +92,7 @@ public final class ExpectedValueRunner {
         }
     }
 
-    private final BiService bi;
+    private final ItemService bi;
     private final DatasetService datasets;
     private final BiReportService reports;
     private final AuditLog audit;
@@ -129,7 +129,7 @@ public final class ExpectedValueRunner {
         this.sutra = s;
     }
 
-    public ExpectedValueRunner(BiService bi, DatasetService datasets, BiReportService reports, AuditLog audit) {
+    public ExpectedValueRunner(ItemService bi, DatasetService datasets, BiReportService reports, AuditLog audit) {
         this.bi = bi;
         this.datasets = datasets;
         this.reports = reports;
@@ -145,7 +145,7 @@ public final class ExpectedValueRunner {
     private static final java.util.Set<String> TESTED = java.util.Set.of("report", "table", "dataset", "model");
 
     public Run run(Principal p, String id, String yaml, String role) {
-        BiStore.Item item = bi.readableItem(p, id);
+        ItemStore.Item item = bi.readableItem(p, id);
         if (!TESTED.contains(item.kind())) {
             throw new DrishtiException(ErrorCode.BI_INVALID, "only a report, a table or a model has tests, not a " + item.kind());
         }
@@ -162,7 +162,7 @@ public final class ExpectedValueRunner {
     /**
      * What would stop a publish: one line per test that fails or cannot run, each as its own role or the publisher's. Empty when the item has no tests or all pass.
      */
-    public List<String> failures(Principal p, BiStore.Item item) {
+    public List<String> failures(Principal p, ItemStore.Item item) {
         if (!TESTED.contains(item.kind()) || item.body().isBlank()) {
             return List.of();
         }
@@ -175,10 +175,10 @@ public final class ExpectedValueRunner {
         return lines;
     }
 
-    private List<Outcome> run(Principal p, BiStore.Item item, String body, boolean draftText, String chosen) {
+    private List<Outcome> run(Principal p, ItemStore.Item item, String body, boolean draftText, String chosen) {
         List<Outcome> out = new ArrayList<>();
         if ("model".equals(item.kind())) {
-            com.ash.drishtiplatform.framework.server.bi.layer.ModelDefParser.Result r = com.ash.drishtiplatform.framework.server.bi.layer.ModelDefParser.parse(body);
+            com.ash.drishtiplatform.framework.server.model.layer.ModelDefParser.Result r = com.ash.drishtiplatform.framework.server.model.layer.ModelDefParser.parse(body);
             if (r.model() == null) {
                 throw new DrishtiException(ErrorCode.LAYER_MODEL_INVALID, "the model has errors: " + r.firstError());
             }
@@ -190,7 +190,7 @@ public final class ExpectedValueRunner {
             }
             return out;
         }
-        if (("dataset".equals(item.kind()) || "table".equals(item.kind())) && com.ash.drishtiplatform.framework.server.bi.layer.DatasetDefParser.isTable(body)) {
+        if (("dataset".equals(item.kind()) || "table".equals(item.kind())) && com.ash.drishtiplatform.framework.server.model.layer.DatasetDefParser.isTable(body)) {
             return new LayerDatasetTests(this, datasetTests).run(p, body, chosen);       // the model layer's data tests (ARCHITECTURE.md §28 › The model layer: the specification of wave W1, section 1.8)
         }
         if ("dataset".equals(item.kind())) {
@@ -289,7 +289,7 @@ public final class ExpectedValueRunner {
 
     // ---- one test ----------------------------------------------------------------------------------------------------
 
-    private Outcome datasetTest(Principal p, BiStore.Item item, ExpectedValue t, String chosen) {
+    private Outcome datasetTest(Principal p, ItemStore.Item item, ExpectedValue t, String chosen) {
         String role = roleOf(t, chosen);
         try {
             Principal as = as(p, role);
@@ -301,7 +301,7 @@ public final class ExpectedValueRunner {
         }
     }
 
-    private Outcome reportTest(Principal p, BiStore.Item item, Report report, String yaml, ExpectedValue t, String chosen) {
+    private Outcome reportTest(Principal p, ItemStore.Item item, Report report, String yaml, ExpectedValue t, String chosen) {
         String role = roleOf(t, chosen);
         String kind = t.visual() != null ? "visual" : "measure";
         String target = t.visual() != null ? t.visual() : t.measure();

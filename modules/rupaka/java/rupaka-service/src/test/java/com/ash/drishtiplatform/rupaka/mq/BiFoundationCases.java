@@ -15,32 +15,32 @@
  */
 package com.ash.drishtiplatform.rupaka.mq;
 
-import com.ash.drishtiplatform.framework.server.bi.mq.LoadedDataset;
-import com.ash.drishtiplatform.framework.server.bi.mq.ModelView;
-import com.ash.drishtiplatform.framework.server.bi.mq.MqHarness;
-import com.ash.drishtiplatform.framework.server.bi.mq.MqParser;
-import com.ash.drishtiplatform.framework.server.bi.mq.QueryCaller;
-import com.ash.drishtiplatform.framework.server.bi.mq.QueryResult;
-import com.ash.drishtiplatform.framework.server.bi.mq.SampleLake;
-import com.ash.drishtiplatform.framework.server.analytics.host.mq.MqService;
-import com.ash.drishtiplatform.tools.codec.Hashes;
-import com.ash.drishtiplatform.lake.tck.TestRoots;
-import com.ash.drishtiplatform.framework.server.bi.Tables;
 import com.ash.drishtiplatform.api.error.DrishtiException;
-import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
-import com.ash.drishtiplatform.framework.server.bi.dataset.DatasetParser;
+import com.ash.drishtiplatform.framework.server.analytics.host.mq.MqService;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.BiAggregate;
 import com.ash.drishtiplatform.framework.server.analytics.host.query.BiLiveProperties;
 import com.ash.drishtiplatform.framework.server.analytics.host.query.DuckDbEngine;
 import com.ash.drishtiplatform.framework.server.analytics.host.query.Layers;
 import com.ash.drishtiplatform.framework.server.analytics.host.query.QueryProperties;
 import com.ash.drishtiplatform.framework.server.analytics.host.query.QueryService;
-import com.ash.drishtiplatform.framework.server.bi.layer.ModelDef;
-import com.ash.drishtiplatform.framework.server.analytics.host.query.BiAggregate;
+import com.ash.drishtiplatform.framework.server.analytics.items.Tables;
+import com.ash.drishtiplatform.framework.server.model.dataset.Dataset;
+import com.ash.drishtiplatform.framework.server.model.dataset.DatasetParser;
+import com.ash.drishtiplatform.framework.server.model.layer.ModelDef;
+import com.ash.drishtiplatform.framework.server.model.mq.LoadedDataset;
+import com.ash.drishtiplatform.framework.server.model.mq.ModelView;
+import com.ash.drishtiplatform.framework.server.model.mq.MqHarness;
+import com.ash.drishtiplatform.framework.server.model.mq.MqParser;
+import com.ash.drishtiplatform.framework.server.model.mq.QueryCaller;
+import com.ash.drishtiplatform.framework.server.model.mq.QueryResult;
+import com.ash.drishtiplatform.framework.server.model.mq.SampleLake;
+import com.ash.drishtiplatform.lake.tck.TestRoots;
 import com.ash.drishtiplatform.rupaka.report.BiReportProperties;
 import com.ash.drishtiplatform.rupaka.report.Report;
 import com.ash.drishtiplatform.rupaka.report.ReportParser;
 import com.ash.drishtiplatform.rupaka.report.ReportState;
 import com.ash.drishtiplatform.rupaka.report.VisualQueries;
+import com.ash.drishtiplatform.tools.codec.Hashes;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
@@ -177,7 +177,7 @@ public final class BiFoundationCases {
 
     /** A query service over the sample lake, snapshots only (the live replay has its own). */
     static QueryService service(Path store, SampleLake lake) {
-        QueryProperties props = com.ash.drishtiplatform.framework.server.bi.engine.RecordKnobs.props(store.toString());
+        QueryProperties props = com.ash.drishtiplatform.framework.server.analytics.host.query.RecordKnobs.props(store.toString());
         BiLiveProperties live = new BiLiveProperties(false, null, null, null, null, null, null, null, null, null, null, null);
         return new QueryService(props, live, new DuckDbEngine(props), lake, Clock.systemUTC());
     }
@@ -188,7 +188,7 @@ public final class BiFoundationCases {
      */
     static QueryService liveService(Path store, SampleLake lake) throws IOException {
         Files.createDirectories(store);
-        QueryProperties props = com.ash.drishtiplatform.framework.server.bi.engine.RecordKnobs.props(store.toString());
+        QueryProperties props = com.ash.drishtiplatform.framework.server.analytics.host.query.RecordKnobs.props(store.toString());
         BiLiveProperties live = BiLiveProperties.defaults().fast(java.time.Duration.ofMillis(20), java.time.Duration.ofHours(1));
         return new QueryService(props, live, new DuckDbEngine(props), lake, Clock.fixed(java.time.Instant.parse("2026-10-09T10:00:00Z"), java.time.ZoneOffset.UTC));
     }

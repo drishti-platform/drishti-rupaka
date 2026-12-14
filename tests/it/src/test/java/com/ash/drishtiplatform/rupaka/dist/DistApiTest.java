@@ -145,7 +145,7 @@ class DistApiTest {
                         title: Other
                         visuals: []
                     """);
-            com.ash.drishtiplatform.framework.server.bi.TablesFolder.place(datasets.getParent(), "DistApiTest");
+            com.ash.drishtiplatform.framework.server.analytics.items.TablesFolder.place(datasets.getParent(), "DistApiTest");
         } catch (java.io.IOException e) {
             throw new java.io.UncheckedIOException(e);
         }

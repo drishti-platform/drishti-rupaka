@@ -17,11 +17,11 @@ package com.ash.drishtiplatform.rupaka.python;
 
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
-import com.ash.drishtiplatform.framework.identity.bi.BiStore;
-import com.ash.drishtiplatform.framework.server.analytics.host.PythonItemSource;
-import com.ash.drishtiplatform.framework.server.bi.BiService;
-import com.ash.drishtiplatform.rupaka.report.BiReportProperties;
 import com.ash.drishtiplatform.api.kernel.security.Principal;
+import com.ash.drishtiplatform.framework.identity.items.ItemStore;
+import com.ash.drishtiplatform.framework.server.analytics.host.PythonItemSource;
+import com.ash.drishtiplatform.framework.server.items.ItemService;
+import com.ash.drishtiplatform.rupaka.report.BiReportProperties;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -33,10 +33,10 @@ import java.util.Map;
  */
 public final class PythonItems implements PythonItemSource {
 
-    private final BiService bi;
+    private final ItemService bi;
     private final BiReportProperties props;
 
-    public PythonItems(BiService bi, BiReportProperties props) {
+    public PythonItems(ItemService bi, BiReportProperties props) {
         this.bi = bi;
         this.props = props;
         bi.pythonCheck(body -> parse(body).firstError());
@@ -65,7 +65,7 @@ public final class PythonItems implements PythonItemSource {
     @Override
     public Map<String, Object> describe(Principal p, String ref, boolean viaReport) {
         bi.requirePower(p, com.ash.drishtiplatform.rupaka.RupakaPermissions.OPEN);
-        BiStore.Item item = find(p, ref);
+        ItemStore.Item item = find(p, ref);
         if (!viaReport && !bi.mayRead(p, item)) {
             throw new DrishtiException(ErrorCode.BI_NOT_FOUND, "no item '" + ref + "'");
         }
@@ -86,7 +86,7 @@ public final class PythonItems implements PythonItemSource {
 
     /** The tests of a Python item that do not pass, run on the compute pool as {@code p} (the publish gate): one line each; empty when none fails. */
     @SuppressWarnings("unchecked")
-    public List<String> failingTests(Principal p, BiStore.Item item, PythonTestRuns tests) {
+    public List<String> failingTests(Principal p, ItemStore.Item item, PythonTestRuns tests) {
         PythonManifest.Result r = parse(item.body());
         if (!r.ok() || r.manifest().tests() == null || r.manifest().tests().isEmpty()) {
             return List.of();
@@ -107,7 +107,7 @@ public final class PythonItems implements PythonItemSource {
      */
     @Override
     public TransformItem transform(String ref) {
-        BiStore.Item item = find(null, ref);
+        ItemStore.Item item = find(null, ref);
         String body = bi.sourceBody(item);
         PythonManifest.Result r = parse(body);
         if (!r.ok()) {
@@ -119,17 +119,17 @@ public final class PythonItems implements PythonItemSource {
         return new TransformItem(item.id(), item.title(), item.publishedVersion(), r.manifest());
     }
 
-    private BiStore.Item find(Principal p, String ref) {
+    private ItemStore.Item find(Principal p, String ref) {
         if (ref == null || ref.isBlank()) {
             throw new DrishtiException(ErrorCode.PYTHON_INVALID, "no Python item named");
         }
-        List<BiStore.Item> pool = bi.allPythons();
-        for (BiStore.Item i : pool) {
+        List<ItemStore.Item> pool = bi.allPythons();
+        for (ItemStore.Item i : pool) {
             if (i.id().equals(ref) || i.id().equals("file:python:" + ref)) {
                 return i;
             }
         }
-        for (BiStore.Item i : pool) {
+        for (ItemStore.Item i : pool) {
             if (i.title().equalsIgnoreCase(ref)) {
                 return i;
             }
@@ -137,7 +137,7 @@ public final class PythonItems implements PythonItemSource {
         if (p == null) {
             throw new DrishtiException(ErrorCode.PYTHON_INVALID, "no Python item '" + ref + "' (a catalogue id, a file name or a title of a published Python item)");
         }
-        BiStore.Item mine = bi.readableItem(p, ref);
+        ItemStore.Item mine = bi.readableItem(p, ref);
         if (!"python".equals(mine.kind())) {
             throw new DrishtiException(ErrorCode.PYTHON_INVALID, "'" + ref + "' is a " + mine.kind() + ", not a Python item");
         }

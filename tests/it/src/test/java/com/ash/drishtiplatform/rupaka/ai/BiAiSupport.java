@@ -176,7 +176,7 @@ abstract class BiAiSupport {
                         - match: "QUESTION: [^\\n]*total"
                           reply: '{"fields":[],"measures":["Notional"],"dates":{"from":"2026-10-08","to":"2026-10-08"}}'
                     """);
-            com.ash.drishtiplatform.framework.server.bi.TablesFolder.place(datasets.getParent(), "BiAiTest");
+            com.ash.drishtiplatform.framework.server.analytics.items.TablesFolder.place(datasets.getParent(), "BiAiTest");
         } catch (java.io.IOException e) {
             throw new java.io.UncheckedIOException(e);
         }

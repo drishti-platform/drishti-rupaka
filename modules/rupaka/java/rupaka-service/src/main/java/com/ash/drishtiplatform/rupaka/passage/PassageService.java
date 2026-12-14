@@ -16,7 +16,7 @@
 package com.ash.drishtiplatform.rupaka.passage;
 
 import com.ash.drishtiplatform.api.kernel.security.Principal;
-import com.ash.drishtiplatform.framework.server.bi.BiService;
+import com.ash.drishtiplatform.framework.server.items.ItemService;
 import com.ash.drishtiplatform.rachana.brief.offer.Offer;
 import com.ash.drishtiplatform.rupaka.RupakaPermissions;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -41,11 +41,11 @@ public final class PassageService {
 
     private static final Pattern FRONT_MODEL = Pattern.compile("^models?:[ \\t]*(.+)$", Pattern.MULTILINE);
 
-    private final BiService bi;
+    private final ItemService bi;
     private final OfferSource offers;
     private final PassageEngine engine;
 
-    public PassageService(BiService bi, OfferSource offers, PassageEngine engine) {
+    public PassageService(ItemService bi, OfferSource offers, PassageEngine engine) {
         this.bi = bi;
         this.offers = offers;
         this.engine = engine;

@@ -255,7 +255,7 @@ public final class SutraPlans {
      * @param params the model's parameters (empty for a model without)
      */
     public static LoweredHost.Slots slots(Plan plan, String page, Report.Visual target, ReportState state,
-            Map<String, com.ash.drishtiplatform.framework.server.bi.layer.ModelDef.Parameter> params) {
+            Map<String, com.ash.drishtiplatform.framework.server.model.layer.ModelDef.Parameter> params) {
         return slots(plan, page, target, state, params, null, null);
     }
 
@@ -265,7 +265,7 @@ public final class SutraPlans {
      * A visual of the report's own dataset, and a report with one dataset, are untouched.
      */
     public static LoweredHost.Slots slots(Plan plan, String page, Report.Visual target, ReportState state,
-            Map<String, com.ash.drishtiplatform.framework.server.bi.layer.ModelDef.Parameter> params, Report report, DatasetSet sets) {
+            Map<String, com.ash.drishtiplatform.framework.server.model.layer.ModelDef.Parameter> params, Report report, DatasetSet sets) {
         String targetId = plan.panelOf(page, target.id());
         String targetRef = report == null ? null : report.datasetOf(target);
         Map<String, List<Object>> controls = new LinkedHashMap<>();

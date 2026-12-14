@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.rupaka.report;
 
-import com.ash.drishtiplatform.framework.server.bi.BiFolder;
+import com.ash.drishtiplatform.framework.server.items.ItemFolder;
 import com.ash.drishtiplatform.framework.server.net.DigestService;
 import com.ash.drishtiplatform.framework.server.net.ReportKinds;
 import java.util.List;
@@ -29,7 +29,7 @@ import org.springframework.context.annotation.Configuration;
 public class ReportKindsConfiguration {
 
     @Bean
-    public ReportKinds reportKinds(ObjectProvider<BiReportService> reports, ObjectProvider<BiFolder> biFolder, DigestService digests) {
+    public ReportKinds reportKinds(ObjectProvider<BiReportService> reports, ObjectProvider<ItemFolder> biFolder, DigestService digests) {
         // the BI reports this node ships, gossiped in its digest: a report's query goes to a node that has it and holds its data
         digests.reports(() -> {
             var folder = biFolder.getIfAvailable();

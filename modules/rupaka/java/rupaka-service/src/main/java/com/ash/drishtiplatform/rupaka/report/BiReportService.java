@@ -15,19 +15,19 @@
  */
 package com.ash.drishtiplatform.rupaka.report;
 
-import com.ash.drishtiplatform.framework.server.analytics.host.runs.RunQuestionSource;
+import com.ash.drishtiplatform.api.analytics.ModelQuery;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
-import com.ash.drishtiplatform.framework.identity.bi.BiStore;
-import com.ash.drishtiplatform.framework.server.bi.BiService;
-import com.ash.drishtiplatform.framework.server.analytics.host.query.DatasetService;
-import com.ash.drishtiplatform.framework.server.bi.layer.ImplicitModels;
-import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
-import com.ash.drishtiplatform.framework.server.bi.dataset.DatasetParser;
-import com.ash.drishtiplatform.api.analytics.ModelQuery;
 import com.ash.drishtiplatform.api.kernel.security.Principal;
-import com.ash.drishtiplatform.framework.server.bi.mq.QueryMeta;
-import com.ash.drishtiplatform.framework.server.bi.mq.QueryResult;
+import com.ash.drishtiplatform.framework.identity.items.ItemStore;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.DatasetService;
+import com.ash.drishtiplatform.framework.server.analytics.host.runs.RunQuestionSource;
+import com.ash.drishtiplatform.framework.server.items.ItemService;
+import com.ash.drishtiplatform.framework.server.model.dataset.Dataset;
+import com.ash.drishtiplatform.framework.server.model.dataset.DatasetParser;
+import com.ash.drishtiplatform.framework.server.model.layer.ImplicitModels;
+import com.ash.drishtiplatform.framework.server.model.mq.QueryMeta;
+import com.ash.drishtiplatform.framework.server.model.mq.QueryResult;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.LocalDate;
@@ -48,8 +48,8 @@ public final class BiReportService implements RunQuestionSource {
     private static final ObjectMapper JSON = new ObjectMapper();
 
     /** A report with what is needed to use it. */
-    private record Loaded(BiStore.Item item, ReportParser.Result parsed, BiStore.Item datasetItem, Dataset dataset, List<ReportParser.Problem> problems, DatasetSet sets,
-            Map<String, com.ash.drishtiplatform.framework.server.bi.layer.ModelDef.Parameter> params, String text, Map<String, String> tables) {
+    private record Loaded(ItemStore.Item item, ReportParser.Result parsed, ItemStore.Item datasetItem, Dataset dataset, List<ReportParser.Problem> problems, DatasetSet sets,
+            Map<String, com.ash.drishtiplatform.framework.server.model.layer.ModelDef.Parameter> params, String text, Map<String, String> tables) {
 
         /** The dataset one visual reads: its own when it names one, else the report's. */
         DatasetSet.Entry of(Report.Visual v) {
@@ -57,19 +57,19 @@ public final class BiReportService implements RunQuestionSource {
         }
     }
 
-    private final BiService bi;
+    private final ItemService bi;
     private final DatasetService datasets;
     private final BiReportProperties props;
     @com.ash.drishtiplatform.api.kernel.module.EngineWide("how many answers each way of serving has given since start: a counter of the service, never of a person")
     private final Map<String, java.util.concurrent.atomic.LongAdder> servedCount = new java.util.concurrent.ConcurrentHashMap<>();
-    private volatile com.ash.drishtiplatform.framework.server.bi.mq.ModelCatalog catalog;
+    private volatile com.ash.drishtiplatform.framework.server.model.mq.ModelCatalog catalog;
     private volatile com.ash.drishtiplatform.framework.server.analytics.host.mq.MqService mq;
 
     /**
      * Wired once at start: the model layer a report is served from. A report on a model is served as the Sutra it migrates to ({@link SutraPlans}), its queries asked by
      * {@link LoweredHost} of the model layer as the reader; without it (a unit test of one service) the report is served as it was.
      */
-    public void serving(com.ash.drishtiplatform.framework.server.bi.mq.ModelCatalog catalog, com.ash.drishtiplatform.framework.server.analytics.host.mq.MqService mq) {
+    public void serving(com.ash.drishtiplatform.framework.server.model.mq.ModelCatalog catalog, com.ash.drishtiplatform.framework.server.analytics.host.mq.MqService mq) {
         this.catalog = catalog;
         this.mq = mq;
     }
@@ -116,7 +116,7 @@ public final class BiReportService implements RunQuestionSource {
         return out;
     }
 
-    public BiReportService(BiService bi, DatasetService datasets, BiReportProperties props) {
+    public BiReportService(ItemService bi, DatasetService datasets, BiReportProperties props) {
         this.bi = bi;
         this.datasets = datasets;
         this.props = props;
@@ -124,8 +124,8 @@ public final class BiReportService implements RunQuestionSource {
 
     // ---- resolving ---------------------------------------------------------------------------------------------------
 
-    private BiStore.Item reportItem(Principal p, String id) {
-        BiStore.Item i = bi.readableItem(p, id);
+    private ItemStore.Item reportItem(Principal p, String id) {
+        ItemStore.Item i = bi.readableItem(p, id);
         if (!"report".equals(i.kind())) {
             throw new DrishtiException(ErrorCode.BI_NOT_FOUND, "'" + id + "' is not a report");
         }
@@ -137,23 +137,23 @@ public final class BiReportService implements RunQuestionSource {
      * publisher's grants ({@code viaPublished}: any published dataset); a draft, and the designer's lookups, find only the datasets the caller may read themselves, so
      * a report cannot be used to reach a dataset the catalogue hides from its author.
      */
-    BiStore.Item datasetFor(Principal p, String ref, boolean viaPublished) {
+    ItemStore.Item datasetFor(Principal p, String ref, boolean viaPublished) {
         if (ref == null || ref.isBlank()) {
             throw new DrishtiException(ErrorCode.REPORT_DATASET, "the report names no dataset");
         }
-        List<BiStore.Item> pool = viaPublished ? bi.allDatasets() : bi.datasetItems(p);
-        for (BiStore.Item i : pool) {
+        List<ItemStore.Item> pool = viaPublished ? bi.allDatasets() : bi.datasetItems(p);
+        for (ItemStore.Item i : pool) {
             if (i.id().equals(ref) || i.id().equals("file:dataset:" + ref)) {
                 return i;
             }
         }
-        for (BiStore.Item i : pool) {
+        for (ItemStore.Item i : pool) {
             if (i.title().equalsIgnoreCase(ref) || ref.equals(declaredName(p, i))) {
                 return i;
             }
         }
         try {
-            BiStore.Item mine = bi.readableItem(p, ref);
+            ItemStore.Item mine = bi.readableItem(p, ref);
             if ("dataset".equals(mine.kind()) || "table".equals(mine.kind())) {
                 return mine;
             }
@@ -163,7 +163,7 @@ public final class BiReportService implements RunQuestionSource {
         throw new DrishtiException(ErrorCode.REPORT_DATASET, "no dataset '" + ref + "' (a catalogue id, a file name such as trades-basic, or the dataset's name)");
     }
 
-    private String declaredName(Principal p, BiStore.Item i) {
+    private String declaredName(Principal p, ItemStore.Item i) {
         DatasetParser.Result r = DatasetParser.parse(bi.bodyFor(p, i));
         return r.dataset() == null ? "" : r.dataset().name();
     }
@@ -181,10 +181,10 @@ public final class BiReportService implements RunQuestionSource {
         return name;
     }
 
-    private Loaded load(Principal p, BiStore.Item item, String yaml, boolean viaPublished) {
+    private Loaded load(Principal p, ItemStore.Item item, String yaml, boolean viaPublished) {
         ReportParser.Result parsed = ReportParser.parse(yaml);
         List<ReportParser.Problem> problems = new ArrayList<>(parsed.problems());
-        BiStore.Item dsItem = null;
+        ItemStore.Item dsItem = null;
         Dataset ds = null;
         DatasetSet sets = new DatasetSet();
         Map<String, String> tables = new LinkedHashMap<>();
@@ -203,7 +203,7 @@ public final class BiReportService implements RunQuestionSource {
             return new Loaded(item, parsed, null, null, problems, sets, Map.of(), yaml, tables);
         }
         String consumer = viaPublished && item != null ? item.id() : null;      // the published text: a reader without read on the model asks within its envelope
-        Map<String, com.ash.drishtiplatform.framework.server.bi.layer.ModelDef.Parameter> params = Map.of();
+        Map<String, com.ash.drishtiplatform.framework.server.model.layer.ModelDef.Parameter> params = Map.of();
         try {
             ds = consumer == null ? datasets.modelDataset(p, model) : datasets.modelDataset(p, model, consumer);
             params = datasets.modelParameters(p, model, consumer);             // field parameters a well may name (param.<name>, 2.6.0)
@@ -275,7 +275,7 @@ public final class BiReportService implements RunQuestionSource {
     }
 
     private Loaded loadItem(Principal p, String id) {
-        BiStore.Item item = reportItem(p, id);
+        ItemStore.Item item = reportItem(p, id);
         String body = bi.bodyFor(p, item);
         return load(p, item, body, body.equals(bi.publishedBody(item)));            // the published text reads with its publisher's grants; a draft only with the caller's own
     }
@@ -335,8 +335,8 @@ public final class BiReportService implements RunQuestionSource {
         m.put("title", l.item().title());
         m.put("description", l.item().description());
         m.put("status", l.item().status());
-        m.put("shipped", com.ash.drishtiplatform.framework.server.bi.BiFolder.isShipped(l.item().id()));
-        m.put("sample", l.item().tags().contains(com.ash.drishtiplatform.framework.server.bi.BiFolder.SAMPLE_TAG));
+        m.put("shipped", com.ash.drishtiplatform.framework.server.items.ItemFolder.isShipped(l.item().id()));
+        m.put("sample", l.item().tags().contains(com.ash.drishtiplatform.framework.server.items.ItemFolder.SAMPLE_TAG));
         List<ReportParser.Problem> all = new ArrayList<>(l.problems());
         TileCheck tc = tiles == null || l.parsed().report() == null || !l.parsed().report().hasBoard() ? null : tiles.apply(p, l.parsed().report());
         if (tc != null) {
@@ -400,13 +400,13 @@ public final class BiReportService implements RunQuestionSource {
 
     /** A report as a statement reads it (2.6.0): its id (null for draft YAML), title, parsed form and its model's parameters (empty on a dataset). */
     /** A report ready for its statement: its parameters, and the engine datasets it reads (their measures and tables, for counts and the dates held). */
-    public record Statement(String id, String title, Report report, Map<String, com.ash.drishtiplatform.framework.server.bi.layer.ModelDef.Parameter> params, List<Dataset> datasets) {
+    public record Statement(String id, String title, Report report, Map<String, com.ash.drishtiplatform.framework.server.model.layer.ModelDef.Parameter> params, List<Dataset> datasets) {
 
         public Statement {
             datasets = datasets == null ? List.of() : List.copyOf(datasets);
         }
 
-        public Statement(String id, String title, Report report, Map<String, com.ash.drishtiplatform.framework.server.bi.layer.ModelDef.Parameter> params) {
+        public Statement(String id, String title, Report report, Map<String, com.ash.drishtiplatform.framework.server.model.layer.ModelDef.Parameter> params) {
             this(id, title, report, params, List.of());
         }
     }
@@ -462,7 +462,7 @@ public final class BiReportService implements RunQuestionSource {
         return ds.withMeasures(measures);
     }
 
-    private Map<String, Object> datasetSummary(Principal p, BiStore.Item dsItem) {
+    private Map<String, Object> datasetSummary(Principal p, ItemStore.Item dsItem) {
         if (DatasetService.isModelRef(dsItem)) {
             return datasets.describeModel(p, dsItem.id(), DatasetService.consumerOf(dsItem), DatasetService.perspectiveOf(dsItem));
         }
@@ -484,7 +484,7 @@ public final class BiReportService implements RunQuestionSource {
         if (model != null) {
             return datasets.describeModel(p, model);
         }
-        BiStore.Item found;
+        ItemStore.Item found;
         try {
             found = datasetFor(p, ref, false);
         } catch (DrishtiException e) {
@@ -495,10 +495,10 @@ public final class BiReportService implements RunQuestionSource {
             }
         }
         String body = bi.bodyFor(p, found);
-        if (com.ash.drishtiplatform.framework.server.bi.layer.DatasetDefParser.isTable(body)) {
-            com.ash.drishtiplatform.framework.server.bi.layer.DatasetDef d = com.ash.drishtiplatform.framework.server.bi.layer.DatasetDefParser.parse(body).dataset();
+        if (com.ash.drishtiplatform.framework.server.model.layer.DatasetDefParser.isTable(body)) {
+            com.ash.drishtiplatform.framework.server.model.layer.DatasetDef d = com.ash.drishtiplatform.framework.server.model.layer.DatasetDefParser.parse(body).dataset();
             if (d != null) {
-                return datasets.describeModel(p, com.ash.drishtiplatform.framework.server.bi.layer.ImplicitModels.QUERY_PREFIX + d.name());
+                return datasets.describeModel(p, com.ash.drishtiplatform.framework.server.model.layer.ImplicitModels.QUERY_PREFIX + d.name());
             }
         }
         return datasetSummary(p, found);
@@ -509,11 +509,11 @@ public final class BiReportService implements RunQuestionSource {
         if (ref == null || ref.isBlank()) {
             return null;
         }
-        if (ref.startsWith(com.ash.drishtiplatform.framework.server.bi.layer.ImplicitModels.QUERY_PREFIX) || ref.contains("@")) {
+        if (ref.startsWith(com.ash.drishtiplatform.framework.server.model.layer.ImplicitModels.QUERY_PREFIX) || ref.contains("@")) {
             return ref;
         }
         try {
-            BiStore.Item i = bi.readableItem(p, ref);
+            ItemStore.Item i = bi.readableItem(p, ref);
             return "model".equals(i.kind()) ? i.id() : null;
         } catch (DrishtiException e) {
             return null;
@@ -544,7 +544,7 @@ public final class BiReportService implements RunQuestionSource {
     }
 
     /** The messages of the errors that stop a stored report being drawn (its dataset is missing, a visual names a field that is gone); empty when it draws. */
-    public List<String> errors(Principal p, BiStore.Item item) {
+    public List<String> errors(Principal p, ItemStore.Item item) {
         if (SutraAsk.isSutra(item.body())) {
             return sutraErrors(p, item.body());                                   // a report the canvas saved: a Sutra, checked by the compiler, never by the old report parser
         }
@@ -561,7 +561,7 @@ public final class BiReportService implements RunQuestionSource {
         try {
             Object model = SutraAsk.compiler().parser().parse(text, "sutra.yaml", "host").extension("model");
             String name = model == null ? "" : String.valueOf(model);
-            return name.isBlank() || name.startsWith(com.ash.drishtiplatform.framework.server.bi.layer.ImplicitModels.TABLE_PREFIX) ? List.of() : datasets.modelPublishProblems(p, name);
+            return name.isBlank() || name.startsWith(com.ash.drishtiplatform.framework.server.model.layer.ImplicitModels.TABLE_PREFIX) ? List.of() : datasets.modelPublishProblems(p, name);
         } catch (com.ash.drishtiplatform.rachana.SutraException e) {
             return e.problems().stream().map(x -> x.code() + " " + x.message()).toList();
         }
@@ -704,8 +704,8 @@ public final class BiReportService implements RunQuestionSource {
                     stateJson, String.valueOf(pre.built().query()), pre.built().highlight() == null ? null : String.valueOf(pre.built().highlight()))) {
                 return java.util.Optional.empty();
             }
-            BiStore.Item ds = pre.dsItem();
-            return datasets.accessProfile(p, ds).filter(a -> !a.personal()).map(a -> new Shared(a.signature(), com.ash.drishtiplatform.framework.server.bi.mq.SecuritySignature.sha(
+            ItemStore.Item ds = pre.dsItem();
+            return datasets.accessProfile(p, ds).filter(a -> !a.personal()).map(a -> new Shared(a.signature(), com.ash.drishtiplatform.framework.server.model.mq.SecuritySignature.sha(
                     String.join("|", String.valueOf(pre.report().toMap()), ds.id(), String.valueOf(ds.tags()), ds.body() == null ? "" : ds.body(), a.view())).substring(0, 16)));
         } catch (RuntimeException e) {
             return java.util.Optional.empty();
@@ -873,7 +873,7 @@ public final class BiReportService implements RunQuestionSource {
 
     /** A visual's query, built and ready to run. */
     /** What the AI hooks need of one visual: its dataset (item, model and the reader's summary of it), the visual and the query it asks under the page's state. */
-    public record Base(BiStore.Item dsItem, Dataset dataset, Map<String, Object> model, Report.Visual visual, ModelQuery query) {}
+    public record Base(ItemStore.Item dsItem, Dataset dataset, Map<String, Object> model, Report.Visual visual, ModelQuery query) {}
 
     public Base base(Principal p, String id, String pageId, String visualId, JsonNode stateJson) {
         return base(p, id, null, pageId, visualId, stateJson);
@@ -911,7 +911,7 @@ public final class BiReportService implements RunQuestionSource {
         return props.sutraPainter() || pre.tooltipPage();
     }
 
-    private record Prepared(Report report, Report.Visual visual, BiStore.Item dsItem, Dataset dataset, VisualQueries.Built built, boolean resolved, Lowered lowered, String servedBy, boolean tooltipPage) {}
+    private record Prepared(Report report, Report.Visual visual, ItemStore.Item dsItem, Dataset dataset, VisualQueries.Built built, boolean resolved, Lowered lowered, String servedBy, boolean tooltipPage) {}
 
     /** How one visual is to be served: as its Sutra's panel, or as a statement's band by the old builder (the one way left that asks it). */
     private record Route(boolean statement) {
@@ -953,7 +953,7 @@ public final class BiReportService implements RunQuestionSource {
         ReportState state = AsOfRule.apply(report, asked, datasets::currentDate, datasets.calendar(),
                 d -> datasets.alignedDate(own.dataset(), d));                  // the report's as-of rule (2.6.7 patch): per-table, aligned, a date or a name
         Report.Visual drawn = FieldParams.resolve(visual, l.params(), state.params());     // the reader's field-parameter choices (2.6.0)
-        BiStore.Item dsItem = DatasetService.withParams(own.item(), state.params());        // and their what-if values, as MQ v2 params
+        ItemStore.Item dsItem = DatasetService.withParams(own.item(), state.params());        // and their what-if values, as MQ v2 params
         if (!route.statement()) {
             return lowered(l, report, page, drawn, visual, asked, own, dsItem);
         }
@@ -967,7 +967,7 @@ public final class BiReportService implements RunQuestionSource {
      * compile, a service whose model layer was never wired, a visual with no lowered query. {@code asked} is the reader's state before the report's as-of rule: the
      * host works that rule out itself.
      */
-    private Prepared lowered(Loaded l, Report report, Report.Page page, Report.Visual drawn, Report.Visual visual, ReportState asked, DatasetSet.Entry own, BiStore.Item dsItem) {
+    private Prepared lowered(Loaded l, Report report, Report.Page page, Report.Visual drawn, Report.Visual visual, ReportState asked, DatasetSet.Entry own, ItemStore.Item dsItem) {
         if (catalog == null || mq == null) {
             throw new IllegalStateException("the report service serves no Sutra: BiReportService.serving(catalog, mq) was never called");
         }
@@ -1017,9 +1017,9 @@ public final class BiReportService implements RunQuestionSource {
         Lowered lw = pre.lowered();
         String consumer = DatasetService.consumerOf(pre.dsItem());
         try {
-            com.ash.drishtiplatform.framework.server.bi.mq.MqBound bound = consumer == null ? catalog.bind(who, lw.model()) : catalog.bindVia(who, lw.model(), consumer);
+            com.ash.drishtiplatform.framework.server.model.mq.MqBound bound = consumer == null ? catalog.bind(who, lw.model()) : catalog.bindVia(who, lw.model(), consumer);
             return LoweredHost.ask(mq, bound, pre.dataset(), lw.query(), lw.panel(), lw.slots(), props, lw.time(), m -> LoweredHost.since(SutraPlans.withWhatIf(m, lw.whatIf()), pre.dataset(), lw.panel(), lw.since()), options);
-        } catch (com.ash.drishtiplatform.framework.server.bi.mq.MqException e) {
+        } catch (com.ash.drishtiplatform.framework.server.model.mq.MqException e) {
             throw e.legacy();
         } catch (IllegalArgumentException e) {
             throw new DrishtiException(ErrorCode.REPORT_STATE, e.getMessage());
@@ -1031,9 +1031,9 @@ public final class BiReportService implements RunQuestionSource {
         Lowered lw = pre.lowered();
         String consumer = DatasetService.consumerOf(pre.dsItem());
         try {
-            com.ash.drishtiplatform.framework.server.bi.mq.MqBound bound = consumer == null ? catalog.bind(who, lw.model()) : catalog.bindVia(who, lw.model(), consumer);
+            com.ash.drishtiplatform.framework.server.model.mq.MqBound bound = consumer == null ? catalog.bind(who, lw.model()) : catalog.bindVia(who, lw.model(), consumer);
             return LoweredHost.rows(mq, bound, pre.dataset(), lw.query(), lw.panel(), lw.slots(), props, lw.time(), m -> want.table() ? SutraPlans.withWhatIf(m, lw.whatIf()) : LoweredHost.since(SutraPlans.withWhatIf(m, lw.whatIf()), pre.dataset(), lw.panel(), lw.since()), want);
-        } catch (com.ash.drishtiplatform.framework.server.bi.mq.MqException e) {
+        } catch (com.ash.drishtiplatform.framework.server.model.mq.MqException e) {
             throw e.legacy();
         } catch (IllegalArgumentException e) {
             throw new DrishtiException(ErrorCode.REPORT_STATE, e.getMessage());
@@ -1217,7 +1217,7 @@ public final class BiReportService implements RunQuestionSource {
         return datasets.liveWatch(p, l.datasetItem());
     }
 
-    private List<Object> top(Principal p, BiStore.Item dsItem, String field, int n, String by, boolean desc, List<ModelQuery.Filter> context, LocalDate from, LocalDate to) {
+    private List<Object> top(Principal p, ItemStore.Item dsItem, String field, int n, String by, boolean desc, List<ModelQuery.Filter> context, LocalDate from, LocalDate to) {
         ModelQuery q = new ModelQuery(List.of(field), List.of(by), context, from, to, List.of(new ModelQuery.Sort(by, desc)), Math.min(n, props.topCandidates()), "auto");
         QueryResult r = datasets.ask(p, dsItem, q, false);
         List<Object> values = new ArrayList<>();

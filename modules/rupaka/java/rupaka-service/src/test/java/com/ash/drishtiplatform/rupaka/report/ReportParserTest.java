@@ -15,11 +15,12 @@
  */
 package com.ash.drishtiplatform.rupaka.report;
 
-import com.ash.drishtiplatform.framework.server.bi.Tables;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
+import com.ash.drishtiplatform.framework.server.analytics.items.Tables;
+
+import com.ash.drishtiplatform.framework.server.model.dataset.Dataset;
 import com.ash.drishtiplatform.rupaka.report.ReportParser.Problem;
 import java.io.IOException;
 import java.nio.file.Files;

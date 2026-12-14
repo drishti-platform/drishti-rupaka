@@ -69,7 +69,7 @@ class BiApiTest {
     @Autowired MockMvc mvc;
     @Autowired TokenVerifier tokens;
     @Autowired AuditLog audit;
-    @Autowired com.ash.drishtiplatform.framework.server.bi.BiFolder biFolder;
+    @Autowired com.ash.drishtiplatform.framework.server.items.ItemFolder biFolder;
     @Autowired com.ash.drishtiplatform.framework.server.security.Entitlements entitlements;
     @Autowired org.springframework.core.env.Environment env;
     final ObjectMapper json = new ObjectMapper();
@@ -133,7 +133,7 @@ class BiApiTest {
             Path datasets = com.ash.drishtiplatform.framework.server.TestRun.root().resolve("bi-api-folder/datasets");
             Files.createDirectories(datasets);
             Files.writeString(reports.resolve("risk-only.report.yaml"), "title: Risk only\naudience:\n  roles: [steward]\n");
-            com.ash.drishtiplatform.framework.server.bi.TablesFolder.place(datasets.getParent(), "BiApiTest");
+            com.ash.drishtiplatform.framework.server.analytics.items.TablesFolder.place(datasets.getParent(), "BiApiTest");
         } catch (java.io.IOException e) {
             throw new java.io.UncheckedIOException(e);
         }

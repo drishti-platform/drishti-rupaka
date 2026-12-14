@@ -15,8 +15,8 @@
  */
 package com.ash.drishtiplatform.rupaka.report;
 
+import com.ash.drishtiplatform.framework.server.model.mq.RelativeDates;
 import com.ash.drishtiplatform.rachana.el.BusinessCalendar;
-import com.ash.drishtiplatform.framework.server.bi.mq.RelativeDates;
 import java.time.LocalDate;
 
 /** The report side of the relative dates: works out a report's relative-date slicers (the date arithmetic is {@link RelativeDates}, in the model capability). */

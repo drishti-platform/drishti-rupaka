@@ -15,9 +15,9 @@
  */
 package com.ash.drishtiplatform.rupaka.mq;
 
-import com.ash.drishtiplatform.framework.server.bi.mq.Envelope;
-import com.ash.drishtiplatform.framework.server.bi.mq.ModelView;
-import com.ash.drishtiplatform.framework.server.bi.mq.ReportModels;
+import com.ash.drishtiplatform.framework.server.model.mq.Envelope;
+import com.ash.drishtiplatform.framework.server.model.mq.ModelView;
+import com.ash.drishtiplatform.framework.server.model.mq.ReportModels;
 import com.ash.drishtiplatform.rupaka.board.ReportBoards;
 import com.ash.drishtiplatform.rupaka.report.Report;
 import com.ash.drishtiplatform.rupaka.report.ReportParser;

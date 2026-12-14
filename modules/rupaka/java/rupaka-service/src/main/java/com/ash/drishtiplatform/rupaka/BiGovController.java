@@ -15,8 +15,8 @@
  */
 package com.ash.drishtiplatform.rupaka;
 
-import com.ash.drishtiplatform.framework.server.bi.BiService;
 import com.ash.drishtiplatform.api.kernel.security.Principal;
+import com.ash.drishtiplatform.framework.server.items.ItemService;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -44,10 +44,10 @@ public class BiGovController {
 
     private final BiGovernance gov;
     private final BiBundles bundles;
-    private final BiService bi;
+    private final ItemService bi;
     private final ExpectedValueRunner tests;
 
-    public BiGovController(BiGovernance gov, BiBundles bundles, BiService bi, ExpectedValueRunner tests) {
+    public BiGovController(BiGovernance gov, BiBundles bundles, ItemService bi, ExpectedValueRunner tests) {
         this.gov = gov;
         this.bundles = bundles;
         this.bi = bi;

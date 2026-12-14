@@ -15,23 +15,23 @@
  */
 package com.ash.drishtiplatform.rupaka.ai;
 
-import com.ash.drishtiplatform.framework.server.bi.mq.ModelQueryJson;
 import com.ash.drishtiplatform.ai.api.CallContext;
+import com.ash.drishtiplatform.ai.api.LlmException;
 import com.ash.drishtiplatform.ai.api.llm.Canonical;
 import com.ash.drishtiplatform.ai.api.llm.ChatCompletionRequest;
 import com.ash.drishtiplatform.ai.api.llm.LLMFactory;
-import com.ash.drishtiplatform.ai.api.LlmException;
+import com.ash.drishtiplatform.api.analytics.ModelQuery;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
-import com.ash.drishtiplatform.framework.identity.AuditLog;
-import com.ash.drishtiplatform.framework.identity.bi.BiStore;
-import com.ash.drishtiplatform.framework.server.ai.AiErrors;
-import com.ash.drishtiplatform.framework.server.bi.BiService;
-import com.ash.drishtiplatform.framework.server.analytics.host.query.DatasetService;
-import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
-import com.ash.drishtiplatform.api.analytics.ModelQuery;
-import com.ash.drishtiplatform.rupaka.report.BiReportService;
 import com.ash.drishtiplatform.api.kernel.security.Principal;
+import com.ash.drishtiplatform.framework.identity.AuditLog;
+import com.ash.drishtiplatform.framework.identity.items.ItemStore;
+import com.ash.drishtiplatform.framework.server.ai.AiErrors;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.DatasetService;
+import com.ash.drishtiplatform.framework.server.items.ItemService;
+import com.ash.drishtiplatform.framework.server.model.dataset.Dataset;
+import com.ash.drishtiplatform.framework.server.model.mq.ModelQueryJson;
+import com.ash.drishtiplatform.rupaka.report.BiReportService;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.ArrayList;
@@ -66,12 +66,12 @@ public final class BiAiService {
     private final LLMFactory gateway;
     private final com.ash.drishtiplatform.framework.server.ai.AiProperties ai;
     private final BiAiProperties props;
-    private final BiService bi;
+    private final ItemService bi;
     private final BiReportService reports;
     private final DatasetService datasets;
     private final AuditLog audit;
 
-    public BiAiService(LLMFactory gateway, com.ash.drishtiplatform.framework.server.ai.AiProperties ai, BiAiProperties props, BiService bi, BiReportService reports, DatasetService datasets,
+    public BiAiService(LLMFactory gateway, com.ash.drishtiplatform.framework.server.ai.AiProperties ai, BiAiProperties props, ItemService bi, BiReportService reports, DatasetService datasets,
             AuditLog audit) {
         this.gateway = gateway;
         this.ai = ai;
@@ -154,7 +154,7 @@ public final class BiAiService {
         } else if (dataset != null && !dataset.isBlank() && reports.layerRef(p, dataset) != null) {
             model = layered(datasets.describeModel(p, reports.layerRef(p, dataset)));     // a model of the model layer: asked as a model query, as the reader
             target = dataset;
-            BiStore.Item ref = DatasetService.modelRef(reports.layerRef(p, dataset));
+            ItemStore.Item ref = DatasetService.modelRef(reports.layerRef(p, dataset));
             run = q -> datasets.json(datasets.ask(p, ref, q, false));
         } else if (dataset != null && !dataset.isBlank()) {
             model = datasets.model(p, dataset);
@@ -266,7 +266,7 @@ public final class BiAiService {
         m.put("version", d.get("version"));
         String version = String.valueOf(d.get("version"));
         String major = version.contains(".") ? version.substring(0, version.indexOf('.')) : version;
-        m.put(LAYER_REF, Boolean.TRUE.equals(d.get("implicit")) ? com.ash.drishtiplatform.framework.server.bi.layer.ImplicitModels.QUERY_PREFIX + d.get("name") : d.get("name") + "@" + major);
+        m.put(LAYER_REF, Boolean.TRUE.equals(d.get("implicit")) ? com.ash.drishtiplatform.framework.server.model.layer.ImplicitModels.QUERY_PREFIX + d.get("name") : d.get("name") + "@" + major);
         List<Map<String, Object>> tables = new ArrayList<>();
         for (Object o : sets) {
             Map<String, Object> s = (Map<String, Object>) o;
@@ -321,7 +321,7 @@ public final class BiAiService {
         return datasets;
     }
 
-    BiService bi() {
+    ItemService bi() {
         return bi;
     }
 

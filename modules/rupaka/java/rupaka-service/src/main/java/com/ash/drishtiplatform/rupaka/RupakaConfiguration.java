@@ -17,17 +17,17 @@ package com.ash.drishtiplatform.rupaka;
 
 import com.ash.drishtiplatform.framework.identity.AuditLog;
 import com.ash.drishtiplatform.framework.identity.UserService;
-import com.ash.drishtiplatform.framework.identity.bi.BiStore;
-import com.ash.drishtiplatform.framework.server.analytics.host.query.ConnectorSource;
-import com.ash.drishtiplatform.framework.server.analytics.host.query.DatasetService;
-import com.ash.drishtiplatform.framework.server.bi.BiAccess;
-import com.ash.drishtiplatform.framework.server.bi.BiFolder;
-import com.ash.drishtiplatform.framework.server.bi.BiGovProperties;
-import com.ash.drishtiplatform.framework.server.bi.BiProperties;
-import com.ash.drishtiplatform.framework.server.bi.BiService;
+import com.ash.drishtiplatform.framework.identity.items.ItemStore;
 import com.ash.drishtiplatform.framework.packs.PackRegistry;
 import com.ash.drishtiplatform.framework.server.analytics.host.query.BiLiveProperties;
-import com.ash.drishtiplatform.framework.server.bi.mq.ModelCatalog;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.ConnectorSource;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.DatasetService;
+import com.ash.drishtiplatform.framework.server.items.ItemAccess;
+import com.ash.drishtiplatform.framework.server.items.ItemFolder;
+import com.ash.drishtiplatform.framework.server.items.ItemGovProperties;
+import com.ash.drishtiplatform.framework.server.items.ItemProperties;
+import com.ash.drishtiplatform.framework.server.items.ItemService;
+import com.ash.drishtiplatform.framework.server.model.mq.ModelCatalog;
 import com.ash.drishtiplatform.framework.server.security.PackAccess;
 import com.ash.drishtiplatform.framework.server.security.RoleCatalog;
 import com.ash.drishtiplatform.rupaka.ai.BiAiProperties;
@@ -60,7 +60,7 @@ import org.springframework.context.annotation.Configuration;
 public class RupakaConfiguration {
 
     @Bean
-    public ImpactAnalyzer biImpact(BiStore store, BiFolder folder, BiService bi,
+    public ImpactAnalyzer biImpact(ItemStore store, ItemFolder folder, ItemService bi,
             com.ash.drishtiplatform.framework.server.analytics.host.transform.TransformService transforms) {
         ImpactAnalyzer impact = new ImpactAnalyzer(store, folder, bi);
         impact.learnedColumns(transforms::learned);                      // the columns a derived dataset's Transform last returned
@@ -68,7 +68,7 @@ public class RupakaConfiguration {
     }
 
     @Bean
-    public BiRenames biRenames(BiStore store, AuditLog audit, BiProperties props, BiGovProperties gov) {
+    public BiRenames biRenames(ItemStore store, AuditLog audit, ItemProperties props, ItemGovProperties gov) {
         return new BiRenames(store, audit, props, gov);
     }
 
@@ -101,18 +101,18 @@ public class RupakaConfiguration {
     }
 
     @Bean
-    public PackBi packBi(BiBundles bundles, BiStore store, BiGovProperties gov, AuditLog audit) {
+    public PackBi packBi(BiBundles bundles, ItemStore store, ItemGovProperties gov, AuditLog audit) {
         return new PackBi(bundles, store, gov, audit);
     }
 
     @Bean
-    public ImportLog importLog(BiGovProperties gov, org.springframework.core.env.Environment env) {
+    public ImportLog importLog(ItemGovProperties gov, org.springframework.core.env.Environment env) {
         String dir = gov.importsDir().isBlank() ? java.nio.file.Path.of(env.getProperty("drishti.data.dir", com.ash.drishtiplatform.api.pluginkit.Roots.data()), "bi", "imports").toString() : gov.importsDir();
         return new ImportLog(java.nio.file.Path.of(dir), gov.importsKeep());
     }
 
     @Bean
-    public BiBundles biBundles(BiService bi, BiStore store, BiAccess access, ImpactAnalyzer impact, BiGovProperties gov, BiProperties props, AuditLog audit, UserService users,
+    public BiBundles biBundles(ItemService bi, ItemStore store, ItemAccess access, ImpactAnalyzer impact, ItemGovProperties gov, ItemProperties props, AuditLog audit, UserService users,
             RoleCatalog roles, PackAccess packs, ImportLog importLog) {
         return new BiBundles(bi, store, access, impact, gov, props, audit, users, roles, packs, importLog);
     }
@@ -124,7 +124,7 @@ public class RupakaConfiguration {
     }
 
     @Bean
-    public BiReportService biReportService(BiService bi, DatasetService datasets, BiReportProperties props, com.ash.drishtiplatform.rupaka.python.PythonItems pythonItems,
+    public BiReportService biReportService(ItemService bi, DatasetService datasets, BiReportProperties props, com.ash.drishtiplatform.rupaka.python.PythonItems pythonItems,
             ModelCatalog catalog, com.ash.drishtiplatform.framework.server.analytics.host.mq.MqService mq,
             org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.api.kernel.services.Kernel> kernel) {
         BiReportService reports = new BiReportService(bi, datasets, props);
@@ -138,20 +138,20 @@ public class RupakaConfiguration {
     }
 
     @Bean
-    public com.ash.drishtiplatform.rupaka.python.PythonItems pythonItems(BiService bi, BiReportProperties props) {
+    public com.ash.drishtiplatform.rupaka.python.PythonItems pythonItems(ItemService bi, BiReportProperties props) {
         return new com.ash.drishtiplatform.rupaka.python.PythonItems(bi, props);
     }
 
     /** The answers of a Sutra's panels as the caller: the one path a standalone Rupaka host asks (LoweredHost behind {@code POST /api/v1/bi/sutra/ask}). */
     @Bean
-    public com.ash.drishtiplatform.rupaka.report.SutraAsk sutraAsk(com.ash.drishtiplatform.framework.server.bi.mq.ModelCatalog catalog,
+    public com.ash.drishtiplatform.rupaka.report.SutraAsk sutraAsk(com.ash.drishtiplatform.framework.server.model.mq.ModelCatalog catalog,
             com.ash.drishtiplatform.framework.server.analytics.host.mq.MqService mq, DatasetService datasets, BiReportProperties props) {
         return new com.ash.drishtiplatform.rupaka.report.SutraAsk(catalog, mq, datasets, props);
     }
 
     /** The strict passage pipeline of the canvas ({@code POST /api/v1/bi/studio/passage}): the Offer as the caller, then the engine; no model is involved. */
     @Bean
-    public com.ash.drishtiplatform.rupaka.passage.PassageService passageService(BiService bi, com.ash.drishtiplatform.framework.server.bi.mq.ModelCatalog catalog,
+    public com.ash.drishtiplatform.rupaka.passage.PassageService passageService(ItemService bi, com.ash.drishtiplatform.framework.server.model.mq.ModelCatalog catalog,
             com.ash.drishtiplatform.rupaka.theme.ThemeService themes) {
         return new com.ash.drishtiplatform.rupaka.passage.PassageService(bi, new com.ash.drishtiplatform.rupaka.passage.OfferSource(
                 new com.ash.drishtiplatform.rupaka.passage.OfferSource.Models() {
@@ -168,14 +168,14 @@ public class RupakaConfiguration {
     }
 
     @Bean
-    public com.ash.drishtiplatform.rupaka.python.PythonFrames pythonFrames(com.ash.drishtiplatform.framework.server.bi.mq.ModelCatalog catalog, com.ash.drishtiplatform.framework.server.analytics.host.mq.MqService mq,
+    public com.ash.drishtiplatform.rupaka.python.PythonFrames pythonFrames(com.ash.drishtiplatform.framework.server.model.mq.ModelCatalog catalog, com.ash.drishtiplatform.framework.server.analytics.host.mq.MqService mq,
             BiReportService reports) {
         return new com.ash.drishtiplatform.rupaka.python.PythonFrames(catalog, mq, reports);
     }
 
     @Bean
     public com.ash.drishtiplatform.rupaka.python.PythonTestRuns pythonTestRuns(com.ash.drishtiplatform.rupaka.python.PythonRuns runs, com.ash.drishtiplatform.rupaka.python.PythonFrames frames,
-            com.ash.drishtiplatform.rupaka.python.PythonItems items, BiService bi) {
+            com.ash.drishtiplatform.rupaka.python.PythonItems items, ItemService bi) {
         com.ash.drishtiplatform.rupaka.python.PythonTestRuns tests = new com.ash.drishtiplatform.rupaka.python.PythonTestRuns(runs, frames);
         bi.pythonTestGate((p, item) -> items.failingTests(p, item, tests));     // publishing a Python item runs its own tests on the pool
         return tests;
@@ -183,7 +183,7 @@ public class RupakaConfiguration {
 
     @Bean
     public com.ash.drishtiplatform.rupaka.python.PythonController pythonController(com.ash.drishtiplatform.rupaka.python.PythonItems items, com.ash.drishtiplatform.rupaka.python.PythonRuns runs,
-            com.ash.drishtiplatform.rupaka.python.PythonFrames frames, com.ash.drishtiplatform.rupaka.python.PythonTestRuns tests, BiService bi, BiReportService reports,
+            com.ash.drishtiplatform.rupaka.python.PythonFrames frames, com.ash.drishtiplatform.rupaka.python.PythonTestRuns tests, ItemService bi, BiReportService reports,
             com.ash.drishtiplatform.framework.server.analytics.host.transform.TransformProperties transform) {
         return new com.ash.drishtiplatform.rupaka.python.PythonController(items, runs, frames, tests, bi, reports, transform);
     }
@@ -195,12 +195,12 @@ public class RupakaConfiguration {
     }
 
     @Bean
-    public com.ash.drishtiplatform.rupaka.board.BiBoardService biBoardService(BiService bi, BiReportService reports) {
+    public com.ash.drishtiplatform.rupaka.board.BiBoardService biBoardService(ItemService bi, BiReportService reports) {
         return new com.ash.drishtiplatform.rupaka.board.BiBoardService(bi, reports);
     }
 
     @Bean
-    public com.ash.drishtiplatform.rupaka.theme.ThemeService biThemeService(BiService bi, BiReportService reports) {
+    public com.ash.drishtiplatform.rupaka.theme.ThemeService biThemeService(ItemService bi, BiReportService reports) {
         com.ash.drishtiplatform.rupaka.theme.ThemeService themes = new com.ash.drishtiplatform.rupaka.theme.ThemeService(bi);
         reports.themes(themes);                                                  // a report's theme item, resolved for its viewer (R6)
         return themes;                                                           // its controller (ThemeController) is a scanned @RestController
@@ -213,7 +213,7 @@ public class RupakaConfiguration {
 
     @Bean
     public com.ash.drishtiplatform.rupaka.ai.BiAiService biAiService(com.ash.drishtiplatform.ai.api.llm.LLMFactory gateway, com.ash.drishtiplatform.framework.server.ai.AiProperties ai,
-            com.ash.drishtiplatform.rupaka.ai.BiAiProperties props, BiService bi, BiReportService reports, DatasetService datasets, AuditLog audit) {
+            com.ash.drishtiplatform.rupaka.ai.BiAiProperties props, ItemService bi, BiReportService reports, DatasetService datasets, AuditLog audit) {
         return new com.ash.drishtiplatform.rupaka.ai.BiAiService(gateway.gateway().factory(java.time.Duration.ofSeconds(props.timeoutSeconds())), ai, props, bi, reports,
                 datasets, audit);
     }
@@ -229,7 +229,7 @@ public class RupakaConfiguration {
     }
 
     @Bean
-    public BiGovernance biGovernance(BiService bi, BiStore store, BiAccess access, ImpactAnalyzer impact, BiGovProperties gov, PackRegistry packs, DatasetService datasets,
+    public BiGovernance biGovernance(ItemService bi, ItemStore store, ItemAccess access, ImpactAnalyzer impact, ItemGovProperties gov, PackRegistry packs, DatasetService datasets,
             ConnectorSource sources, org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.server.analytics.host.mq.LayerLineage> lineage) {
         BiGovernance g = new BiGovernance(bi, store, access, impact, gov, packs, datasets, sources);
         lineage.ifAvailable(g::layered);                                // the model layer's items answer the lineage and impact of governance
@@ -237,7 +237,7 @@ public class RupakaConfiguration {
     }
 
     @Bean
-    public ExpectedValueRunner expectedValueRunner(BiService bi, DatasetService datasets, BiReportService reports, AuditLog audit,
+    public ExpectedValueRunner expectedValueRunner(ItemService bi, DatasetService datasets, BiReportService reports, AuditLog audit,
             org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.server.analytics.host.sql.SqlService> sqlService,
             org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.framework.server.analytics.host.sql.SqlProperties> sqlProps, ModelCatalog catalog,
             org.springframework.beans.factory.ObjectProvider<com.ash.drishtiplatform.rupaka.report.SutraAsk> sutraAsk) {
@@ -256,7 +256,7 @@ public class RupakaConfiguration {
     }
 
     @Bean
-    public BiGovController biGovController(BiGovernance gov, BiBundles bundles, BiService bi, ExpectedValueRunner tests) {
+    public BiGovController biGovController(BiGovernance gov, BiBundles bundles, ItemService bi, ExpectedValueRunner tests) {
         return new BiGovController(gov, bundles, bi, tests);
     }
 
@@ -318,7 +318,7 @@ public class RupakaConfiguration {
 
     /** The board tiles that notify, as alerts (the platform's port). */
     @Bean
-    public com.ash.drishtiplatform.rupaka.alerts.BoardAlertSource boardAlertSource(BiService bi, UserService users, com.ash.drishtiplatform.framework.server.collab.Principals principals,
+    public com.ash.drishtiplatform.rupaka.alerts.BoardAlertSource boardAlertSource(ItemService bi, UserService users, com.ash.drishtiplatform.framework.server.collab.Principals principals,
             com.ash.drishtiplatform.framework.server.alerts.AlertProperties props) {
         return new com.ash.drishtiplatform.rupaka.alerts.BoardAlertSource(bi, users, principals, props, java.time.Clock.systemUTC());
     }

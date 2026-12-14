@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.rupaka.report.migrate;
 
-import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
+import com.ash.drishtiplatform.framework.server.model.dataset.Dataset;
 import com.ash.drishtiplatform.rupaka.report.Report;
 import java.util.Collection;
 import java.util.Map;

@@ -32,7 +32,7 @@ import java.util.Map;
  * @param dates the business dates the report reads (null: each query reads the latest date)
  * @param layouts per device class ({@code phone}: 640 px and narrower; {@code tablet}: 1024 px and narrower), per page id, how the page is arranged; empty: the automatic
  *        one column on a phone and the grid on a tablet
- * @param tests expected values Check and publishing run ({@link com.ash.drishtiplatform.framework.server.bi.dataset.ExpectedValue}); empty when the report declares none
+ * @param tests expected values Check and publishing run ({@link com.ash.drishtiplatform.framework.server.model.dataset.ExpectedValue}); empty when the report declares none
  * @param links which fields of different datasets mean the same thing, so a slicer or a selection on one filters the visuals of the others (ARCHITECTURE.md §28 › Rūpaka: the original design and every phase as built, section 20.10)
  * @param board the settings of the report's board pages ({@code layout: board}, R7): {@code rotate} (kiosk rotation, "20s") and {@code notify} (the tile alerts'
  *        default notification), as written; empty when the report has none
@@ -40,12 +40,12 @@ import java.util.Map;
  *        dates ({@link StatementSpec}), as written; empty when the report has none
  */
 public record Report(String name, int version, String title, String description, boolean sample, String dataset, Map<String, String> theme, Dates dates, List<Filter> filters,
-        List<Page> pages, List<Bookmark> bookmarks, Map<String, Map<String, PhonePage>> layouts, List<Link> links, List<com.ash.drishtiplatform.framework.server.bi.dataset.ExpectedValue> tests,
+        List<Page> pages, List<Bookmark> bookmarks, Map<String, Map<String, PhonePage>> layouts, List<Link> links, List<com.ash.drishtiplatform.framework.server.model.dataset.ExpectedValue> tests,
         Map<String, LocalMeasure> measures, String perspective, Map<String, Object> board, Map<String, Object> statement, String asOf, String selection) {
 
     /** A report without an {@code as-of} rule: each table at its own latest date on or before the asked one. */
     public Report(String name, int version, String title, String description, boolean sample, String dataset, Map<String, String> theme, Dates dates, List<Filter> filters,
-            List<Page> pages, List<Bookmark> bookmarks, Map<String, Map<String, PhonePage>> layouts, List<Link> links, List<com.ash.drishtiplatform.framework.server.bi.dataset.ExpectedValue> tests,
+            List<Page> pages, List<Bookmark> bookmarks, Map<String, Map<String, PhonePage>> layouts, List<Link> links, List<com.ash.drishtiplatform.framework.server.model.dataset.ExpectedValue> tests,
             Map<String, LocalMeasure> measures, String perspective, Map<String, Object> board, Map<String, Object> statement) {
         this(name, version, title, description, sample, dataset, theme, dates, filters, pages, bookmarks, layouts, links, tests, measures, perspective, board, statement, AsOfRule.PER_TABLE, null);
     }
@@ -65,14 +65,14 @@ public record Report(String name, int version, String title, String description,
 
     /** Compatibility: a report without statement settings. */
     public Report(String name, int version, String title, String description, boolean sample, String dataset, Map<String, String> theme, Dates dates, List<Filter> filters,
-            List<Page> pages, List<Bookmark> bookmarks, Map<String, Map<String, PhonePage>> layouts, List<Link> links, List<com.ash.drishtiplatform.framework.server.bi.dataset.ExpectedValue> tests,
+            List<Page> pages, List<Bookmark> bookmarks, Map<String, Map<String, PhonePage>> layouts, List<Link> links, List<com.ash.drishtiplatform.framework.server.model.dataset.ExpectedValue> tests,
             Map<String, LocalMeasure> measures, String perspective, Map<String, Object> board) {
         this(name, version, title, description, sample, dataset, theme, dates, filters, pages, bookmarks, layouts, links, tests, measures, perspective, board, Map.of());
     }
 
     /** Compatibility: a report without board settings. */
     public Report(String name, int version, String title, String description, boolean sample, String dataset, Map<String, String> theme, Dates dates, List<Filter> filters,
-            List<Page> pages, List<Bookmark> bookmarks, Map<String, Map<String, PhonePage>> layouts, List<Link> links, List<com.ash.drishtiplatform.framework.server.bi.dataset.ExpectedValue> tests,
+            List<Page> pages, List<Bookmark> bookmarks, Map<String, Map<String, PhonePage>> layouts, List<Link> links, List<com.ash.drishtiplatform.framework.server.model.dataset.ExpectedValue> tests,
             Map<String, LocalMeasure> measures, String perspective) {
         this(name, version, title, description, sample, dataset, theme, dates, filters, pages, bookmarks, layouts, links, tests, measures, perspective, Map.of());
     }
@@ -84,7 +84,7 @@ public record Report(String name, int version, String title, String description,
 
     /** Compatibility: a report without local measures or perspective. */
     public Report(String name, int version, String title, String description, boolean sample, String dataset, Map<String, String> theme, Dates dates, List<Filter> filters,
-            List<Page> pages, List<Bookmark> bookmarks, Map<String, Map<String, PhonePage>> layouts, List<Link> links, List<com.ash.drishtiplatform.framework.server.bi.dataset.ExpectedValue> tests) {
+            List<Page> pages, List<Bookmark> bookmarks, Map<String, Map<String, PhonePage>> layouts, List<Link> links, List<com.ash.drishtiplatform.framework.server.model.dataset.ExpectedValue> tests) {
         this(name, version, title, description, sample, dataset, theme, dates, filters, pages, bookmarks, layouts, links, tests, Map.of(), null);
     }
 
@@ -407,7 +407,7 @@ public record Report(String name, int version, String title, String description,
             }).toList());
         }
         if (!tests.isEmpty()) {
-            m.put("tests", tests.stream().map(com.ash.drishtiplatform.framework.server.bi.dataset.ExpectedValue::toMap).toList());
+            m.put("tests", tests.stream().map(com.ash.drishtiplatform.framework.server.model.dataset.ExpectedValue::toMap).toList());
         }
         if (!links.isEmpty()) {
             m.put("links", links.stream().map(l -> Map.of("fields", l.fields())).toList());

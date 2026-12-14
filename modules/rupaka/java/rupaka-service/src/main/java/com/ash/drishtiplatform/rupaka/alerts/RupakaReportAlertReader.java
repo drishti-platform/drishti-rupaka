@@ -89,7 +89,7 @@ public final class RupakaReportAlertReader implements ReportAlertReader {
         if (python == null) {
             return null;
         }
-        com.ash.drishtiplatform.framework.server.bi.dataset.Dataset.Measure pm = python.pythonMeasure(who, s.dataset(), s.measure());
+        com.ash.drishtiplatform.framework.server.model.dataset.Dataset.Measure pm = python.pythonMeasure(who, s.dataset(), s.measure());
         return pm == null ? null : python.ofDataset(who, s.dataset(), pm, s.filters(), date);
     }
 

@@ -17,7 +17,7 @@ package com.ash.drishtiplatform.rupaka.report;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
+import com.ash.drishtiplatform.framework.server.model.dataset.Dataset;
 import java.io.IOException;
 import java.time.Instant;
 import java.time.LocalDate;

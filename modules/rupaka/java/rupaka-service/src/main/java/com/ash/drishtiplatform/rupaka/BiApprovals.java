@@ -15,11 +15,11 @@
  */
 package com.ash.drishtiplatform.rupaka;
 
-import com.ash.drishtiplatform.framework.server.bi.BiService;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
 import com.ash.drishtiplatform.api.kernel.approvals.ApprovalSource;
 import com.ash.drishtiplatform.api.kernel.security.Principal;
+import com.ash.drishtiplatform.framework.server.items.ItemService;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -28,17 +28,17 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
 
 /**
- * BI items (datasets, models, reports, boards) proposed for review in the Approvals queue. The rules are {@link BiService}'s: a bi-steward,
+ * BI items (datasets, models, reports, boards) proposed for review in the Approvals queue. The rules are {@link ItemService}'s: a bi-steward,
  * or a member of the workspace whose role has the approve power, decides; with four eyes on, never the person who proposed it. The effect
  * is the governance impact: the published reports a change would break or alter.
  */
 @Component
 public class BiApprovals implements ApprovalSource {
 
-    private final ObjectProvider<BiService> bi;
+    private final ObjectProvider<ItemService> bi;
     private final ObjectProvider<BiGovernance> gov;
 
-    public BiApprovals(ObjectProvider<BiService> bi, ObjectProvider<BiGovernance> gov) {
+    public BiApprovals(ObjectProvider<ItemService> bi, ObjectProvider<BiGovernance> gov) {
         this.bi = bi;
         this.gov = gov;
     }
@@ -65,7 +65,7 @@ public class BiApprovals implements ApprovalSource {
 
     @Override
     public List<Item> items(Principal p, int limit) {
-        BiService s = bi.getIfAvailable();
+        ItemService s = bi.getIfAvailable();
         if (s == null) {
             return List.of();
         }
@@ -101,7 +101,7 @@ public class BiApprovals implements ApprovalSource {
     @Override
     @SuppressWarnings("unchecked")
     public Detail detail(String id, Principal p) {
-        BiService s = need(bi.getIfAvailable());
+        ItemService s = need(bi.getIfAvailable());
         Map<String, Object> view = s.item(p, id, false);
         Map<String, Object> review = need(gov.getIfAvailable()).review(p, id);
         Map<String, Object> diff = new LinkedHashMap<>();
@@ -143,7 +143,7 @@ public class BiApprovals implements ApprovalSource {
 
     @Override
     public Item decide(String id, String action, String comment, Map<String, Object> params, Principal p) {
-        BiService s = need(bi.getIfAvailable());
+        ItemService s = need(bi.getIfAvailable());
         boolean force = Boolean.TRUE.equals(params.get("force"));
         switch (action) {
             case "approve" -> s.approve(p, id, comment, force, Boolean.TRUE.equals(params.get("applyRenames")));

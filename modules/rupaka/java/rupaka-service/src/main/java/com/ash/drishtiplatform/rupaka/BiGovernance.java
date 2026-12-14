@@ -15,27 +15,30 @@
  */
 package com.ash.drishtiplatform.rupaka;
 
-import com.ash.drishtiplatform.framework.server.bi.BiGovProperties;
-import com.ash.drishtiplatform.framework.server.bi.BiAccess;
-import com.ash.drishtiplatform.framework.server.bi.BiFolder;
-import com.ash.drishtiplatform.framework.server.bi.BiService;
+import com.ash.drishtiplatform.api.analytics.ModelQuery;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
-import com.ash.drishtiplatform.framework.identity.bi.BiStore;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
+import com.ash.drishtiplatform.framework.identity.items.ItemStore;
 import com.ash.drishtiplatform.framework.packs.Pack;
 import com.ash.drishtiplatform.framework.packs.PackRegistry;
-import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
-import com.ash.drishtiplatform.framework.server.bi.dataset.DatasetParser;
-import com.ash.drishtiplatform.api.analytics.ModelQuery;
-import com.ash.drishtiplatform.rupaka.gov.ImpactAnalyzer;
-import com.ash.drishtiplatform.framework.server.bi.mq.QueryResult;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.ConnectorSource;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.DatasetService;
 import com.ash.drishtiplatform.framework.server.governance.LineDiff;
+import com.ash.drishtiplatform.framework.server.items.ItemAccess;
+import com.ash.drishtiplatform.framework.server.items.ItemFolder;
+import com.ash.drishtiplatform.framework.server.items.ItemGovProperties;
+import com.ash.drishtiplatform.framework.server.items.ItemService;
+import com.ash.drishtiplatform.framework.server.model.dataset.Dataset;
+import com.ash.drishtiplatform.framework.server.model.dataset.DatasetParser;
+import com.ash.drishtiplatform.framework.server.model.mq.Layered;
+import com.ash.drishtiplatform.framework.server.model.mq.QueryResult;
+import com.ash.drishtiplatform.rupaka.gov.ImpactAnalyzer;
 import com.ash.drishtiplatform.rupaka.gov.Surface;
 import com.ash.drishtiplatform.rupaka.report.DatasetSet;
 import com.ash.drishtiplatform.rupaka.report.Report;
 import com.ash.drishtiplatform.rupaka.report.ReportParser;
 import com.ash.drishtiplatform.rupaka.report.ReportValidator;
-import com.ash.drishtiplatform.api.kernel.security.Principal;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -43,28 +46,25 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
-import com.ash.drishtiplatform.framework.server.bi.mq.Layered;
-import com.ash.drishtiplatform.framework.server.analytics.host.query.ConnectorSource;
-import com.ash.drishtiplatform.framework.server.analytics.host.query.DatasetService;
 
 /**
  * The read side of publishing and governance (docs/guides/bi/README.md): the history of saved states, the side-by-side diff, what a reviewer is shown
- * (diff, Check results, a data preview), lineage and impact. Every answer starts from {@link BiService#readable}: a person sees the history and drafts of
+ * (diff, Check results, a data preview), lineage and impact. Every answer starts from {@link ItemService#readable}: a person sees the history and drafts of
  * what their workspace role lets them edit (a steward also what is proposed for review), the published text of what they may read, and the names of
  * other reports only where they could open them.
  */
 public final class BiGovernance {
 
-    private final BiService bi;
-    private final BiStore store;
-    private final BiAccess access;
+    private final ItemService bi;
+    private final ItemStore store;
+    private final ItemAccess access;
     private final ImpactAnalyzer impact;
-    private final BiGovProperties props;
+    private final ItemGovProperties props;
     private final PackRegistry packs;
     private final DatasetService datasets;
     private final ConnectorSource sources;
 
-    public BiGovernance(BiService bi, BiStore store, BiAccess access, ImpactAnalyzer impact, BiGovProperties props, PackRegistry packs, DatasetService datasets,
+    public BiGovernance(ItemService bi, ItemStore store, ItemAccess access, ImpactAnalyzer impact, ItemGovProperties props, PackRegistry packs, DatasetService datasets,
             ConnectorSource sources) {
         this.sources = sources;
         this.bi = bi;
@@ -78,16 +78,16 @@ public final class BiGovernance {
 
     // ---- who may see drafts ----------------------------------------------------------------------------------------------
 
-    private boolean draftsVisible(Principal p, BiStore.Item i) {
-        if (BiFolder.isShipped(i.id())) {
+    private boolean draftsVisible(Principal p, ItemStore.Item i) {
+        if (ItemFolder.isShipped(i.id())) {
             return false;
         }
-        return BiAccess.rank(bi.roleIn(bi.workspaceOf(i.workspace()), p)) >= BiAccess.rank("contributor")
+        return ItemAccess.rank(bi.roleIn(bi.workspaceOf(i.workspace()), p)) >= ItemAccess.rank("contributor")
                 || i.status().equals("proposed") && access.has(p, com.ash.drishtiplatform.rupaka.RupakaPermissions.STEWARD);
     }
 
-    private BiStore.Item drafts(Principal p, String id, String what) {
-        BiStore.Item i = bi.readableForGovernance(p, id);
+    private ItemStore.Item drafts(Principal p, String id, String what) {
+        ItemStore.Item i = bi.readableForGovernance(p, id);
         if (!draftsVisible(p, i)) {
             throw new DrishtiException(ErrorCode.BI_FORBIDDEN, what + " is for people who may edit '" + i.title() + "' (and, while it is proposed, for stewards); the published versions are open to you");
         }
@@ -98,11 +98,11 @@ public final class BiGovernance {
 
     /** The saved states of an item, newest first, with who saved each and when, and the published versions among them; the governance events beside them. */
     public Map<String, Object> history(Principal p, String id) {
-        BiStore.Item i = drafts(p, id, "the history of saved states");
-        List<BiStore.Revision> revisions = store.revisions(id);
+        ItemStore.Item i = drafts(p, id, "the history of saved states");
+        List<ItemStore.Revision> revisions = store.revisions(id);
         List<Map<String, Object>> rows = new ArrayList<>();
         for (int k = 0; k < revisions.size(); k++) {
-            BiStore.Revision r = revisions.get(k);
+            ItemStore.Revision r = revisions.get(k);
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("seq", r.seq());
             m.put("message", r.message());
@@ -121,7 +121,7 @@ public final class BiGovernance {
         out.put("publishedVersion", i.publishedVersion());
         out.put("revisions", rows);
         out.put("events", events(id));
-        out.put("canRestore", BiAccess.rank(bi.roleIn(bi.workspaceOf(i.workspace()), p)) >= BiAccess.rank("contributor") && !i.status().equals("proposed") && access.has(p, com.ash.drishtiplatform.rupaka.RupakaPermissions.AUTHOR));
+        out.put("canRestore", ItemAccess.rank(bi.roleIn(bi.workspaceOf(i.workspace()), p)) >= ItemAccess.rank("contributor") && !i.status().equals("proposed") && access.has(p, com.ash.drishtiplatform.rupaka.RupakaPermissions.AUTHOR));
         return out;
     }
 
@@ -140,7 +140,7 @@ public final class BiGovernance {
 
     public Map<String, Object> revision(Principal p, String id, int seq) {
         drafts(p, id, "a saved state");
-        BiStore.Revision r = store.revision(id, seq).orElseThrow(() -> new DrishtiException(ErrorCode.BI_NOT_FOUND, "no saved state " + seq + " of '" + id + "'"));
+        ItemStore.Revision r = store.revision(id, seq).orElseThrow(() -> new DrishtiException(ErrorCode.BI_NOT_FOUND, "no saved state " + seq + " of '" + id + "'"));
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("seq", r.seq());
         m.put("message", r.message());
@@ -156,7 +156,7 @@ public final class BiGovernance {
 
     private record Side(String ref, String label, String body) {}
 
-    private Side side(Principal p, BiStore.Item i, String ref) {
+    private Side side(Principal p, ItemStore.Item i, String ref) {
         String r = ref == null || ref.isBlank() ? "draft" : ref.trim().toLowerCase(java.util.Locale.ROOT);
         try {
             if (r.equals("draft")) {
@@ -172,19 +172,19 @@ public final class BiGovernance {
             }
             if (r.matches("v\\d{1,6}")) {
                 int n = Integer.parseInt(r.substring(1));
-                if (BiFolder.isShipped(i.id())) {
+                if (ItemFolder.isShipped(i.id())) {
                     if (n != i.publishedVersion()) {
                         throw new DrishtiException(ErrorCode.BI_NOT_FOUND, "shipped content keeps only its current version (" + i.publishedVersion() + ")");
                     }
                     return new Side(r, "the file", i.body());
                 }
-                BiStore.Version v = store.version(i.id(), n).orElseThrow(() -> new DrishtiException(ErrorCode.BI_NOT_FOUND, "'" + i.title() + "' has no version " + n));
+                ItemStore.Version v = store.version(i.id(), n).orElseThrow(() -> new DrishtiException(ErrorCode.BI_NOT_FOUND, "'" + i.title() + "' has no version " + n));
                 return new Side(r, "published version " + n, v.body());
             }
             if (r.matches("r\\d{1,6}")) {
                 int n = Integer.parseInt(r.substring(1));
                 drafts(p, i.id(), "a saved state");
-                BiStore.Revision v = store.revision(i.id(), n).orElseThrow(() -> new DrishtiException(ErrorCode.BI_NOT_FOUND, "'" + i.title() + "' has no saved state " + n));
+                ItemStore.Revision v = store.revision(i.id(), n).orElseThrow(() -> new DrishtiException(ErrorCode.BI_NOT_FOUND, "'" + i.title() + "' has no saved state " + n));
                 return new Side(r, "saved state " + n + " (" + v.author() + ")", v.body());
             }
         } catch (NumberFormatException e) {
@@ -195,7 +195,7 @@ public final class BiGovernance {
 
     /** The YAML of two states side by side: {@code from} and {@code to} are {@code draft}, {@code published}, {@code vN} or {@code rN}. */
     public Map<String, Object> diff(Principal p, String id, String from, String to) {
-        BiStore.Item i = bi.readableForGovernance(p, id);
+        ItemStore.Item i = bi.readableForGovernance(p, id);
         Side a = side(p, i, from == null || from.isBlank() ? "published" : from);
         Side b = side(p, i, to == null || to.isBlank() ? "draft" : to);
         Map<String, Object> m = new LinkedHashMap<>();
@@ -210,7 +210,7 @@ public final class BiGovernance {
 
     /** What a reviewer is shown: the diff of the draft against the published version, the Check results, what the change would break, a data preview. */
     public Map<String, Object> review(Principal p, String id) {
-        BiStore.Item i = drafts(p, id, "the review page");
+        ItemStore.Item i = drafts(p, id, "the review page");
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("id", id);
         m.put("title", i.title());
@@ -225,12 +225,12 @@ public final class BiGovernance {
         m.put("check", check(i));
         m.put("impact", impactMap(p, i, impactOf(i, null)));
         m.put("preview", preview(p, i));
-        m.put("mayDecide", i.status().equals("proposed") && BiAccess.rank(bi.roleIn(bi.workspaceOf(i.workspace()), p)) >= 0 || access.has(p, com.ash.drishtiplatform.rupaka.RupakaPermissions.STEWARD));
+        m.put("mayDecide", i.status().equals("proposed") && ItemAccess.rank(bi.roleIn(bi.workspaceOf(i.workspace()), p)) >= 0 || access.has(p, com.ash.drishtiplatform.rupaka.RupakaPermissions.STEWARD));
         return m;
     }
 
     /** The problems Check finds in the draft: a dataset's structure, expressions and references; a report's structure and names against its dataset. */
-    Map<String, Object> check(BiStore.Item i) {
+    Map<String, Object> check(ItemStore.Item i) {
         List<Map<String, Object>> problems = new ArrayList<>();
         boolean ok = true;
         if (isTable(i.kind()) && !i.body().isBlank()) {
@@ -247,7 +247,7 @@ public final class BiGovernance {
             if (r.report() != null && r.report().model() != null) {
                 // a report on a model: its names are checked against the model when it is drawn and published (the report service's draw check)
             } else if (r.report() != null) {
-                BiStore.Item dsItem = impact.datasetOf(i.body());
+                ItemStore.Item dsItem = impact.datasetOf(i.body());
                 Dataset ds = dsItem == null ? null : DatasetParser.parse(impact.publishedBody(dsItem) != null ? impact.publishedBody(dsItem) : dsItem.body()).dataset();
                 if (ds != null) {
                     all.addAll(ReportValidator.check(r.report(), ds, setsOf(r.report(), dsItem, ds)));
@@ -264,7 +264,7 @@ public final class BiGovernance {
         return m;
     }
 
-    private Map<String, Object> preview(Principal p, BiStore.Item i) {
+    private Map<String, Object> preview(Principal p, ItemStore.Item i) {
         Map<String, Object> m = new LinkedHashMap<>();
         try {
             if (isTable(i.kind())) {
@@ -282,7 +282,7 @@ public final class BiGovernance {
             }
             if ("report".equals(i.kind())) {
                 Report rep = ReportParser.parse(i.body()).report();
-                BiStore.Item dsItem = rep == null ? null : impact.datasetOf(i.body());
+                ItemStore.Item dsItem = rep == null ? null : impact.datasetOf(i.body());
                 Dataset ds = dsItem == null ? null : DatasetParser.parse(impact.publishedBody(dsItem) != null ? impact.publishedBody(dsItem) : dsItem.body()).dataset();
                 if (ds == null) {
                     m.put("available", false);
@@ -301,8 +301,8 @@ public final class BiGovernance {
                 return previewMap(r, "a sample of the data the report reads (dataset '" + dsItem.title() + "')");
             }
             if ("model".equals(i.kind())) {                                   // a model: the first rows of its first fact table, as the reviewer reads it
-                com.ash.drishtiplatform.framework.server.bi.layer.ModelDef md = com.ash.drishtiplatform.framework.server.bi.layer.ModelDefParser.parse(i.body()).model();
-                java.util.Optional<BiStore.Item> fact = md == null ? java.util.Optional.empty() : md.datasets().values().stream()
+                com.ash.drishtiplatform.framework.server.model.layer.ModelDef md = com.ash.drishtiplatform.framework.server.model.layer.ModelDefParser.parse(i.body()).model();
+                java.util.Optional<ItemStore.Item> fact = md == null ? java.util.Optional.empty() : md.datasets().values().stream()
                         .sorted(java.util.Comparator.comparing(u -> "fact".equals(u.role()) ? 0 : 1)).map(u -> bi.datasetNamed(u.dataset()))
                         .flatMap(java.util.Optional::stream).filter(t -> isTable(t.kind())).findFirst();
                 if (fact.isPresent()) {
@@ -333,7 +333,7 @@ public final class BiGovernance {
      * What a change to a dataset breaks. {@code remove} names fields ({@code table.column}) or measures to take away from the published dataset; null:
      * the change the draft would make (draft against published).
      */
-    ImpactAnalyzer.Result impactOf(BiStore.Item dataset, List<String> remove) {
+    ImpactAnalyzer.Result impactOf(ItemStore.Item dataset, List<String> remove) {
         if (!isTable(dataset.kind())) {
             return new ImpactAnalyzer.Result(new Surface.Change(List.of(), List.of(), List.of(), List.of(), List.of()), List.of(), List.of());
         }
@@ -374,7 +374,7 @@ public final class BiGovernance {
         return m;
     }
 
-    private Map<String, Object> impactMap(Principal p, BiStore.Item dataset, ImpactAnalyzer.Result res) {
+    private Map<String, Object> impactMap(Principal p, ItemStore.Item dataset, ImpactAnalyzer.Result res) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("change", res.change().toMap());
         m.put("breaksPublished", res.breaksPublished());
@@ -412,7 +412,7 @@ public final class BiGovernance {
 
     /** "What breaks if I remove field X" or, without {@code remove}, "what breaks if I publish this dataset's draft". */
     public Map<String, Object> impact(Principal p, String id, List<String> remove) {
-        BiStore.Item i = bi.readableForGovernance(p, id);
+        ItemStore.Item i = bi.readableForGovernance(p, id);
         Map<String, Object> layer = layered == null ? null : layered.impact(p, i, remove);
         if (layer != null && isTable(i.kind())) {
             // a table: the models that read it (the layer's answer) and the reports that read it directly (what a publish is held by), in one answer
@@ -441,8 +441,8 @@ public final class BiGovernance {
      * a report has the boards that show it. Only items the caller may read are named; the count is of those. Nothing else in BI depends on a board or a notebook.
      */
     public Map<String, Object> dependants(Principal p, String id) {
-        BiStore.Item i = bi.readableForGovernance(p, id);
-        List<BiStore.Item> found = new ArrayList<>();
+        ItemStore.Item i = bi.readableForGovernance(p, id);
+        List<ItemStore.Item> found = new ArrayList<>();
         if ("model".equals(i.kind()) && layered != null) {                    // a model: what reads it, as its lineage says (reports, notebooks, tables on it)
             Object down = layered.lineage(p, i).get("downstream");
             if (down instanceof List<?> l) {
@@ -460,7 +460,7 @@ public final class BiGovernance {
             found.addAll(impact.reportsOn(i));
             found.addAll(impact.dependentsOn(i));
         } else if ("report".equals(i.kind())) {
-            for (BiStore.Item b : impact.boards()) {
+            for (ItemStore.Item b : impact.boards()) {
                 String body = impact.publishedBody(b) != null ? impact.publishedBody(b) : b.body();
                 if (impact.reportsOf(body).stream().anyMatch(r -> r.id().equals(i.id())) || impact.reportsOf(b.body()).stream().anyMatch(r -> r.id().equals(i.id()))) {
                     found.add(b);
@@ -479,7 +479,7 @@ public final class BiGovernance {
 
     /** The dataset change a draft of this item would make, for the dataset's Check (the Model view): same answer as {@link #impact} for the saved draft with a given text. */
     public Map<String, Object> impactOfText(Principal p, String id, String yaml) {
-        BiStore.Item i = bi.readableForGovernance(p, id);
+        ItemStore.Item i = bi.readableForGovernance(p, id);
         if (!isTable(i.kind())) {
             return Map.of("applies", false);
         }
@@ -497,7 +497,7 @@ public final class BiGovernance {
     }
 
     /** The datasets a report reads, for checking it: the report's own ({@code home}) and the ones its visuals name, as published (else the draft). */
-    private DatasetSet setsOf(Report report, BiStore.Item homeItem, Dataset home) {
+    private DatasetSet setsOf(Report report, ItemStore.Item homeItem, Dataset home) {
         DatasetSet sets = DatasetSet.single(report.dataset(), homeItem, home);
         for (String ref : report.datasets()) {
             if (sets.of(ref) == null) {
@@ -520,7 +520,7 @@ public final class BiGovernance {
             m.put("table", in.alias());
             m.put("kind", "dataset");
             m.put("dataset", in.dataset());
-            BiStore.Item item = impact.datasetNamed(in.dataset()).orElse(null);
+            ItemStore.Item item = impact.datasetNamed(in.dataset()).orElse(null);
             m.put("id", item == null ? null : item.id());
             m.put("title", item == null || !bi.canRead(p, item) && !item.isPublished() ? null : item.title());
             m.put("by", in.by().stream().map(Dataset.Named::source).toList());
@@ -553,7 +553,7 @@ public final class BiGovernance {
         return out;
     }
 
-    private Map<String, Object> itemRef(Principal p, BiStore.Item x) {
+    private Map<String, Object> itemRef(Principal p, ItemStore.Item x) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("id", x.id());
         m.put("title", x.title());
@@ -604,7 +604,7 @@ public final class BiGovernance {
 
     /** Where an item comes from and what depends on it: a dataset's pack kinds and connectors and the reports that read it; a report's dataset, fields and measures. */
     public Map<String, Object> lineage(Principal p, String id) {
-        BiStore.Item i = bi.readableForGovernance(p, id);
+        ItemStore.Item i = bi.readableForGovernance(p, id);
         Map<String, Object> layer = layered == null ? null : layered.lineage(p, i);
         if (layer != null && isTable(i.kind())) {
             return withSources(p, merged(layer, readersOf(p, i)));
@@ -645,7 +645,7 @@ public final class BiGovernance {
     }
 
     /** The lineage BI draws from the items: a table's pack kinds and connectors and the reports that read it; a report's table, fields and measures. */
-    private Map<String, Object> readersOf(Principal p, BiStore.Item i) {
+    private Map<String, Object> readersOf(Principal p, ItemStore.Item i) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("item", itemRef(p, i));
         if (isTable(i.kind())) {
@@ -655,7 +655,7 @@ public final class BiGovernance {
             List<Map<String, Object>> down = new ArrayList<>();
             int hidden = 0;
             Set<String> tablesAll = ds == null ? Set.of() : ds.tables().keySet();
-            for (BiStore.Item r : impact.reportsOn(i)) {
+            for (ItemStore.Item r : impact.reportsOn(i)) {
                 if (!bi.canRead(p, r)) {
                     hidden++;
                     continue;
@@ -666,7 +666,7 @@ public final class BiGovernance {
                 rm.put("uses", rep == null ? Map.of() : Surface.used(Surface.refs(rep, tablesAll, ref -> impact.refersTo(ref, i))));
                 down.add(rm);
             }
-            for (BiStore.Item d : impact.dependentsOn(i)) {                 // composed and derived datasets built from this one
+            for (ItemStore.Item d : impact.dependentsOn(i)) {                 // composed and derived datasets built from this one
                 if (!bi.canRead(p, d)) {
                     hidden++;
                     continue;
@@ -682,7 +682,7 @@ public final class BiGovernance {
         } else if ("report".equals(i.kind())) {
             String body = bi.bodyFor(p, i);
             Report rep = ReportParser.parse(body).report();
-            BiStore.Item dsItem = rep == null ? null : impact.datasetOf(body);
+            ItemStore.Item dsItem = rep == null ? null : impact.datasetOf(body);
             if (rep == null) {
                 m.put("note", "the report's YAML does not parse, so its lineage cannot be drawn");
             } else if (dsItem == null) {

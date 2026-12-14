@@ -16,21 +16,21 @@
 package com.ash.drishtiplatform.rupaka.report.migrate;
 
 import com.ash.drishtiplatform.api.analytics.ModelQuery;
-import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
-import com.ash.drishtiplatform.framework.server.bi.dataset.ExpectedValue;
-import com.ash.drishtiplatform.rachana.analytic.AnalyticPages;
+import com.ash.drishtiplatform.framework.server.model.dataset.Dataset;
+import com.ash.drishtiplatform.framework.server.model.dataset.ExpectedValue;
 import com.ash.drishtiplatform.rachana.analytic.Analytic;
+import com.ash.drishtiplatform.rachana.analytic.AnalyticPages;
 import com.ash.drishtiplatform.rachana.analytic.Lowering;
 import com.ash.drishtiplatform.rachana.model.Panel;
 import com.ash.drishtiplatform.rachana.model.Sutra;
 import com.ash.drishtiplatform.rupaka.report.BiReportProperties;
 import com.ash.drishtiplatform.rupaka.report.DatasetSet;
-import com.ash.drishtiplatform.rupaka.report.SutraPlans;
 import com.ash.drishtiplatform.rupaka.report.FieldParams;
 import com.ash.drishtiplatform.rupaka.report.LoweredHost;
 import com.ash.drishtiplatform.rupaka.report.Report;
 import com.ash.drishtiplatform.rupaka.report.ReportParser;
 import com.ash.drishtiplatform.rupaka.report.ReportState;
+import com.ash.drishtiplatform.rupaka.report.SutraPlans;
 import com.ash.drishtiplatform.rupaka.report.VisualCatalogue;
 import com.ash.drishtiplatform.rupaka.report.VisualQueries;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -90,10 +90,10 @@ final class FoldCompare {
     private int runs;
     private String execNote = "";
 
-    private final Map<String, com.ash.drishtiplatform.framework.server.bi.layer.ModelDef.Parameter> params;
+    private final Map<String, com.ash.drishtiplatform.framework.server.model.layer.ModelDef.Parameter> params;
     private final Map<String, String> paramControls;
 
-    private FoldCompare(Report old, Sutra sutra, Migration migration, Dataset ds, Map<String, com.ash.drishtiplatform.framework.server.bi.layer.ModelDef.Parameter> params) {
+    private FoldCompare(Report old, Sutra sutra, Migration migration, Dataset ds, Map<String, com.ash.drishtiplatform.framework.server.model.layer.ModelDef.Parameter> params) {
         this.old = old;
         this.sutra = sutra;
         this.migration = migration;
@@ -103,11 +103,11 @@ final class FoldCompare {
     }
 
     /** The model's parameters (the field parameters a well may name), empty when the model does not read. */
-    private static Map<String, com.ash.drishtiplatform.framework.server.bi.layer.ModelDef.Parameter> parametersOf(FoldDatasets.Texts texts) {
+    private static Map<String, com.ash.drishtiplatform.framework.server.model.layer.ModelDef.Parameter> parametersOf(FoldDatasets.Texts texts) {
         if (texts.model() == null) {
             return Map.of();
         }
-        var r = com.ash.drishtiplatform.framework.server.bi.layer.ModelDefParser.parse(texts.model());
+        var r = com.ash.drishtiplatform.framework.server.model.layer.ModelDefParser.parse(texts.model());
         return r.model() == null || r.model().calculation() == null ? Map.of() : r.model().calculation().parameters();
     }
 

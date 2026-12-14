@@ -23,22 +23,22 @@ import com.ash.drishtiplatform.framework.server.analytics.host.query.DuckDbEngin
 import com.ash.drishtiplatform.framework.server.analytics.host.query.Layers;
 import com.ash.drishtiplatform.framework.server.analytics.host.query.QueryProperties;
 import com.ash.drishtiplatform.framework.server.analytics.host.query.QueryService;
-import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
-import com.ash.drishtiplatform.framework.server.bi.dataset.ExpectedValue;
-import com.ash.drishtiplatform.framework.server.bi.layer.ModelDef;
-import com.ash.drishtiplatform.framework.server.bi.mq.LoadedDataset;
-import com.ash.drishtiplatform.framework.server.bi.mq.ModelView;
-import com.ash.drishtiplatform.framework.server.bi.mq.MqHarness;
-import com.ash.drishtiplatform.framework.server.bi.mq.QueryCaller;
-import com.ash.drishtiplatform.framework.server.bi.mq.QueryResult;
-import com.ash.drishtiplatform.framework.server.bi.mq.SampleLake;
+import com.ash.drishtiplatform.framework.server.model.dataset.Dataset;
+import com.ash.drishtiplatform.framework.server.model.dataset.ExpectedValue;
+import com.ash.drishtiplatform.framework.server.model.layer.ModelDef;
+import com.ash.drishtiplatform.framework.server.model.mq.LoadedDataset;
+import com.ash.drishtiplatform.framework.server.model.mq.ModelView;
+import com.ash.drishtiplatform.framework.server.model.mq.MqHarness;
+import com.ash.drishtiplatform.framework.server.model.mq.QueryCaller;
+import com.ash.drishtiplatform.framework.server.model.mq.QueryResult;
+import com.ash.drishtiplatform.framework.server.model.mq.SampleLake;
 import com.ash.drishtiplatform.rachana.model.Panel;
 import com.ash.drishtiplatform.rupaka.report.BiReportProperties;
+import com.ash.drishtiplatform.rupaka.report.DatasetSet;
 import com.ash.drishtiplatform.rupaka.report.FieldParams;
 import com.ash.drishtiplatform.rupaka.report.LoweredHost;
 import com.ash.drishtiplatform.rupaka.report.Report;
 import com.ash.drishtiplatform.rupaka.report.ReportState;
-import com.ash.drishtiplatform.rupaka.report.DatasetSet;
 import com.ash.drishtiplatform.rupaka.report.SutraPlans;
 import com.ash.drishtiplatform.rupaka.report.VisualQueries;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -197,7 +197,7 @@ final class FoldExecute {
             Home home = main;
             java.util.function.Function<Report.Visual, Home> homeOf = v -> bound == null ? home : homes.get(report.datasetOf(v));
             MqHarness h = new MqHarness(service, SampleLake.DAY2);
-            MqService mq = new MqService(com.ash.drishtiplatform.framework.server.bi.mq.MqProperties.defaults());
+            MqService mq = new MqService(com.ash.drishtiplatform.framework.server.model.mq.MqProperties.defaults());
             for (Report.Page p : report.pages()) {
                 String choice = firstChoice(service, report, p, homeOf, bound, h);
                 List<String[]> clicks = bound == null ? List.of() : clicks(service, report, p, homeOf, bound, h);
@@ -252,7 +252,7 @@ final class FoldExecute {
     }
 
     static QueryService service(Path store, SampleLake lake, boolean live) {
-        QueryProperties props = com.ash.drishtiplatform.framework.server.bi.engine.RecordKnobs.props(store.toString());
+        QueryProperties props = com.ash.drishtiplatform.framework.server.analytics.host.query.RecordKnobs.props(store.toString());
         if (live) {
             BiLiveProperties l = BiLiveProperties.defaults().fast(java.time.Duration.ofMillis(20), java.time.Duration.ofHours(1));
             return new QueryService(props, l, new DuckDbEngine(props), lake, Clock.fixed(java.time.Instant.parse("2026-10-09T10:00:00Z"), java.time.ZoneOffset.UTC));

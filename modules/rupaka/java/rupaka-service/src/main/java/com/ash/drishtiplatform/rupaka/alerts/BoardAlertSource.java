@@ -15,21 +15,21 @@
  */
 package com.ash.drishtiplatform.rupaka.alerts;
 
+import com.ash.drishtiplatform.api.kernel.security.Principal;
+import com.ash.drishtiplatform.framework.identity.User;
+import com.ash.drishtiplatform.framework.identity.UserService;
+import com.ash.drishtiplatform.framework.identity.items.ItemStore;
 import com.ash.drishtiplatform.framework.server.alerts.AlertEnvironment;
 import com.ash.drishtiplatform.framework.server.alerts.AlertProperties;
 import com.ash.drishtiplatform.framework.server.alerts.AlertSpec;
 import com.ash.drishtiplatform.framework.server.alerts.TileAlert;
-import com.ash.drishtiplatform.framework.identity.User;
-import com.ash.drishtiplatform.framework.identity.UserService;
-import com.ash.drishtiplatform.framework.identity.bi.BiStore;
-import com.ash.drishtiplatform.framework.server.bi.BiService;
+import com.ash.drishtiplatform.framework.server.collab.Principals;
+import com.ash.drishtiplatform.framework.server.dist.SubscriptionService.Person;
+import com.ash.drishtiplatform.framework.server.items.ItemService;
+import com.ash.drishtiplatform.framework.server.model.dataset.DatasetParser;
 import com.ash.drishtiplatform.rupaka.board.Board;
 import com.ash.drishtiplatform.rupaka.board.BoardParser;
 import com.ash.drishtiplatform.rupaka.board.ReportBoards;
-import com.ash.drishtiplatform.framework.server.bi.dataset.DatasetParser;
-import com.ash.drishtiplatform.framework.server.collab.Principals;
-import com.ash.drishtiplatform.framework.server.dist.SubscriptionService.Person;
-import com.ash.drishtiplatform.api.kernel.security.Principal;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -48,14 +48,14 @@ public final class BoardAlertSource implements AlertEnvironment.Boards {
 
     private record Audience(long at, List<Person> people) {}
 
-    private final BiService bi;
+    private final ItemService bi;
     private final UserService users;
     private final Principals principals;
     private final AlertProperties props;
     private final Clock clock;
     private final Map<String, Audience> audiences = new ConcurrentHashMap<>();
 
-    public BoardAlertSource(BiService bi, UserService users, Principals principals, AlertProperties props, Clock clock) {
+    public BoardAlertSource(ItemService bi, UserService users, Principals principals, AlertProperties props, Clock clock) {
         this.bi = bi;
         this.users = users;
         this.principals = principals;
@@ -66,7 +66,7 @@ public final class BoardAlertSource implements AlertEnvironment.Boards {
     @Override
     public List<AlertSpec> specs() {
         List<AlertSpec> out = new ArrayList<>();
-        for (BiStore.Item item : bi.allBoards()) {
+        for (ItemStore.Item item : bi.allBoards()) {
             String body = bi.publishedBody(item);
             if ("board".equals(item.kind()) && !BoardParser.parse(body).ok()) {
                 continue;
@@ -86,7 +86,7 @@ public final class BoardAlertSource implements AlertEnvironment.Boards {
         return out;
     }
 
-    private AlertSpec spec(BiStore.Item item, Board board, Board.Page page, Board.Tile tile) {
+    private AlertSpec spec(ItemStore.Item item, Board board, Board.Page page, Board.Tile tile) {
         TileAlert.Notify n = tile.alert().tell();
         String what = tile.title().isBlank() ? tile.visual() : tile.title();
         AlertSpec.Source source = new AlertSpec.Source("tile", tile.report(), tile.page(), tile.visual(), null, "", "", "first", null, "", "", "", tile.alert());
@@ -112,7 +112,7 @@ public final class BoardAlertSource implements AlertEnvironment.Boards {
     }
 
     private List<Person> readers(String boardId, int limit) {
-        BiStore.Item item = bi.allBoards().stream().filter(i -> i.id().equals(boardId)).findFirst().orElse(null);
+        ItemStore.Item item = bi.allBoards().stream().filter(i -> i.id().equals(boardId)).findFirst().orElse(null);
         List<Person> out = new ArrayList<>();
         if (item == null) {
             return out;

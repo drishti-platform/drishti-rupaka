@@ -17,10 +17,10 @@ package com.ash.drishtiplatform.rupaka.python;
 
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
-import com.ash.drishtiplatform.framework.server.bi.BiService;
-import com.ash.drishtiplatform.rupaka.report.BiReportService;
-import com.ash.drishtiplatform.framework.server.analytics.host.transform.TransformProperties;
 import com.ash.drishtiplatform.api.kernel.security.Principal;
+import com.ash.drishtiplatform.framework.server.analytics.host.transform.TransformProperties;
+import com.ash.drishtiplatform.framework.server.items.ItemService;
+import com.ash.drishtiplatform.rupaka.report.BiReportService;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.ArrayList;
@@ -69,11 +69,11 @@ public class PythonController {
     private final PythonRuns runs;
     private final PythonFrames frames;
     private final PythonTestRuns tests;
-    private final BiService bi;
+    private final ItemService bi;
     private final BiReportService reports;
     private final TransformProperties transform;
 
-    public PythonController(PythonItems items, PythonRuns runs, PythonFrames frames, PythonTestRuns tests, BiService bi, BiReportService reports,
+    public PythonController(PythonItems items, PythonRuns runs, PythonFrames frames, PythonTestRuns tests, ItemService bi, BiReportService reports,
             TransformProperties transform) {
         this.items = items;
         this.runs = runs;

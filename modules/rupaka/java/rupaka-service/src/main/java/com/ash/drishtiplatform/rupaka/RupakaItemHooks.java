@@ -18,8 +18,8 @@ package com.ash.drishtiplatform.rupaka;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
 import com.ash.drishtiplatform.api.kernel.security.Principal;
-import com.ash.drishtiplatform.framework.identity.bi.BiStore;
-import com.ash.drishtiplatform.framework.server.bi.BiItemHooks;
+import com.ash.drishtiplatform.framework.identity.items.ItemStore;
+import com.ash.drishtiplatform.framework.server.items.ItemHooks;
 import com.ash.drishtiplatform.rupaka.board.BoardConverter;
 import com.ash.drishtiplatform.rupaka.board.BoardParser;
 import com.ash.drishtiplatform.rupaka.board.ReportBoards;
@@ -30,11 +30,11 @@ import java.util.List;
 import java.util.function.Predicate;
 
 /**
- * What the BI item store asks of the product ({@link BiItemHooks}): a report or board is parsed before it is published, a board is a report with board
+ * What the BI item store asks of the product ({@link ItemHooks}): a report or board is parsed before it is published, a board is a report with board
  * pages, and publishing a dataset is weighed against the reports that read it (breaking changes, certified reports, renames). The rules are the ones the
  * item store applied itself before the product left the kernel; none is changed.
  */
-public final class RupakaItemHooks implements BiItemHooks {
+public final class RupakaItemHooks implements ItemHooks {
 
     private final ImpactAnalyzer impact;
     private final BiRenames renames;
@@ -45,7 +45,7 @@ public final class RupakaItemHooks implements BiItemHooks {
     }
 
     @Override
-    public void checkOnPublish(BiStore.Item i) {
+    public void checkOnPublish(ItemStore.Item i) {
         if ("report".equals(i.kind()) && !i.body().isBlank() && !com.ash.drishtiplatform.rupaka.report.SutraAsk.isSutra(i.body())) {       // a Sutra the canvas saved is checked by the compiler (BiReportService.errors, the draw check)
             ReportParser.Result r = ReportParser.parse(i.body());
             if (!r.ok()) {
@@ -85,12 +85,12 @@ public final class RupakaItemHooks implements BiItemHooks {
     }
 
     @Override
-    public void requirePublishedReports(BiStore.Item board, String verb) {
+    public void requirePublishedReports(ItemStore.Item board, String verb) {
         impact.requirePublishedReports(board, verb);
     }
 
     @Override
-    public PublishImpact publishImpact(BiStore.Item dataset, boolean applyRenames) {
+    public PublishImpact publishImpact(ItemStore.Item dataset, boolean applyRenames) {
         if (!BiGovernance.isTable(dataset.kind())) {
             return null;
         }
@@ -105,7 +105,7 @@ public final class RupakaItemHooks implements BiItemHooks {
 
     /** The damage left once the reports that only lose renamed names are counted as repaired. */
     private ImpactAnalyzer.Result withoutRenamed(ImpactAnalyzer.Result res) {
-        List<BiStore.Item> fixed = renames.renamable(res);
+        List<ItemStore.Item> fixed = renames.renamable(res);
         List<ImpactAnalyzer.Hit> published = res.published().stream().filter(h -> fixed.stream().noneMatch(f -> f.id().equals(h.report().id()))).toList();
         List<ImpactAnalyzer.Hit> drafts = res.drafts().stream().filter(h -> fixed.stream().noneMatch(f -> f.id().equals(h.report().id()))).toList();
         return new ImpactAnalyzer.Result(res.change(), published, drafts, res.altered());
@@ -136,13 +136,13 @@ public final class RupakaItemHooks implements BiItemHooks {
         }
 
         @Override
-        public List<BiStore.Item> publishedReports() {
+        public List<ItemStore.Item> publishedReports() {
             return damage.published().stream().map(ImpactAnalyzer.Hit::report).toList();
         }
 
         /** The refusal text of a publish that would break published reports: the reports the caller may see by name, the rest counted. */
         @Override
-        public String refusal(String datasetTitle, Predicate<BiStore.Item> canRead) {
+        public String refusal(String datasetTitle, Predicate<ItemStore.Item> canRead) {
             List<String> seen = new ArrayList<>();
             int hidden = 0;
             for (ImpactAnalyzer.Hit h : damage.published()) {
