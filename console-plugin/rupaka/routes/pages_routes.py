@@ -32,8 +32,10 @@ from routes.common import ident, render
 
 
 def _bi_switched_on(request: Request) -> None:
-    """``bi.enabled=false`` in a console: no BI page exists (404), as before the module moved out (the routers were then never included)."""
-    if not request.app.state.bi_on:
+    """The rupaka module off on the server: no BI page exists (404). The console's own ``bi.enabled`` switch is retired (A1 S3): the module is the one switch."""
+    from core import modules
+
+    if not modules.module_on("rupaka"):
         raise HTTPException(status_code=404)
 
 
