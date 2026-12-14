@@ -49,9 +49,9 @@ import org.springframework.test.web.servlet.MockMvc;
         "drishti.packs.overlay=${drishti.test.dir}/pack-bi-deploy/added.yaml",
         "drishti.sources.connectors-dir=${drishti.test.dir}/pack-bi-deploy/connectors",
         "drishti.packs.deploy.history-file=${drishti.test.dir}/pack-bi-deploy/history.jsonl",
-        "drishti.bi.governance.imports-dir=${drishti.test.dir}/pack-bi-deploy/imports",
+        "drishti.items.governance.imports-dir=${drishti.test.dir}/pack-bi-deploy/imports",
         "drishti.rachana.hot-reload=false", "drishti.sources.plugins.demo.settings.ticking=false", "drishti.packs.enabled=lakepack",
-        "drishti.bi.dir=${drishti.test.dir}/pack-bi-folder", "drishti.bi.query.store-dir=${drishti.test.dir}/pack-bi-store", "drishti.identity.database-url=jdbc:sqlite:${drishti.test.dir}/pack-bi-${random.uuid}/identity.db"})
+        "drishti.items.dir=${drishti.test.dir}/pack-bi-folder", "drishti.analytics.query.store-dir=${drishti.test.dir}/pack-bi-store", "drishti.identity.database-url=jdbc:sqlite:${drishti.test.dir}/pack-bi-${random.uuid}/identity.db"})
 @AutoConfigureMockMvc
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 class PackBiDeployTest {

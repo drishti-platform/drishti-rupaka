@@ -36,7 +36,7 @@
   });
 
   const state = { slicers: {}, selections: [], drills: {}, carry: [], dates: null, mode: 'filter', rows: {}, all: {}, asTable: {}, time: { mode: 'now' } };
-  const MAX_FOLLOW = 12;                    // standing queries one page holds (the server allows drishti.bi.mq.max-subscriptions-per-user for a person)
+  const MAX_FOLLOW = 12;                    // standing queries one page holds (the server allows drishti.model.mq.max-subscriptions-per-user for a person)
   let pbar = null, picker = null;           // wave B: the parameter slicers and Show as (drishti_bi-consume.js), the time picker
   let rep = null, idx = null, pageId = null, palette = null, tokens = null;
   let theme = null, families = {}, board = null, tips = null;        // 2.4.0: the report's theme, the format family of each type, its board pages, its tooltip pages

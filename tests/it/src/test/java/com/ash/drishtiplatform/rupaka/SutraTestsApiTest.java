@@ -51,7 +51,7 @@ import org.springframework.test.web.servlet.ResultActions;
 @SpringBootTest(properties = {"drishti.sources.plugins.demo.settings.ticking=false", "drishti.security.enabled=true",
         "drishti.security.secret=test-secret-that-is-at-least-32-bytes-long", "drishti.packs.enabled=finance",
         "drishti.identity.database-url=jdbc:sqlite:${drishti.test.dir}/bi-sutra-tests-${random.uuid}/identity.db", "drishti.packs.overlay=${drishti.test.dir}/bi-sutra-tests-overlay/added.yaml",
-        "drishti.bi.dir=${drishti.test.dir}/bi-sutra-tests-folder", "drishti.bi.folder-refresh=1s", "drishti.bi.query.store-dir=${drishti.test.dir}/bi-sutra-tests-store/${random.uuid}"})
+        "drishti.items.dir=${drishti.test.dir}/bi-sutra-tests-folder", "drishti.items.folder-refresh=1s", "drishti.analytics.query.store-dir=${drishti.test.dir}/bi-sutra-tests-store/${random.uuid}"})
 @AutoConfigureMockMvc
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)

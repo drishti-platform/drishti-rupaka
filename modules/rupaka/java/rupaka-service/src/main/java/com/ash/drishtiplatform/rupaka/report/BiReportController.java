@@ -172,8 +172,8 @@ public class BiReportController {
 
     /**
      * The live stream of a report (ARCHITECTURE.md §28 › Rūpaka: the original design and every phase as built, section 12): {@code hello} (the state of its dataset's live tables), then a {@code tick} whenever the tables changed,
-     * at most one per {@code drishti.bi.live.frame} (the latest state: a slow client skips frames, never queues them), and a {@code status} every
-     * {@code drishti.bi.live.status} when nothing changed (also the heartbeat). A tick carries no data: the client asks its visuals again, as itself, so its row
+     * at most one per {@code drishti.analytics.live.frame} (the latest state: a slow client skips frames, never queues them), and a {@code status} every
+     * {@code drishti.analytics.live.status} when nothing changed (also the heartbeat). A tick carries no data: the client asks its visuals again, as itself, so its row
      * rules and masks apply to every update.
      */
     @GetMapping(path = "/{id}/live", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
@@ -183,7 +183,7 @@ public class BiReportController {
         if (streams.incrementAndGet() > live.maxStreams() || mine.incrementAndGet() > live.maxStreamsPerUser()) {
             streams.decrementAndGet();
             mine.decrementAndGet();
-            throw new DrishtiException(ErrorCode.LIVE_STREAM, "too many live streams are open (drishti.bi.live.max-streams " + live.maxStreams() + " for the server, max-streams-per-user "
+            throw new DrishtiException(ErrorCode.LIVE_STREAM, "too many live streams are open (drishti.analytics.live.max-streams " + live.maxStreams() + " for the server, max-streams-per-user "
                     + live.maxStreamsPerUser() + " for you): close a report or board");
         }
         SseEmitter emitter = new SseEmitter(0L);

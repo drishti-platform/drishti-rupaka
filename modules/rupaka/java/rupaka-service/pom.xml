@@ -95,7 +95,7 @@
             <DRISHTI_CACHE_ROOT>${project.build.directory}/test-run/fork${surefire.forkNumber}/cache</DRISHTI_CACHE_ROOT>
             <drishti.sources.connectors-dir>${project.build.directory}/test-run/fork${surefire.forkNumber}/connectors</drishti.sources.connectors-dir>
             <drishti.rachana.version>${drishti.rachana.version}</drishti.rachana.version>   <!-- RupakaLibGuardTest: the version the module's lib jars must carry -->
-            <drishti.bi.governance.imports-dir>${project.build.directory}/test-run/fork${surefire.forkNumber}/bi-imports</drishti.bi.governance.imports-dir>
+            <drishti.items.governance.imports-dir>${project.build.directory}/test-run/fork${surefire.forkNumber}/bi-imports</drishti.items.governance.imports-dir>
           </systemPropertyVariables>
         </configuration>
       </plugin>

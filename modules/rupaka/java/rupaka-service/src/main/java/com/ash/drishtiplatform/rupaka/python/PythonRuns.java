@@ -146,7 +146,7 @@ public final class PythonRuns implements TransformRunner {
 
     private Optional<String> settingsProblem() {
         if (!transform.enabled()) {
-            return Optional.of("Python is switched off on this server (drishti.bi.transform.enabled)");
+            return Optional.of("Python is switched off on this server (drishti.analytics.transform.enabled)");
         }
         if (!compute.enabled()) {
             return Optional.of("Python runs on the server's compute pool, and compute is off (compute.enabled in config/compute/compute.yaml)");

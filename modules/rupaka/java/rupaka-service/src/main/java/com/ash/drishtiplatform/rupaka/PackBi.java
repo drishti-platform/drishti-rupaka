@@ -41,7 +41,7 @@ import java.util.stream.Stream;
  * the pack folder, in the same file shapes as the BI folder. A deploy does not copy the files anywhere readers could use them unchecked: they become a bundle that
  * goes through the bundle import, so the same rules apply as to any import (the draft and the published text must parse, a dataset change that would break published
  * reports is refused unless a bi-admin forces it, the audience is the pack, certification does not travel), and the import is kept so it can be rolled back.
- * The items live in the shared workspace {@code drishti.bi.governance.pack-workspace}, one item per file with a stable id, so a later version of the pack updates
+ * The items live in the shared workspace {@code drishti.items.governance.pack-workspace}, one item per file with a stable id, so a later version of the pack updates
  * them as a new published version.
  */
 public final class PackBi implements com.ash.drishtiplatform.framework.server.api.PackBiContent {

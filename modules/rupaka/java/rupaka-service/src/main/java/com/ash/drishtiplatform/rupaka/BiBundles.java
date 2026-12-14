@@ -337,7 +337,7 @@ public final class BiBundles {
             throw new DrishtiException(ErrorCode.BI_BUNDLE, "not a " + FORMAT + " bundle of format " + FORMAT_VERSION);
         }
         if (b.toString().length() > props.bundleMaxBytes()) {
-            throw new DrishtiException(ErrorCode.BI_BUNDLE, "the bundle is larger than " + props.bundleMaxBytes() + " bytes (drishti.bi.governance.bundle-max-bytes)");
+            throw new DrishtiException(ErrorCode.BI_BUNDLE, "the bundle is larger than " + props.bundleMaxBytes() + " bytes (drishti.items.governance.bundle-max-bytes)");
         }
         List<String> lines = new ArrayList<>();
         for (JsonNode n : b.get("items")) {
@@ -374,7 +374,7 @@ public final class BiBundles {
             blocks.add("kind '" + kind + "' is not one of " + ItemService.KINDS);
         }
         if (body.getBytes(StandardCharsets.UTF_8).length > biProps.maxBodyBytes()) {
-            blocks.add("the body is larger than drishti.bi.max-body-bytes");
+            blocks.add("the body is larger than drishti.items.max-body-bytes");
         }
         problemOf(kind, body, "the draft", blocks);
         for (JsonNode v : n.path("versions")) {
@@ -671,7 +671,7 @@ public final class BiBundles {
     private ObjectNode record(String id) {
         ObjectNode r = log.get(id);
         if (r == null) {
-            throw new DrishtiException(ErrorCode.BI_NOT_FOUND, "no import '" + id + "' is kept (drishti.bi.governance.imports-keep says how many)");
+            throw new DrishtiException(ErrorCode.BI_NOT_FOUND, "no import '" + id + "' is kept (drishti.items.governance.imports-keep says how many)");
         }
         return r;
     }

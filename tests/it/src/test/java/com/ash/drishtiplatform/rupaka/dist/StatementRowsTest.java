@@ -55,7 +55,7 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 @SpringBootTest(properties = {"drishti.sources.connectors-dir=${drishti.test.dir}/connectors/statement-rows", "drishti.sources.plugins.demo.settings.ticking=false", "drishti.security.enabled=true",
         "drishti.security.secret=test-secret-that-is-at-least-32-bytes-long", "drishti.packs.enabled=finance",
         "drishti.identity.database-url=jdbc:sqlite:${drishti.test.dir}/stmt-rows-${random.uuid}/identity.db", "drishti.packs.overlay=${drishti.test.dir}/stmt-rows-overlay/added.yaml",
-        "drishti.bi.dir=${drishti.test.dir}/stmt-rows-folder", "drishti.tables.root=${drishti.test.dir}/stmt-rows-folder/tables", "drishti.bi.folder-refresh=1s", "drishti.bi.query.store-dir=${drishti.test.dir}/stmt-rows-store/${random.uuid}",
+        "drishti.items.dir=${drishti.test.dir}/stmt-rows-folder", "drishti.tables.root=${drishti.test.dir}/stmt-rows-folder/tables", "drishti.items.folder-refresh=1s", "drishti.analytics.query.store-dir=${drishti.test.dir}/stmt-rows-store/${random.uuid}",
         "drishti.packs.samples=developers", "drishti.sources.plugins.file.enabled=false",
         "drishti.distribution.statements.max-rows=6000", "drishti.distribution.statements.max-pages=2000", "drishti.distribution.export.timeout=120s"})
 @AutoConfigureMockMvc

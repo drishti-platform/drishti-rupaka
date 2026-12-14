@@ -78,7 +78,7 @@ import org.springframework.test.web.servlet.MvcResult;
 @SpringBootTest(properties = {"drishti.sources.connectors-dir=${drishti.test.dir}/connectors/statement-api", "drishti.sources.plugins.demo.settings.ticking=false", "drishti.security.enabled=true",
         "drishti.security.secret=test-secret-that-is-at-least-32-bytes-long", "drishti.packs.enabled=finance",
         "drishti.identity.database-url=jdbc:sqlite:${drishti.test.dir}/stmt-api-${random.uuid}/identity.db", "drishti.packs.overlay=${drishti.test.dir}/stmt-api-overlay/added.yaml",
-        "drishti.bi.dir=${drishti.test.dir}/stmt-api-folder", "drishti.tables.root=${drishti.test.dir}/stmt-api-folder/tables", "drishti.bi.folder-refresh=1s", "drishti.bi.query.store-dir=${drishti.test.dir}/stmt-api-store/${random.uuid}",
+        "drishti.items.dir=${drishti.test.dir}/stmt-api-folder", "drishti.tables.root=${drishti.test.dir}/stmt-api-folder/tables", "drishti.items.folder-refresh=1s", "drishti.analytics.query.store-dir=${drishti.test.dir}/stmt-api-store/${random.uuid}",
         "drishti.packs.samples=developers", "drishti.sources.plugins.file.enabled=false",
         "drishti.collab.console-url=https://drishti.test", "drishti.collab.email.from=drishti@localhost", "spring.mail.host=127.0.0.1",
         "spring.mail.properties.mail.smtp.connectiontimeout=4000", "spring.mail.properties.mail.smtp.timeout=4000",

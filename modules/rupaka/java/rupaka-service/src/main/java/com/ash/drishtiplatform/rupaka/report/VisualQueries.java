@@ -46,7 +46,7 @@ public final class VisualQueries {
     /** The visuals whose inner nodes have their own figures (a non-additive colour measure is asked at every level, never added). */
     private static final Set<String> HIERARCHIES = Set.of("sunburst", "icicle");
 
-    /** The most rows "show all" asks for: what one answer in JSON holds by default ({@code drishti.bi.query.json-max-rows}). */
+    /** The most rows "show all" asks for: what one answer in JSON holds by default ({@code drishti.analytics.query.json-max-rows}). */
     static final int SHOW_ALL = 5_000;
 
     /** Resolves a top-N filter to the values it keeps. */

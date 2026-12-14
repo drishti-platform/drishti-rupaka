@@ -38,7 +38,7 @@ import org.springframework.test.web.servlet.MockMvc;
 @SpringBootTest(properties = {"drishti.sources.plugins.demo.settings.ticking=false", "drishti.security.enabled=true",
         "drishti.security.secret=test-secret-that-is-at-least-32-bytes-long", "drishti.packs.enabled=finance",
         "drishti.identity.database-url=jdbc:sqlite:${drishti.test.dir}/passage-api-${random.uuid}/identity.db", "drishti.packs.overlay=${drishti.test.dir}/passage-api-overlay/added.yaml",
-        "drishti.bi.dir=${drishti.test.dir}/passage-api-folder", "drishti.tables.root=${drishti.test.dir}/passage-api-folder/tables"})
+        "drishti.items.dir=${drishti.test.dir}/passage-api-folder", "drishti.tables.root=${drishti.test.dir}/passage-api-folder/tables"})
 @AutoConfigureMockMvc
 class PassageApiTest {
 

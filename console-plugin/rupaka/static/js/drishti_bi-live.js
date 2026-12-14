@@ -74,7 +74,7 @@
       }));
     });
 
-    // the server says something at least every `drishti.bi.live.status` (5 s): a page that has heard nothing for a long time says so
+    // the server says something at least every `drishti.analytics.live.status` (5 s): a page that has heard nothing for a long time says so
     const timer = setInterval(() => {
       if (closed || !heard || info.state === 'disconnected' || info.state === 'hidden' || info.state === 'failed') { return; }
       if (Date.now() - heard > stale) { set('stale', 'nothing heard from the server for ' + Math.round((Date.now() - heard) / 1000) + ' s'); }

@@ -731,7 +731,7 @@ public final class BiReportService implements RunQuestionSource {
 
     /**
      * Every row of one table-like visual (a table, a matrix, a multi-row card) up to {@code maxRows} + 1, for a statement's band and an export's table: the
-     * visual's query asked with that limit and answered past {@code drishti.bi.query.json-max-rows}, so nothing is cut at what one screen shows (QA2-01). The
+     * visual's query asked with that limit and answered past {@code drishti.analytics.query.json-max-rows}, so nothing is cut at what one screen shows (QA2-01). The
      * row past {@code maxRows} tells the caller the table goes on, so it says so.
      */
     public Map<String, Object> queryRows(Principal p, String id, String yaml, String pageId, String visualId, JsonNode stateJson, int maxRows, boolean statement) {

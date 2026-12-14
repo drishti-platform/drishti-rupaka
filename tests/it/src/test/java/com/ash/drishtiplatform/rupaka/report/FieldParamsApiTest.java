@@ -54,7 +54,7 @@ import org.springframework.test.web.servlet.MvcResult;
 @SpringBootTest(properties = {"drishti.sources.connectors-dir=${drishti.test.dir}/connectors/field-params-api", "drishti.sources.plugins.demo.settings.ticking=false", "drishti.security.enabled=true",
         "drishti.security.secret=test-secret-that-is-at-least-32-bytes-long", "drishti.packs.enabled=finance",
         "drishti.identity.database-url=jdbc:sqlite:${drishti.test.dir}/fp-api-${random.uuid}/identity.db", "drishti.packs.overlay=${drishti.test.dir}/fp-api-overlay/added.yaml",
-        "drishti.bi.dir=${drishti.test.dir}/fp-api-folder", "drishti.tables.root=${drishti.test.dir}/fp-api-folder/tables", "drishti.bi.folder-refresh=1s", "drishti.bi.query.store-dir=${drishti.test.dir}/fp-api-store/${random.uuid}",
+        "drishti.items.dir=${drishti.test.dir}/fp-api-folder", "drishti.tables.root=${drishti.test.dir}/fp-api-folder/tables", "drishti.items.folder-refresh=1s", "drishti.analytics.query.store-dir=${drishti.test.dir}/fp-api-store/${random.uuid}",
         "drishti.packs.samples=developers", "drishti.sources.plugins.file.enabled=false"})
 @AutoConfigureMockMvc
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
