@@ -24,7 +24,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.ash.drishtiplatform.framework.server.security.TokenVerifier;
 import com.fasterxml.jackson.databind.JsonNode;
-import org.assertj.core.api.SoftAssertions;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -33,6 +32,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import org.assertj.core.api.SoftAssertions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Order;
@@ -60,7 +60,7 @@ import org.springframework.test.web.servlet.ResultActions;
         "drishti.identity.database-url=jdbc:sqlite:${drishti.test.dir}/bi-report-${random.uuid}/identity.db", "drishti.packs.overlay=${drishti.test.dir}/bi-report-overlay/added.yaml",
         "drishti.bi.dir=${drishti.test.dir}/bi-report-folder", "drishti.tables.root=${drishti.test.dir}/bi-report-folder/tables", "drishti.bi.folder-refresh=1s", "drishti.bi.query.store-dir=${drishti.test.dir}/bi-report-store/${random.uuid}",
         "drishti.packs.samples=developers", "drishti.sources.plugins.file.enabled=false", "drishti.business-date.today=2026-10-08",
-        "drishti.bi.live.resync=1s", "drishti.bi.live.batch=100ms"})
+        "drishti.bi.live.resync=1s", "drishti.bi.live.batch=100ms", "drishti.bi.report.painter=sutra"})        // the answers this class asserts are the Sutra painter's (the page default is old: OldPainterSettingTest)
 @AutoConfigureMockMvc
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
@@ -148,6 +148,18 @@ class BiReportApiTest {
                       - id: other
                         title: Other
                         visuals: []
+                    """);
+            Files.writeString(reports.resolve("dated-slicers.report.yaml"), """
+                    report: dated-slicers
+                    title: Dated slicers
+                    model: lake-report@1
+                    pages:
+                      - id: main
+                        title: Main
+                        visuals:
+                          - { id: total, type: card, title: Notional, at: { x: 0, y: 0, w: 3, h: 2 }, wells: { values: [Notional] } }
+                          - { id: when, type: slicer, title: When, at: { x: 3, y: 0, w: 3, h: 2 }, wells: { field: [trades.tradeDate] }, format: { mode: relative-date, default: last-7-days } }
+                          - { id: size, type: slicer, title: Size, at: { x: 6, y: 0, w: 3, h: 2 }, wells: { field: [trades.notional] }, format: { mode: range } }
                     """);
             Files.writeString(reports.resolve("slicer-lists.report.yaml"), """
                     report: slicer-lists
@@ -296,7 +308,7 @@ class BiReportApiTest {
                           - { id: total, type: card, title: Notional, at: { x: 0, y: 0, w: 3, h: 2 }, wells: { values: [Sum of notional] } }
                           - { id: by-desk, type: bar, title: Notional by desk, at: { x: 0, y: 2, w: 6, h: 4 }, wells: { axis: [lake_report_trades.desk], values: [Sum of notional] } }
                     """);
-            com.ash.drishtiplatform.framework.server.bi.TablesFolder.place(datasets.getParent(), "BiReportApiTest");
+            com.ash.drishtiplatform.framework.server.analytics.items.TablesFolder.place(datasets.getParent(), "BiReportApiTest");
         } catch (java.io.IOException e) {
             throw new java.io.UncheckedIOException(e);
         }
@@ -468,6 +480,24 @@ class BiReportApiTest {
         JsonNode h = visual(rita(), "main", "by-ccy", highlight);
         assertThat(byFirst(h, 1)).as("the whole answer stays").hasSize(2);
         assertThat(byFirst(h.path("highlight"), 1).values().stream().mapToDouble(Double::doubleValue).sum()).isEqualTo(notional(i -> i % 3 == 1, 1));
+    }
+
+    /** A relative-date slicer (the server works its choice out into dates) and a range slicer with one end open filter like the old builder's did: no "'null' is not a relative window" (DRS-9155). */
+    @Test @Order(91)
+    void aRelativeDateSlicerAndAHalfOpenRangeSlicerFilterTheCard() throws Exception {
+        String dated = REPORT.replace("lake-report", "dated-slicers");
+        double all = notional(i -> true, 1);
+        for (String state : new String[] {"{}", "{\"slicers\":{\"when\":{\"relative\":\"last-7-days\"}}}", "{\"slicers\":{\"when\":{\"from\":\"2026-10-02\",\"to\":\"2026-10-08\",\"day\":true}}}"}) {
+            assertThat(askDated(dated, state, "total").path("rows").get(0).get(0).asDouble()).as(state).isEqualTo(all);
+        }
+        assertThat(askDated(dated, "{\"slicers\":{\"size\":{\"from\":\"12000\"}}}", "total").path("rows").get(0).get(0).asDouble()).as("a range from 12000 up").isEqualTo(notional(i -> i >= 11, 1));
+        assertThat(askDated(dated, "{\"slicers\":{\"size\":{\"to\":\"3000\"}}}", "total").path("rows").get(0).get(0).asDouble()).as("a range up to 3000").isEqualTo(notional(i -> i <= 2, 1));
+    }
+
+    JsonNode askDated(String report, String state, String visual) throws Exception {
+        com.fasterxml.jackson.databind.node.ObjectNode st = (com.fasterxml.jackson.databind.node.ObjectNode) json.readTree(state);
+        st.putObject("dates").put("from", "2026-10-08").put("to", "2026-10-08");
+        return ok(call("POST", "/api/v1/bi/reports/" + report + "/query", rita(), "{\"page\":\"main\",\"visual\":\"" + visual + "\",\"state\":" + st + "}"));
     }
 
     @Test @Order(4)

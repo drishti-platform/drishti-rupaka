@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.rupaka.report;
 
-import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
+import com.ash.drishtiplatform.framework.server.model.dataset.Dataset;
 import com.ash.drishtiplatform.rachana.Rachana;
 import com.ash.drishtiplatform.rachana.RachanaOptions;
 import com.ash.drishtiplatform.rachana.api.Node;
@@ -54,9 +54,32 @@ public final class SutraViews {
     public static final Set<String> PANEL_KINDS = Set.of("matrix", "table", "multirow-card", "card", "kpi", "gauge", "histogram", "waterfall", "treemap", "scatter", "bubble", "sunburst", "icicle",
             "bar", "column", "line", "area", "combo", "pie", "donut", "funnel", "calendar", "heatmap");
 
+    /**
+     * The Perspective visuals (the streaming BI types of the 2.1 report): each is the explorer of Elements 4.0.0, a {@code grid} panel over the answer's rows with the key {@code pivot}
+     * ({@link PanelWords#EXPLORER_TYPES}). The server's rows are the window it regroups, at most 5,000 rows, never the whole table.
+     */
+    public static final Set<String> EXPLORER_KINDS = Set.copyOf(PanelWords.EXPLORER_TYPES);
+
+    /**
+     * The visuals the Sutra painter draws as a HOST panel of the module's own host kinds ({@code host-kinds.yaml}): the page registers the painter of each kind
+     * ({@code drishti_bi-hostkinds.js}), which draws it from the visual and, for a python or Vega-Lite visual, from the answer the page already holds. A button is the exception: it is
+     * a {@code markdown} panel with one action (the host effects {@code goto-page} and {@code apply-bookmark}).
+     */
+    public static final Set<String> HOST_KINDS = Set.of("python", "vega-lite", "entity-view", "tile", "image", "button", "decomposition");
+
+    /** The host kinds that ask no question of their own (the report's answer carries their view, as a text's; {@code vega-lite} is asked and its answer names the painter). */
+    public static final Set<String> VISUAL_ALONE = Set.of("python", "entity-view", "tile", "image", "button", "decomposition");
+
     /** Every visual type the Sutra painter draws. */
-    public static final Set<String> REPORT_KINDS = Set.of("matrix", "table", "multirow-card", "card", "kpi", "gauge", "histogram", "waterfall", "treemap", "scatter", "bubble", "sunburst", "icicle", "bar", "column", "line",
-            "area", "combo", "pie", "donut", "funnel", "calendar", "heatmap", "text");
+    public static final Set<String> REPORT_KINDS = Set.copyOf(unite(Set.of("matrix", "table", "multirow-card", "card", "kpi", "gauge", "histogram", "waterfall", "treemap", "scatter", "bubble", "sunburst", "icicle", "bar", "column", "line",
+            "area", "combo", "pie", "donut", "funnel", "calendar", "heatmap", "text"), PanelWords.EXPLORER_TYPES, HOST_KINDS));
+
+    private static Set<String> unite(Set<String> a, Set<String> b, Set<String> c) {
+        Set<String> out = new java.util.HashSet<>(a);
+        out.addAll(b);
+        out.addAll(c);
+        return Set.copyOf(out);
+    }
 
     /** The old page dragged a range on these (a scatter by its x: the points inside it); the panel says `brush: x`. */
     private static final Set<String> DRAGGED = Set.of("scatter", "bubble");
@@ -65,6 +88,12 @@ public final class SutraViews {
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final Rachana RACHANA = Rachana.at(ReportMigrator.LEVEL, RachanaOptions.DEFAULTS, Profile.core());
     private static final ViewBuilder BUILDER = new ViewBuilder(RACHANA.compiler(), RACHANA.formats(), new Binder(RACHANA.compiler(), RACHANA.formats()), TableProvider.NONE,
+            BusinessDays.of(LocalDate.of(2000, 1, 3), BusinessCalendar.of("WEEKENDS")), Duration.ofSeconds(2));
+
+    /** The language level a document is written at when a chart figure carries its own format (K8, SPEC 2.16.1); every other document stays at {@link ReportMigrator#LEVEL}. */
+    private static final String LEVEL_18 = "1.8";
+    private static final Rachana RACHANA_18 = Rachana.at(LEVEL_18, RachanaOptions.DEFAULTS, Profile.core());
+    private static final ViewBuilder BUILDER_18 = new ViewBuilder(RACHANA_18.compiler(), RACHANA_18.formats(), new Binder(RACHANA_18.compiler(), RACHANA_18.formats()), TableProvider.NONE,
             BusinessDays.of(LocalDate.of(2000, 1, 3), BusinessCalendar.of("WEEKENDS")), Duration.ofSeconds(2));
 
     private SutraViews() {}
@@ -76,9 +105,14 @@ public final class SutraViews {
      * Who draws the visual of an answer: {@code sutra} when it carries a ViewModel, else {@code old:<TYPE>} ({@link OldPainter}). A visual that is neither is an error in
      * words, never a quiet fall-back to the old painter.
      */
+    /** As {@link #paintedBy(Report.Visual, Painted)} for the report page's painter setting: with the old painter every type is named from its type. */
+    public static String paintedBy(Report.Visual visual, Painted painted, boolean sutra) {
+        return sutra ? paintedBy(visual, painted) : OldPainter.wordOf(visual.type());
+    }
+
     public static String paintedBy(Report.Visual visual, Painted painted) {
-        if (painted != null) {
-            return OldPainter.SUTRA;
+        if (painted != null || VISUAL_ALONE.contains(visual.type())) {
+            return OldPainter.SUTRA;                          // a host kind that asks no question is drawn from the visual alone: its view travels in the report's answer ({@link #hostView})
         }
         return OldPainter.of(visual.type()).map(OldPainter::painted).orElseThrow(() -> new IllegalStateException("The visual " + visual.id() + " (type " + visual.type()
                 + ") has no ViewModel panel and is not on the list of types the old painter still draws (OldPainter); it cannot be painted."));
@@ -89,15 +123,18 @@ public final class SutraViews {
         return visual == null || !(answer.get("rows") instanceof List<?> rows) ? List.of() : PanelWords.uncarriedUsed(PanelWords.Source.of(visual), rows.size());
     }
 
-    /** Whether a chart's figures have different formats: the one thing of {@link ChartWords} that keeps a chart with whole wells old-painted (the panel has one format for its figures). */
+    /** Whether a chart's figures have formats the panel cannot write: a figure with no format name beside others, or (until Rachana's K8b) a secondary figure of another format; the one thing of {@link ChartWords} that keeps a chart with whole wells old-painted. */
     static boolean figuresDifferInFormat(PanelWords.Source source, Map<String, Object> answer, Dataset dataset) {
         if (!ChartWords.TYPES.contains(source.type()) || !(answer.get("columns") instanceof List<?> cols)) {
             return false;
         }
         Map<String, String> formats = formats(source, cols, dataset);
         List<String> figures = new java.util.ArrayList<>(source.wells().getOrDefault("values", List.of()));
-        figures.addAll(source.wells().getOrDefault("secondary", List.of()));
-        return figures.stream().map(f -> formats.get(f)).distinct().count() > 1;
+        List<String> secondary = source.wells().getOrDefault("secondary", List.of());
+        figures.addAll(secondary);
+        String first = figures.isEmpty() ? null : formats.get(figures.get(0));
+        return figures.stream().anyMatch(f -> !java.util.Objects.equals(first, formats.get(f))
+                && (formats.get(f) == null || first == null || (secondary.contains(f) && !ChartWords.SECONDARY_OWN_FMT)));
     }
 
     /** The tone word nearest to a hex colour of a rule ({@code ToneWords.nearest}; owner-approved 2026-12-12), or null when the text is not a hex colour or the nearest has no ViewModel tone. */
@@ -127,7 +164,13 @@ public final class SutraViews {
      */
     public static Painted panel(Report.Visual visual, com.ash.drishtiplatform.rachana.model.Panel sutra, Map<String, String> params, Map<String, Object> answer, List<String> selected,
             Dataset dataset) {
-        if (visual == null || !REPORT_KINDS.contains(visual.type()) || !(answer.get("columns") instanceof List<?> cols) || !(answer.get("rows") instanceof List<?> rows)) {
+        if (visual == null || !REPORT_KINDS.contains(visual.type())) {
+            return null;
+        }
+        if (HOST_KINDS.contains(visual.type())) {
+            return hostView(visual);                          // a host panel: the answer (a Vega-Lite visual's rows) is the page's own, the painter of the kind reads it from there
+        }
+        if (!(answer.get("columns") instanceof List<?> cols) || !(answer.get("rows") instanceof List<?> rows)) {
             return null;
         }
         PanelWords.Source source = PanelWords.Source.of(visual, sutra, params);
@@ -154,8 +197,9 @@ public final class SutraViews {
         if (!ROWLESS.contains(String.valueOf(panel.get("kind")))) {
             panel.put("rows", "$.rows");                      // a metric and a gauge read their figure by an expression of the entry
         }
+        boolean own = ChartWords.ownFormats(panel);               // a figure written { field, fmt } is language 1.8 (K8): only such a document is at 1.8
         Map<String, Object> doc = new LinkedHashMap<>();
-        doc.put("rachana", Double.valueOf(ReportMigrator.LEVEL));
+        doc.put("rachana", Double.valueOf(own ? LEVEL_18 : ReportMigrator.LEVEL));
         doc.put("sutra", "visual");
         if (panel.containsKey("interact")) {
             doc.put("interact", "filter");                    // the page links its panels (SPEC 2.15.1); the panel says how it takes part
@@ -164,7 +208,7 @@ public final class SutraViews {
         doc.put("panels", List.of(panel));
         Sutra compiled;
         try {
-            compiled = RACHANA.parser().parse(JSON.writeValueAsString(doc), "visual.sutra.yaml", "rupaka");
+            compiled = (own ? RACHANA_18 : RACHANA).parser().parse(JSON.writeValueAsString(doc), "visual.sutra.yaml", "rupaka");
         } catch (com.ash.drishtiplatform.rachana.SutraException | com.fasterxml.jackson.core.JsonProcessingException e) {
             throw new IllegalStateException("the panel of the visual " + visual.id() + " (" + visual.type() + ") does not compile: " + e.getMessage(), e);
         }
@@ -176,7 +220,7 @@ public final class SutraViews {
             entry.put("totals", m.totals());                  // the engine's own row of totals (table.totalFrom)
         }
         Entity data = new Entity(EntityRef.of("record", visual.id()), Node.of(entry));
-        ViewModel built = BUILDER.build(ViewBuilder.Request.of(data, compiled));
+        ViewModel built = (own ? BUILDER_18 : BUILDER).build(ViewBuilder.Request.of(data, compiled));
         for (ViewModel.PanelView p : built.panels()) {
             if (p.error() != null) {
                 throw new IllegalStateException("the panel of the visual " + visual.id() + " (" + visual.type() + ") could not be bound: " + p.error());
@@ -185,6 +229,107 @@ public final class SutraViews {
         @SuppressWarnings("unchecked")
         Map<String, Object> tree = (Map<String, Object>) ViewJson.tree(built);
         return new Painted(tree, m.fields());
+    }
+
+    /** A text as the expression language writes it: a single-quoted string. */
+    private static String literal(String text) {
+        return "'" + text.replace("\\", "\\\\").replace("'", "\\'") + "'";
+    }
+
+    private static final Rachana HOST_RACHANA = SutraAsk.compiler();
+    private static final ViewBuilder HOST_BUILDER = new ViewBuilder(HOST_RACHANA.compiler(), HOST_RACHANA.formats(), new Binder(HOST_RACHANA.compiler(), HOST_RACHANA.formats()), TableProvider.NONE,
+            BusinessDays.of(LocalDate.of(2000, 1, 3), BusinessCalendar.of("WEEKENDS")), Duration.ofSeconds(2));
+
+    /**
+     * The ViewModel of a host visual ({@link #HOST_KINDS}), or null when the visual is not one: one panel of the module's own host kind ({@code rupaka.<type>}, {@code host-kinds.yaml}), bound
+     * by the same {@link ViewBuilder}; the options the kind declares ({@code rupaka.tile}: report, page, visual, alert; {@code rupaka.image}: src) are the visual's own words. A button is
+     * a {@code markdown} panel with one action, the two host actions {@code rupaka.goto-page} and {@code rupaka.apply-bookmark} the page runs ({@code options.host.run}). Nothing is drawn or computed here.
+     */
+    public static Painted hostView(Report.Visual visual) {
+        if (visual == null || !HOST_KINDS.contains(visual.type())) {
+            return null;
+        }
+        Map<String, Object> panel = new LinkedHashMap<>();
+        panel.put("id", visual.id());
+        String type = visual.type();
+        if ("button".equals(type)) {
+            String label = visual.text() == null || visual.text().isBlank() ? visual.title() == null || visual.title().isBlank() ? "Go" : visual.title() : visual.text();
+            panel.put("kind", "markdown");
+            panel.put("text", label);
+            Map<String, Object> effect = new LinkedHashMap<>();
+            Map<String, Object> act = visual.action() == null ? Map.of() : visual.action();
+            if (act.get("navigate") != null) {                // the host's own actions (SPEC 2.8 item 6, `host:` with `with:`): the page owns them, the visual's Sutra holds no page of the report
+                effect.put("host", "rupaka.goto-page");
+                effect.put("with", Map.of("page", literal(String.valueOf(act.get("navigate")))));
+            } else if (act.get("bookmark") != null) {
+                effect.put("host", "rupaka.apply-bookmark");
+                effect.put("with", Map.of("name", literal(String.valueOf(act.get("bookmark")))));
+            }
+            if (!effect.isEmpty()) {                          // a button that names no page and no bookmark is its words alone (the report validator says so)
+                Map<String, Object> action = new LinkedHashMap<>();
+                action.put("id", "go");
+                action.put("label", label);
+                action.put("do", List.of(effect));
+                panel.put("actions", List.of(action));
+            }
+        } else {
+            panel.put("kind", "rupaka." + type);
+            if (visual.title() != null && !visual.title().isBlank()) {
+                panel.put("title", visual.title());
+            }
+            if (visual.alt() != null && !visual.alt().isBlank()) {
+                panel.put("alt", visual.alt());
+            }
+            if ("image".equals(type)) {
+                panel.put("src", visual.src() == null ? "" : visual.src());
+            } else if ("decomposition".equals(type)) {
+                Map<String, Object> f = visual.format() == null ? Map.of() : visual.format();     // the pivot source, the measure and the splits of the tree; the painter's questions are the pivot engine's
+                panel.put("pivot-source", f.get("source") == null ? "" : String.valueOf(f.get("source")));
+                panel.put("measure", f.get("measure") == null ? "" : String.valueOf(f.get("measure")));
+                try {
+                    panel.put("splits", JSON.writeValueAsString(f.get("splits") instanceof List<?> l ? l : List.of()));
+                    if (f.get("options") instanceof Map<?, ?> o && !o.isEmpty()) {
+                        panel.put("options", JSON.writeValueAsString(o));
+                    }
+                } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+                    throw new IllegalStateException("the splits of the decomposition " + visual.id() + " cannot be written: " + e.getMessage(), e);
+                }
+            } else if ("tile".equals(type)) {
+                Report.TileRef from = visual.from();
+                panel.put("report", from == null || from.report() == null ? "" : from.report());
+                if (from != null && from.page() != null && !from.page().isBlank()) {
+                    panel.put("page", from.page());
+                }
+                panel.put("visual", from == null || from.visual() == null ? "" : from.visual());
+                if (visual.alert() != null && !visual.alert().isEmpty()) {
+                    try {
+                        panel.put("alert", JSON.writeValueAsString(visual.alert()));
+                    } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+                        throw new IllegalStateException("the alert of the tile " + visual.id() + " cannot be written: " + e.getMessage(), e);
+                    }
+                }
+            }
+        }
+        Map<String, Object> doc = new LinkedHashMap<>();
+        doc.put("rachana", Double.valueOf(ReportMigrator.LEVEL));
+        doc.put("sutra", "visual");
+        doc.put("version", 1);
+        doc.put("panels", List.of(panel));
+        Sutra compiled;
+        try {
+            compiled = HOST_RACHANA.parser().parse(JSON.writeValueAsString(doc), "visual.sutra.yaml", "rupaka");
+        } catch (com.ash.drishtiplatform.rachana.SutraException | com.fasterxml.jackson.core.JsonProcessingException e) {
+            throw new IllegalStateException("the host panel of the visual " + visual.id() + " (" + type + ") does not compile: " + e.getMessage(), e);
+        }
+        ViewModel built = HOST_BUILDER.build(ViewBuilder.Request.of(new Entity(EntityRef.of("record", visual.id()), Node.of(new LinkedHashMap<String, Object>())), compiled));
+        for (ViewModel.PanelView p : built.panels()) {
+            if (p.error() != null) {
+                throw new IllegalStateException("the host panel of the visual " + visual.id() + " (" + type + ") could not be bound: " + p.error());
+            }
+        }
+        @SuppressWarnings("unchecked")
+        Map<String, Object> tree = (Map<String, Object>) ViewJson.tree(built);
+        return new Painted(tree, Map.of());
     }
 
     /**

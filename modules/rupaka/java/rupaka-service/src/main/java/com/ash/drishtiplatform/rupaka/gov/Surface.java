@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.rupaka.gov;
 
-import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
+import com.ash.drishtiplatform.framework.server.model.dataset.Dataset;
 import com.ash.drishtiplatform.rupaka.report.Report;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;

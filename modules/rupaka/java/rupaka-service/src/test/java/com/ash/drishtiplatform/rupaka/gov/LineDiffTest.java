@@ -15,8 +15,9 @@
  */
 package com.ash.drishtiplatform.rupaka.gov;
 
-import com.ash.drishtiplatform.framework.server.bi.Tables;
 import static org.assertj.core.api.Assertions.assertThat;
+
+import com.ash.drishtiplatform.framework.server.analytics.items.Tables;
 
 import com.ash.drishtiplatform.framework.server.governance.LineDiff;
 import org.junit.jupiter.api.Tag;

@@ -9,14 +9,13 @@ Drishti, granted per user or role, and as a **standalone application** with its 
 
 ## Compatibility
 
-| Needs | Pin |
+| Needs | Where the pin is |
 |---|---|
-| Drishti framework | `v2.9.11.i_10b` (the revision is the `-Drevision=` line of `.mvn/maven.config` and `pom.xml`) |
-| Rachana | 1.8.0 (`rachana-brief` travels inside the module: `java.lib` of `modules/rupaka/module.yaml`) |
-| Drishti Elements | `>=4.0 <5` (`elements:` in `module.yaml`; the Studio and the standalone host carry the 4.0.0 pack) |
+| Drishti framework | the `-Drevision=` line of `.mvn/maven.config` and `pom.xml` |
+| Rachana | `rachana-brief` travels inside the module: `java.lib` of `modules/rupaka/module.yaml` |
+| Drishti Elements | `elements:` in `module.yaml`; the Studio and the standalone host carry the pack under `vendor/` |
 
-The module `rupaka` is released at 0.10.0 (the `version:` of `module.yaml`). The framework does not depend on this repository; **Drishti Banking requires it**
-(`>=0.9 <2`). Design: [docs/ARCHITECTURE_AND_DESIGN.md](docs/ARCHITECTURE_AND_DESIGN.md). History: [CHANGELOG.md](CHANGELOG.md).
+The module's version is the `version:` of `module.yaml`; the versions that go together are in the index repository's [COMPATIBILITY.md](https://github.com/drishti-platform/drishti-platform/blob/main/COMPATIBILITY.md). The framework does not depend on this repository; **Drishti Banking requires it** (`requires:` in its `module.yaml`). Design: [docs/ARCHITECTURE_AND_DESIGN.md](docs/ARCHITECTURE_AND_DESIGN.md). History: [CHANGELOG.md](CHANGELOG.md).
 
 ## Layout
 

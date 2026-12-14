@@ -15,13 +15,14 @@
  */
 package com.ash.drishtiplatform.rupaka.mq;
 
-import com.ash.drishtiplatform.framework.server.analytics.host.mq.StandingQueries;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.ash.drishtiplatform.framework.server.analytics.host.mq.StandingQueries;
 
 import com.ash.drishtiplatform.framework.server.security.TokenVerifier;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -130,7 +131,7 @@ class ModelAcceptanceTest {
             // a table the lake cannot scan as columns (the trader is not in the connector's layout): it is read document by document, from acc-lake only
             // a cycle: a dataset read from a model that holds that dataset
             // every dataset and model of the folder moved onto the table layer the way an installation is
-            com.ash.drishtiplatform.framework.server.bi.TablesFolder.place(folder, "ModelAcceptanceTest");
+            com.ash.drishtiplatform.framework.server.analytics.items.TablesFolder.place(folder, "ModelAcceptanceTest");
         } catch (java.io.IOException e) {
             throw new java.io.UncheckedIOException(e);
         }

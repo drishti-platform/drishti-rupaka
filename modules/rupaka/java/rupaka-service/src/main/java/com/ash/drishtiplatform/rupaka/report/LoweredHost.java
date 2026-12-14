@@ -17,12 +17,12 @@ package com.ash.drishtiplatform.rupaka.report;
 
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.framework.server.analytics.host.mq.MqService;
-import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
-import com.ash.drishtiplatform.framework.server.bi.dataset.Resolver;
-import com.ash.drishtiplatform.framework.server.bi.layer.ModelDef;
-import com.ash.drishtiplatform.framework.server.bi.mq.MqBound;
-import com.ash.drishtiplatform.framework.server.bi.mq.MqParser;
-import com.ash.drishtiplatform.framework.server.bi.mq.QueryResult;
+import com.ash.drishtiplatform.framework.server.model.dataset.Dataset;
+import com.ash.drishtiplatform.framework.server.model.dataset.Resolver;
+import com.ash.drishtiplatform.framework.server.model.layer.ModelDef;
+import com.ash.drishtiplatform.framework.server.model.mq.MqBound;
+import com.ash.drishtiplatform.framework.server.model.mq.MqParser;
+import com.ash.drishtiplatform.framework.server.model.mq.QueryResult;
 import com.ash.drishtiplatform.rachana.analytic.Analytic;
 import com.ash.drishtiplatform.rachana.el.BusinessCalendar;
 import com.ash.drishtiplatform.rachana.model.Effects;
@@ -363,7 +363,7 @@ public final class LoweredHost {
         String unsorted = null;
         try {
             a = service.ask(bound, parse(mq), false);
-        } catch (com.ash.drishtiplatform.framework.server.bi.mq.MqException e) {
+        } catch (com.ash.drishtiplatform.framework.server.model.mq.MqException e) {
             if (!(mq.get("sort") instanceof List<?> sort) || sort.isEmpty() || e.getMessage() == null || !e.getMessage().contains("cannot be sorted on")) {
                 throw e;
             }
@@ -504,7 +504,7 @@ public final class LoweredHost {
         mq.put("limit", Math.min(props.showRows(), want.limit() != null ? want.limit() : props.showRows()));
     }
 
-    private static com.ash.drishtiplatform.framework.server.bi.mq.ModelQuery parse(Map<String, Object> mq) {
+    private static com.ash.drishtiplatform.framework.server.model.mq.ModelQuery parse(Map<String, Object> mq) {
         return MqParser.parse(JSON.valueToTree(mq));
     }
 
@@ -721,6 +721,16 @@ public final class LoweredHost {
         if (panel != null && "python".equals(group(panel))) {
             pythonMeasures(ds, fields, measures);
         }
+        if (panel != null && "perspective".equals(group(panel))) {                                  // a Perspective pivot's values well names columns of the table (it sums them in the browser): never measures of the model
+            for (String m : new ArrayList<>(measures)) {
+                if (!ds.measures().containsKey(m)) {
+                    measures.remove(m);
+                    if (!fields.contains(m)) {
+                        fields.add(m);
+                    }
+                }
+            }
+        }
         select.put("fields", fields);
         select.put("measures", measures);
         List<Object> where = new ArrayList<>();
@@ -815,7 +825,17 @@ public final class LoweredHost {
                 List<Object> v = slots.controls().get(String.valueOf(slot.get("control")));
                 if (v != null && !v.isEmpty()) {
                     String op = String.valueOf(slot.get("op"));
-                    where.add(filter(slots.as().getOrDefault(String.valueOf(slot.get("control")), String.valueOf(slot.get("field"))), op, "eq".equals(op) || "contains".equals(op) ? List.of(v.get(0)) : v));
+                    String on = slots.as().getOrDefault(String.valueOf(slot.get("control")), String.valueOf(slot.get("field")));
+                    if ("relative".equals(op) && v.size() == 2 && ISO_DATE.matcher(String.valueOf(v.get(0))).matches() && ISO_DATE.matcher(String.valueOf(v.get(1))).matches()) {
+                        where.add(filter(on, "ge", List.of(v.get(0))));         // the report path has already worked the window out (ReportRelativeDates): the whole days from..to, never a relative filter with no window
+                        where.add(filter(on, "lt", List.of(java.time.LocalDate.parse(String.valueOf(v.get(1))).plusDays(1).toString())));
+                        return;
+                    }
+                    if ("between".equals(op) && v.size() == 2 && (v.get(0) == null || v.get(1) == null)) {
+                        where.add(v.get(0) == null ? filter(on, "le", List.of(v.get(1))) : filter(on, "ge", List.of(v.get(0))));      // a range with one end open (the old slicer's from-only / to-only)
+                        return;
+                    }
+                    where.add(filter(on, op, "eq".equals(op) || "contains".equals(op) ? List.of(v.get(0)) : v));
                 }
             }
             case "selection" -> {

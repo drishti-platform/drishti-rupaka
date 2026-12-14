@@ -17,9 +17,9 @@ package com.ash.drishtiplatform.rupaka.report;
 
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
-import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
-import com.ash.drishtiplatform.framework.server.bi.dataset.Resolver;
-import com.ash.drishtiplatform.framework.server.bi.layer.ModelDef;
+import com.ash.drishtiplatform.framework.server.model.dataset.Dataset;
+import com.ash.drishtiplatform.framework.server.model.dataset.Resolver;
+import com.ash.drishtiplatform.framework.server.model.layer.ModelDef;
 import com.ash.drishtiplatform.rupaka.report.ReportParser.Problem;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;

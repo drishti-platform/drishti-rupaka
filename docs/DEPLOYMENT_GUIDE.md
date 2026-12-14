@@ -1,7 +1,7 @@
 <!-- Copyright (c) 2026 Ashutosh Sinha. Proprietary. All rights reserved. -->
 # Drishti Rupaka: deployment guide
 
-How to build Rupaka 0.10.0 against a Drishti framework install, install it into its own folder, start it, verify it, upgrade it and take it out, on Linux and
+How to build Rupaka against a Drishti framework install, install it into its own folder, start it, verify it, upgrade it and take it out, on Linux and
 Windows. A PDF copy is [DEPLOYMENT_GUIDE.pdf](DEPLOYMENT_GUIDE.pdf). The Windows walkthrough, numbered and copy-pasteable, is
 [WINDOWS_DEPLOYMENT.md](WINDOWS_DEPLOYMENT.md); the testers' companion is [QA_GUIDE.md](QA_GUIDE.md); the IDE setup is [IDE_GUIDE.md](IDE_GUIDE.md).
 

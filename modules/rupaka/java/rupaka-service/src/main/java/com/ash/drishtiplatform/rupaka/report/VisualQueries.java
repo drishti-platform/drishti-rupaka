@@ -15,12 +15,12 @@
  */
 package com.ash.drishtiplatform.rupaka.report;
 
+import com.ash.drishtiplatform.api.analytics.ModelQuery;
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
-import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
-import com.ash.drishtiplatform.framework.server.bi.dataset.Node;
-import com.ash.drishtiplatform.framework.server.bi.dataset.Resolver;
-import com.ash.drishtiplatform.api.analytics.ModelQuery;
+import com.ash.drishtiplatform.framework.server.model.dataset.Dataset;
+import com.ash.drishtiplatform.framework.server.model.dataset.Node;
+import com.ash.drishtiplatform.framework.server.model.dataset.Resolver;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -519,7 +519,7 @@ public final class VisualQueries {
         if (m == null || m.expr() == null || !seen.add(name)) {
             return tables;
         }
-        Node.walk(com.ash.drishtiplatform.framework.server.bi.expr.Expressions.node(m.expr()), n -> {
+        Node.walk(com.ash.drishtiplatform.framework.server.model.expr.Expressions.node(m.expr()), n -> {
             if (n instanceof Node.Ref r && ds.tables().containsKey(r.parts().get(0))) {
                 tables.add(r.parts().get(0));
             } else if (n instanceof Node.MeasureRef mr) {

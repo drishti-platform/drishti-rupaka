@@ -37,6 +37,12 @@ kinds:
   - kind: rupaka.decomposition
     label: Decomposition tree
     alt: A decomposition tree of a measure over the fields of its wells
+    doc: pivot-source names the pivot source, measure the figure, splits the fields the tree opens by (JSON text, a list of field names), options the pivot options (JSON text). The host draws the tree (Elements drishti-tree-decomposition); every figure is the pivot engine's, per node.
+    options:
+      pivot-source: { type: text, required: true }
+      measure: { type: text, required: true }
+      splits: { type: text, required: true }
+      options: { type: text }
   - kind: rupaka.perspective-grid
     label: Perspective grid
     alt: A live grid of the rows of one table

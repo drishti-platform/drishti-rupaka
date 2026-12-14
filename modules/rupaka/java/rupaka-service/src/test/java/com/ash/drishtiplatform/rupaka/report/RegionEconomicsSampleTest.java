@@ -15,12 +15,13 @@
  */
 package com.ash.drishtiplatform.rupaka.report;
 
-import com.ash.drishtiplatform.lake.tck.TestRoots;
-import com.ash.drishtiplatform.framework.server.bi.Tables;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
-import com.ash.drishtiplatform.framework.server.bi.dataset.DatasetParser;
+import com.ash.drishtiplatform.framework.server.analytics.items.Tables;
+import com.ash.drishtiplatform.lake.tck.TestRoots;
+
+import com.ash.drishtiplatform.framework.server.model.dataset.Dataset;
+import com.ash.drishtiplatform.framework.server.model.dataset.DatasetParser;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;

@@ -122,7 +122,7 @@ class FieldParamsApiTest {
                           - { id: count, type: card, title: Trades, at: { x: 8, y: 0, w: 4, h: 2 }, wells: { values: [Trades] } }
                           - { id: tbl, type: table, title: Table, at: { x: 0, y: 5, w: 8, h: 5 }, wells: { columns: [param.breakdown, param.metric] } }
                     """);
-            com.ash.drishtiplatform.framework.server.bi.TablesFolder.place(folder, "FieldParamsApiTest");
+            com.ash.drishtiplatform.framework.server.analytics.items.TablesFolder.place(folder, "FieldParamsApiTest");
         } catch (java.io.IOException e) {
             throw new java.io.UncheckedIOException(e);
         }

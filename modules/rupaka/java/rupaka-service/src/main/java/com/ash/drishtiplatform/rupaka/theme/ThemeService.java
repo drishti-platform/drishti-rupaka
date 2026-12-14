@@ -17,12 +17,12 @@ package com.ash.drishtiplatform.rupaka.theme;
 
 import com.ash.drishtiplatform.api.error.DrishtiException;
 import com.ash.drishtiplatform.api.error.ErrorCode;
-import com.ash.drishtiplatform.framework.identity.bi.BiStore;
-import com.ash.drishtiplatform.framework.server.bi.BiFolder;
-import com.ash.drishtiplatform.framework.server.bi.BiService;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
+import com.ash.drishtiplatform.framework.identity.items.ItemStore;
+import com.ash.drishtiplatform.framework.server.items.ItemFolder;
+import com.ash.drishtiplatform.framework.server.items.ItemService;
 import com.ash.drishtiplatform.rupaka.report.Report;
 import com.ash.drishtiplatform.rupaka.report.ReportParser;
-import com.ash.drishtiplatform.api.kernel.security.Principal;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -36,15 +36,15 @@ import java.util.Map;
  */
 public final class ThemeService {
 
-    private final BiService bi;
+    private final ItemService bi;
 
-    public ThemeService(BiService bi) {
+    public ThemeService(ItemService bi) {
         this.bi = bi;
     }
 
     /** The theme items a caller can name: every published one (stored and shipped), then their own drafts. */
-    List<BiStore.Item> items(Principal p) {
-        List<BiStore.Item> all = new ArrayList<>(bi.publishedOfKind("theme"));
+    List<ItemStore.Item> items(Principal p) {
+        List<ItemStore.Item> all = new ArrayList<>(bi.publishedOfKind("theme"));
         if (p != null && bi.mayAuthor(p)) {
             bi.draftsOfKind(p, "theme").stream().filter(d -> all.stream().noneMatch(x -> x.id().equals(d.id()))).forEach(all::add);
         }
@@ -57,7 +57,7 @@ public final class ThemeService {
             return null;
         }
         Theme byTitle = null;
-        for (BiStore.Item i : items(p)) {
+        for (ItemStore.Item i : items(p)) {
             Theme t = ThemeParser.parse(text(p, i)).theme();
             if (t == null) {
                 continue;
@@ -72,7 +72,7 @@ public final class ThemeService {
         return byTitle;
     }
 
-    private String text(Principal p, BiStore.Item i) {
+    private String text(Principal p, ItemStore.Item i) {
         String published = bi.publishedBody(i);
         return published != null && !published.isBlank() ? published : i.body();
     }
@@ -81,7 +81,7 @@ public final class ThemeService {
     public List<Map<String, Object>> list(Principal p) {
         bi.requirePower(p, com.ash.drishtiplatform.rupaka.RupakaPermissions.OPEN);
         List<Map<String, Object>> out = new ArrayList<>();
-        for (BiStore.Item i : items(p)) {
+        for (ItemStore.Item i : items(p)) {
             Theme t = ThemeParser.parse(text(p, i)).theme();
             if (t == null) {
                 continue;
@@ -92,7 +92,7 @@ public final class ThemeService {
             m.put("title", i.title());
             m.put("palette", t.palette());
             m.put("background", t.background());
-            m.put("shipped", BiFolder.isShipped(i.id()));
+            m.put("shipped", ItemFolder.isShipped(i.id()));
             m.put("status", i.status());
             out.add(m);
         }

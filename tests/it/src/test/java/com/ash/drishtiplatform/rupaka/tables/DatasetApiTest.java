@@ -111,7 +111,7 @@ class DatasetApiTest {
             Path datasets = com.ash.drishtiplatform.framework.server.TestRun.root().resolve("bi-dataset-folder/datasets");
             Files.createDirectories(datasets);
             // a dataset is asked through its model: lake-test.s tables and model are under tables/
-            com.ash.drishtiplatform.framework.server.bi.TablesFolder.place(datasets.getParent(), "DatasetApiTest");
+            com.ash.drishtiplatform.framework.server.analytics.items.TablesFolder.place(datasets.getParent(), "DatasetApiTest");
         } catch (java.io.IOException e) {
             throw new java.io.UncheckedIOException(e);
         }

@@ -185,7 +185,7 @@ class StatementApiTest {
             Files.writeString(reports.resolve("monthly-statement.report.yaml"), STATEMENT);
             Files.writeString(reports.resolve("sorted-statement.report.yaml"), STATEMENT.replace("report: monthly-statement", "report: sorted-statement")
                     .replace("sort: { by: trade.TRADE_ID }", "sort: { by: MTM, desc: true }"));
-            com.ash.drishtiplatform.framework.server.bi.TablesFolder.place(folder, "StatementApiTest");
+            com.ash.drishtiplatform.framework.server.analytics.items.TablesFolder.place(folder, "StatementApiTest");
         } catch (java.io.IOException e) {
             throw new java.io.UncheckedIOException(e);
         }

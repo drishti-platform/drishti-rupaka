@@ -137,7 +137,7 @@ class LanguagesApiTest {
                         visuals:
                           - { id: by-desk, type: table, title: By desk, at: { x: 0, y: 0, w: 6, h: 4 }, wells: { columns: [trades.desk, Notional, Half notional] } }
                     """);
-            com.ash.drishtiplatform.framework.server.bi.TablesFolder.place(folder, "LanguagesApiTest");
+            com.ash.drishtiplatform.framework.server.analytics.items.TablesFolder.place(folder, "LanguagesApiTest");
         } catch (java.io.IOException e) {
             throw new java.io.UncheckedIOException(e);
         }
@@ -396,7 +396,7 @@ class LanguagesApiTest {
         assertThat(define.getStatus()).isEqualTo(422);
         assertThat(define.getContentAsString()).contains("trades.book").doesNotContain("\"rows\"");
         // a report or another older endpoint keeps the code (it is not turned into a raw DRS-9020 'no measure')
-        assertThat(new com.ash.drishtiplatform.framework.server.bi.mq.MqException(com.ash.drishtiplatform.framework.server.bi.mq.MqException.Problem.of("DRS-9163", "measures[0]", "x")).legacy().errorCode().code())
+        assertThat(new com.ash.drishtiplatform.framework.server.model.mq.MqException(com.ash.drishtiplatform.framework.server.model.mq.MqException.Problem.of("DRS-9163", "measures[0]", "x")).legacy().errorCode().code())
                 .isEqualTo("DRS-9163");
         // Check warns that the hidden measure is still reachable through the columns its roles see
         JsonNode check = ok(call("POST", "/api/v1/bi/models/validate", admin(), Map.of("yaml", Files.readString(com.ash.drishtiplatform.framework.server.TestRun.root().resolve("lang-api-folder/tables/bi/lang-model.model.yaml")))));

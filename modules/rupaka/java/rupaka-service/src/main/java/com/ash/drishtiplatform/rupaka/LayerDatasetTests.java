@@ -15,13 +15,13 @@
  */
 package com.ash.drishtiplatform.rupaka;
 
-import com.ash.drishtiplatform.framework.common.Branding;
-import com.ash.drishtiplatform.framework.server.bi.dataset.ExpectedValue;
-import com.ash.drishtiplatform.framework.server.bi.mq.QueryResult;
-import com.ash.drishtiplatform.framework.server.data.ArrowIpcWriter;
-import com.ash.drishtiplatform.framework.server.bi.layer.DatasetDef;
-import com.ash.drishtiplatform.framework.server.bi.layer.DatasetDefParser;
 import com.ash.drishtiplatform.api.kernel.security.Principal;
+import com.ash.drishtiplatform.framework.common.Branding;
+import com.ash.drishtiplatform.framework.server.data.ArrowIpcWriter;
+import com.ash.drishtiplatform.framework.server.model.dataset.ExpectedValue;
+import com.ash.drishtiplatform.framework.server.model.layer.DatasetDef;
+import com.ash.drishtiplatform.framework.server.model.layer.DatasetDefParser;
+import com.ash.drishtiplatform.framework.server.model.mq.QueryResult;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;

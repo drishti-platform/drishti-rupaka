@@ -90,7 +90,7 @@
         if (!quiet) { entry.frame.busy(); }
         return B.python.run(ask, { report: i.report, page: i.page, state: {} }).then((res) => {
           if (token !== entry.token) { return; }
-          entry.frame.result(null, (host) => B.python.draw(host, spec, ctxFor(i, key), res), quiet ? { keep: true } : undefined);
+          entry.frame.result(null, (host) => B.visuals.drawHost(host, spec, ctxFor(i, key), res), quiet ? { keep: true } : undefined);
           B.python.footer(entry.frame.foot, res);
           entry.frame.el.setAttribute('data-updated', new Date().toISOString());
         }, (e) => { if (token === entry.token) { entry.frame.error(e); } });
@@ -113,7 +113,7 @@
         B.live.markStale(entry.frame, false);
         const c = ctxFor(i, key);
         c.update = !!quiet;
-        entry.frame.result(res, (host) => B.visuals.draw(host, spec, c, res), quiet ? { keep: true } : undefined);
+        entry.frame.result(res, (host) => B.visuals.drawHost(host, tile, c, res, (body) => B.visuals.draw(body, spec, c, res)), quiet ? { keep: true } : undefined);          // the tile is a host panel of the page (rupaka.tile); inside it the visual it shows is drawn by whoever its own answer names
         alertTile(entry, tile);
         if (entry.chip && !entry.chip.el.isConnected) { entry.frame.foot.appendChild(entry.chip.el); }
         entry.frame.el.setAttribute('data-updated', new Date().toISOString());

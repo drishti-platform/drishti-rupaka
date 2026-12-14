@@ -15,16 +15,16 @@
  */
 package com.ash.drishtiplatform.rupaka;
 
-import com.ash.drishtiplatform.framework.server.bi.BiGovProperties;
-import com.ash.drishtiplatform.framework.server.bi.BiFolder;
-import com.ash.drishtiplatform.framework.server.bi.BiProperties;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.framework.identity.AuditLog;
-import com.ash.drishtiplatform.framework.identity.bi.BiStore;
+import com.ash.drishtiplatform.framework.identity.items.ItemStore;
+import com.ash.drishtiplatform.framework.server.items.ItemFolder;
+import com.ash.drishtiplatform.framework.server.items.ItemGovProperties;
+import com.ash.drishtiplatform.framework.server.items.ItemProperties;
 import com.ash.drishtiplatform.rupaka.gov.ImpactAnalyzer;
 import com.ash.drishtiplatform.rupaka.gov.ReportRenamer;
 import com.ash.drishtiplatform.rupaka.gov.Surface;
 import com.ash.drishtiplatform.rupaka.report.ReportParser;
-import com.ash.drishtiplatform.api.kernel.security.Principal;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -36,12 +36,12 @@ import java.util.List;
  */
 final class BiRenames {
 
-    private final BiStore store;
+    private final ItemStore store;
     private final AuditLog audit;
-    private final BiProperties props;
-    private final BiGovProperties gov;
+    private final ItemProperties props;
+    private final ItemGovProperties gov;
 
-    BiRenames(BiStore store, AuditLog audit, BiProperties props, BiGovProperties gov) {
+    BiRenames(ItemStore store, AuditLog audit, ItemProperties props, ItemGovProperties gov) {
         this.store = store;
         this.audit = audit;
         this.props = props;
@@ -49,11 +49,11 @@ final class BiRenames {
     }
 
     /** The reports of {@code damage} (published and draft hits) that every lost name of is a rename and that are stored (not shipped). */
-    List<BiStore.Item> renamable(ImpactAnalyzer.Result damage) {
-        List<BiStore.Item> out = new ArrayList<>();
+    List<ItemStore.Item> renamable(ImpactAnalyzer.Result damage) {
+        List<ItemStore.Item> out = new ArrayList<>();
         for (ImpactAnalyzer.Hit h : concat(damage.published(), damage.drafts())) {
-            BiStore.Item r = h.report();
-            if ("report".equals(r.kind()) && !BiFolder.isShipped(r.id()) && h.uses().stream().allMatch(u -> u.contains("[renamed to ")) && out.stream().noneMatch(x -> x.id().equals(r.id()))) {
+            ItemStore.Item r = h.report();
+            if ("report".equals(r.kind()) && !ItemFolder.isShipped(r.id()) && h.uses().stream().allMatch(u -> u.contains("[renamed to ")) && out.stream().noneMatch(x -> x.id().equals(r.id()))) {
                 out.add(r);
             }
         }
@@ -68,8 +68,8 @@ final class BiRenames {
         List<String> told = new ArrayList<>();
         List<Surface.Rename> renames = damage.change().renames();
         String note = "renamed " + renames.stream().map(r -> r.from() + " to " + r.to()).limit(3).toList() + " with " + datasetTitle + " v" + datasetVersion;
-        for (BiStore.Item r : renamable(damage)) {
-            BiStore.Item now = store.item(r.id()).orElse(r);
+        for (ItemStore.Item r : renamable(damage)) {
+            ItemStore.Item now = store.item(r.id()).orElse(r);
             String pub = impact.publishedBody(now);
             int replaced = 0;
             Instant at = Instant.now();
@@ -81,7 +81,7 @@ final class BiRenames {
                     pubNew = rr.body();
                     replaced += rr.replaced();
                     version = now.publishedVersion() + 1;
-                    store.addVersion(new BiStore.Version(now.id(), version, pubNew, note, p.user(), at), props.versionsKeep());
+                    store.addVersion(new ItemStore.Version(now.id(), version, pubNew, note, p.user(), at), props.versionsKeep());
                 }
             }
             String draft = now.body();
@@ -98,11 +98,11 @@ final class BiRenames {
                 continue;
             }
             boolean published = version != now.publishedVersion();
-            store.saveItem(new BiStore.Item(now.id(), now.workspace(), now.kind(), now.title(), now.description(), now.owner(), now.tags(), draft,
+            store.saveItem(new ItemStore.Item(now.id(), now.workspace(), now.kind(), now.title(), now.description(), now.owner(), now.tags(), draft,
                     pub != null && draft.equals(pubNew) ? "published" : now.status(), version, now.endorsement(), now.endorsedBy(), now.audienceRoles(), now.audienceUsers(),
                     now.audiencePacks(), now.proposedBy(), now.proposedAt(), now.createdAt(), at, p.user(), published ? at : now.publishedAt(), published ? p.user() : now.publishedBy()));
             store.addRevision(now.id(), draft, note, p.user(), at, "rename", published ? version : 0, gov.revisionsKeep());
-            store.addEvent(now.id(), "rename", p.user(), note, store.revisions(now.id()).stream().findFirst().map(BiStore.Revision::seq).orElse(0), at);
+            store.addEvent(now.id(), "rename", p.user(), note, store.revisions(now.id()).stream().findFirst().map(ItemStore.Revision::seq).orElse(0), at);
             audit.record(p.user(), "bi-item-renamed-names", now.id(), note + "; " + replaced + " name(s)");
             told.add("Report '" + now.title() + "': " + replaced + " name(s) updated" + (published ? ", published as version " + version : ", draft only"));
         }

@@ -15,15 +15,15 @@
  */
 package com.ash.drishtiplatform.rupaka.mq;
 
-import com.ash.drishtiplatform.framework.server.bi.mq.ModelView;
-import com.ash.drishtiplatform.framework.server.bi.mq.MqHarness;
-import com.ash.drishtiplatform.framework.server.bi.mq.MqProperties;
-import com.ash.drishtiplatform.framework.server.bi.mq.SampleLake;
 import com.ash.drishtiplatform.framework.server.analytics.host.mq.MqService;
-import com.ash.drishtiplatform.framework.server.bi.engine.BiFoundationLive;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.BiFoundationLive;
 import com.ash.drishtiplatform.framework.server.analytics.host.query.QueryService;
-import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
-import com.ash.drishtiplatform.framework.server.bi.layer.ModelDef;
+import com.ash.drishtiplatform.framework.server.model.dataset.Dataset;
+import com.ash.drishtiplatform.framework.server.model.layer.ModelDef;
+import com.ash.drishtiplatform.framework.server.model.mq.ModelView;
+import com.ash.drishtiplatform.framework.server.model.mq.MqHarness;
+import com.ash.drishtiplatform.framework.server.model.mq.MqProperties;
+import com.ash.drishtiplatform.framework.server.model.mq.SampleLake;
 import com.ash.drishtiplatform.rupaka.report.Report;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;

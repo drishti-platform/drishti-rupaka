@@ -115,7 +115,7 @@ class TransformInputsApiTest {
                     """);
             Path datasets = Files.createDirectories(folder.resolve("datasets"));
             Path models = Files.createDirectories(folder.resolve("models"));
-            com.ash.drishtiplatform.framework.server.bi.TablesFolder.place(folder, "TransformInputsApiTest");
+            com.ash.drishtiplatform.framework.server.analytics.items.TablesFolder.place(folder, "TransformInputsApiTest");
         } catch (java.io.IOException e) {
             throw new java.io.UncheckedIOException(e);
         }

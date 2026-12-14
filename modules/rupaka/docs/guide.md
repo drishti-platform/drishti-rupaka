@@ -1,3 +1,4 @@
+<!-- Copyright (c) 2026 Ashutosh Sinha. Proprietary. All rights reserved. -->
 # Rupaka: the guide
 
 Rupaka is BI on Sutra. This page says what the module gives you, who may do what, and where each thing is. Installing and verifying the module is in the
@@ -41,13 +42,16 @@ It writes `<name>.sutra.yaml` and `<name>.item.yaml` into DIR (`--check` writes 
 
 ## What a migrated report shows
 
-The old report builder and the old report painter are retired: a report on a model is served as its Sutra, and every visual is painted from the Sutra's ViewModel by Drishti Elements, with the figures computed by the server. A report written in the old YAML is migrated when you open it in the canvas (or with the command above), and its notes say what changed. What you see on the page is what the Sutra says, with these differences from the old painter:
+The old report builder is retired: a report on a model is served as its Sutra, with the figures computed by the server. The report page draws each visual as Rūpaka 0.9.0 did (the setting `drishti.bi.report.painter` is `old`, the default); the Studio canvas and the standalone host draw the Sutra with Drishti Elements' painter (the Sutra painter). A report written in the old YAML is migrated when you open it in the canvas (or with the command above), and its notes say what changed. What the canvas shows is what the Sutra says, with these differences from the report page:
 
 | Old report | Migrated Sutra | Note |
 |---|---|---|
 | a rule's hex colour (`#c0392b`) in a table, a metric or a gauge | the nearest **tone word** of the theme (`bad`, `warn`, `ok`, `pos`, `neg`, `accent` or `link`); a grey draws no tone | `MIG-003`, naming the colour that was written |
 | data bars, a gradient rule, an icon rule on a column | the column's `bar`, `heat` and `icon`; on a matrix each figure's own `bar`, `heat` (one figure), `tone` and `icon` | none (carried) |
 | a card's or a KPI's icon rule | the metric's `valueIcon` (the icon beside the figure; `icon` stays the panel's header icon) | `MIG-003` names the rule |
+| a Perspective grid, pivot or chart (`perspective-grid`, `-pivot`, `-chart`) | a `grid` panel of every column of the answer with the explorer's `pivot` (rows, columns and values of the wells; a chart opens bar, line or heatmap by `format.plugin`) | the explorer regroups the **window** the server answered (at most 5,000 rows), never the whole table; a Perspective chart plugin other than a bar, a line or a heatmap opens as a bar |
+| a python, Vega-Lite, entity-view or image visual, a board tile | one host panel of the module's own host kind (`rupaka.python`, `rupaka.vega-lite`, `rupaka.entity-view`, `rupaka.image`, `rupaka.tile`, `rupaka.decomposition` for the decomposition tree); the page registers the painter of each | none (drawn as before) |
+| a button | a `markdown` panel with one action; its host effects `goto-page` and `apply-bookmark` are run by the page | none |
 | a sunburst's or icicle's colour well | the tree's `toneBy`: each node's tone is `bad` from `badAt` (default 1), `warn` from `warnAt` (default 0.9), else `ok` | none |
 | a matrix in the tabular layout with subtotals | `subtotalsAt: bottom`: a group's figures on a line under its rows | none |
 | a table's totals row | `table.totalFrom`: the engine's own row of totals over the `total: true` columns | none |
@@ -189,7 +193,7 @@ A published report is a page of panels painted by Elements from the server's ans
 
 The report page is a host of the panels of the report's Sutra; it adds no arithmetic and no second drawing route.
 
-- **One panel, one answer, one view.** Each visual of the page is a panel of the Sutra. The server asks the panel's question of the model with the reader's role, the page's selections and the report's filters; the answer's rows are the panel's `rows` entry; Rachana binds the ViewModel; Drishti Elements paints it. The answer names who paints it (`paintedBy: sutra`); a visual that uses a word of the Sutra painter's F list (the release notes name them) says `old:<TYPE>` and is drawn by the old painter, with its `format` keys exactly as written.
+- **One panel, one answer, one view.** Each visual of the page is a panel of the Sutra. The server asks the panel's question of the model with the reader's role, the page's selections and the report's filters; the answer's rows are the panel's `rows` entry; Rachana binds the ViewModel. With the default `drishti.bi.report.painter: old` the answer names `old:<TYPE>` and the page draws the visual as 0.9.0 did; with `sutra` (a preview on the report page; the Studio canvas always draws this way) Drishti Elements paints the ViewModel and the answer says `paintedBy: sutra`, except a visual that uses a word of the Sutra painter's F list (the release notes name them), which says `old:<TYPE>` and keeps its `format` keys exactly as written.
 - **Field parameters.** A control of kind field parameter lets the reader pick the field a panel reads. A well or a sort that holds `{ param: <control id> }` (in the migrated text, `param.<control id>`) is filled with the picked field by the host before the question is asked, and the panel is drawn from the answer for that field. Picking a field asks again only the panels whose wells or sort name the control; the other panels are not asked and are not redrawn. The canvas's preview draws a panel from its own wells, so a panel whose wells hold a parameter is not drawn there; its note says why and the report page draws it.
 - **Text.** A `text` visual is a `markdown` panel written into the page's answer; it asks no question, so it has no rows and no marks, and the theme owns its type.
 - **Live.** A report on a live table keeps its panels current through the console's live hub: the hub tells the page that the table changed and the page asks again the panels that read it. The painted view takes the new answer in place (a chart is updated, not drawn again, so a click that began on a mark still lands on it) and a badge shows a panel being asked again.

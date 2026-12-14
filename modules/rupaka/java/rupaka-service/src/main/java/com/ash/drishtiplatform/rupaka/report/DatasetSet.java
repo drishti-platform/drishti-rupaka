@@ -15,9 +15,9 @@
  */
 package com.ash.drishtiplatform.rupaka.report;
 
-import com.ash.drishtiplatform.framework.identity.bi.BiStore;
-import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
-import com.ash.drishtiplatform.framework.server.bi.dataset.Resolver;
+import com.ash.drishtiplatform.framework.identity.items.ItemStore;
+import com.ash.drishtiplatform.framework.server.model.dataset.Dataset;
+import com.ash.drishtiplatform.framework.server.model.dataset.Resolver;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -30,7 +30,7 @@ import java.util.Map;
 public final class DatasetSet {
 
     /** One dataset of the report. */
-    public record Entry(BiStore.Item item, Dataset dataset) {
+    public record Entry(ItemStore.Item item, Dataset dataset) {
 
         public String id() {
             return item.id();
@@ -40,7 +40,7 @@ public final class DatasetSet {
     private final Map<String, Entry> byRef = new LinkedHashMap<>();
 
     /** A report that reads one dataset. */
-    public static DatasetSet single(String ref, BiStore.Item item, Dataset dataset) {
+    public static DatasetSet single(String ref, ItemStore.Item item, Dataset dataset) {
         DatasetSet s = new DatasetSet();
         s.put(ref, new Entry(item, dataset));
         return s;

@@ -15,11 +15,11 @@
  */
 package com.ash.drishtiplatform.rupaka;
 
-import com.ash.drishtiplatform.framework.server.bi.BiGovProperties;
 import com.ash.drishtiplatform.api.error.DrishtiException;
-import com.ash.drishtiplatform.framework.identity.AuditLog;
-import com.ash.drishtiplatform.framework.identity.bi.BiStore;
 import com.ash.drishtiplatform.api.kernel.security.Principal;
+import com.ash.drishtiplatform.framework.identity.AuditLog;
+import com.ash.drishtiplatform.framework.identity.items.ItemStore;
+import com.ash.drishtiplatform.framework.server.items.ItemGovProperties;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -51,11 +51,11 @@ public final class PackBi implements com.ash.drishtiplatform.framework.server.ap
             "python", "python", "themes", "theme");
 
     private final BiBundles bundles;
-    private final BiStore store;
-    private final BiGovProperties gov;
+    private final ItemStore store;
+    private final ItemGovProperties gov;
     private final AuditLog audit;
 
-    public PackBi(BiBundles bundles, BiStore store, BiGovProperties gov, AuditLog audit) {
+    public PackBi(BiBundles bundles, ItemStore store, ItemGovProperties gov, AuditLog audit) {
         this.bundles = bundles;
         this.store = store;
         this.gov = gov;
@@ -112,15 +112,15 @@ public final class PackBi implements com.ash.drishtiplatform.framework.server.ap
         return m;
     }
 
-    private BiStore.Workspace workspace(Principal p, boolean create) {
+    private ItemStore.Workspace workspace(Principal p, boolean create) {
         String id = gov.packWorkspace();
-        BiStore.Workspace w = store.workspace(id).orElse(null);
+        ItemStore.Workspace w = store.workspace(id).orElse(null);
         if (w == null && create) {
-            BiStore.Created<BiStore.Workspace> made = store.createWorkspace(new BiStore.Workspace(id, "Pack content",
+            ItemStore.Created<ItemStore.Workspace> made = store.createWorkspace(new ItemStore.Workspace(id, "Pack content",
                     "BI content that deployed packs carry. Each item is updated by the next version of its pack.", false, p.user(), false, Instant.now(), p.user()));
             w = made.value();
             if (made.created()) {                        // two pack loads side by side: one makes it, the other takes it
-                store.setMember(new BiStore.Member(id, p.user(), "admin", Instant.now(), p.user()));
+                store.setMember(new ItemStore.Member(id, p.user(), "admin", Instant.now(), p.user()));
                 audit.record(p.user(), "bi-workspace-created", id, "for the BI content of deployed packs");
             }
         }
@@ -137,7 +137,7 @@ public final class PackBi implements com.ash.drishtiplatform.framework.server.ap
             return out;
         }
         try {
-            BiStore.Workspace w = workspace(p, false);
+            ItemStore.Workspace w = workspace(p, false);
             ObjectNode bundle = bundles.packBundle(p, pack, version, w == null ? gov.packWorkspace() : w.id(), items);
             if (w == null) {
                 out.put("note", "workspace '" + gov.packWorkspace() + "' does not exist yet; the deploy creates it");
@@ -167,7 +167,7 @@ public final class PackBi implements com.ash.drishtiplatform.framework.server.ap
             return out;
         }
         try {
-            BiStore.Workspace w = workspace(p, true);
+            ItemStore.Workspace w = workspace(p, true);
             ObjectNode bundle = bundles.packBundle(p, pack, version, w.id(), items);
             Map<String, Object> done = bundles.imports(p, bundle, new BiBundles.Options(false, true, force, w.id(), Map.of(), Map.of()), "pack " + pack + " " + version);
             out.put("loaded", true);

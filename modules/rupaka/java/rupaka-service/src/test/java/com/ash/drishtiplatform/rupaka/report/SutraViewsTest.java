@@ -16,6 +16,7 @@
 package com.ash.drishtiplatform.rupaka.report;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -46,8 +47,8 @@ class SutraViewsTest {
     @Test
     void aTableCarriesTheServersCellTextOfRachanasFormats() {
         Report.Visual v = visual("table", Map.of("columns", List.of("trade.DESK", "MTM")), Map.of("conditional", List.of(Map.of("measure", "MTM", "op", "lt", "value", 0, "colour", "#b3261e"))));
-        com.ash.drishtiplatform.framework.server.bi.dataset.Dataset.Measure m = new com.ash.drishtiplatform.framework.server.bi.dataset.Dataset.Measure("MTM", "sum(x)", "signed0", null, null, List.of(), List.of());
-        SutraViews.Painted p = SutraViews.panel(v, DESKS, List.of(), new com.ash.drishtiplatform.framework.server.bi.dataset.Dataset("d", 1, "d", null, false, "duckdb", Map.of(), List.of(), Map.of("MTM", m),
+        com.ash.drishtiplatform.framework.server.model.dataset.Dataset.Measure m = new com.ash.drishtiplatform.framework.server.model.dataset.Dataset.Measure("MTM", "sum(x)", "signed0", null, null, List.of(), List.of());
+        SutraViews.Painted p = SutraViews.panel(v, DESKS, List.of(), new com.ash.drishtiplatform.framework.server.model.dataset.Dataset("d", 1, "d", null, false, "duckdb", Map.of(), List.of(), Map.of("MTM", m),
                 Map.of(), null, List.of(), null, null, null, List.of(), null));
         Map<String, Object> panel = panel(p);
         assertEquals("table", panel.get("kind"));
@@ -128,8 +129,8 @@ class SutraViewsTest {
                 Map.of("type", "rule", "apply", "MTM", "op", "ge", "value", 1000000, "background", "#2e7d32")));
         Map<String, Object> withTotals = new java.util.LinkedHashMap<>(DESKS);
         withTotals.put("totals", List.of(Map.of("by", List.of(), "columns", List.of("MTM"), "masked", List.of(), "rows", List.of(List.of(1204503.4)))));
-        com.ash.drishtiplatform.framework.server.bi.dataset.Dataset.Measure m = new com.ash.drishtiplatform.framework.server.bi.dataset.Dataset.Measure("MTM", "sum(x)", "signed0", null, null, List.of(), List.of());
-        com.ash.drishtiplatform.framework.server.bi.dataset.Dataset ds = new com.ash.drishtiplatform.framework.server.bi.dataset.Dataset("d", 1, "d", null, false, "duckdb", Map.of(), List.of(), Map.of("MTM", m),
+        com.ash.drishtiplatform.framework.server.model.dataset.Dataset.Measure m = new com.ash.drishtiplatform.framework.server.model.dataset.Dataset.Measure("MTM", "sum(x)", "signed0", null, null, List.of(), List.of());
+        com.ash.drishtiplatform.framework.server.model.dataset.Dataset ds = new com.ash.drishtiplatform.framework.server.model.dataset.Dataset("d", 1, "d", null, false, "duckdb", Map.of(), List.of(), Map.of("MTM", m),
                 Map.of(), null, List.of(), null, null, null, List.of(), null);
         Report.Visual v = visual("table", wells, rules);
         SutraViews.Painted p = SutraViews.panel(v, withTotals, List.of(), ds);
@@ -410,5 +411,104 @@ class SutraViewsTest {
         assertEquals("Figures are **illustrative**.", ((Map<String, Object>) panels.get(0).get("data")).get("text"));
         assertTrue(SutraViews.REPORT_KINDS.contains("text"), "the Sutra painter draws a text; it is no longer on the old painter's list");
         assertTrue(OldPainter.of("text").isEmpty());
+    }
+
+    // ---- i11a painter-f: the Perspective visuals are the explorer, the host visuals are host panels ---------------------------------------------------------------------
+
+    private static final Map<String, Object> TRADES = answer(List.of("DESK", "CCY", "MTM"), List.of(List.of("FX", "USD", 10), List.of("FX", "EUR", 20), List.of("Rates", "USD", -5)));
+
+    @SuppressWarnings("unchecked")
+    @Test
+    void aPerspectiveGridIsAGridWithTheExplorersPivotOverEveryColumnOfTheAnswer() {
+        Report.Visual v = visual("perspective-grid", Map.of("columns", List.of("trade.DESK", "trade.CCY", "trade.MTM")), Map.of());
+        SutraViews.Painted p = SutraViews.panel(v, TRADES, List.of(), null);
+        assertNotNull(p);
+        assertEquals("sutra", SutraViews.paintedBy(v, p));
+        assertEquals("grid", panel(p).get("kind"));
+        Map<String, Object> d = data(p);
+        assertEquals(List.of("DESK", "CCY", "MTM"), ((List<Map<String, Object>>) d.get("columns")).stream().map(c -> c.get("field")).toList(), "every column of the answer");
+        assertNotNull(d.get("pivot"), "the explorer: the grid offers the reader's regrouping");
+        assertTrue(OldPainter.of("perspective-grid").isEmpty());
+    }
+
+    @SuppressWarnings("unchecked")
+    @Test
+    void aPerspectivePivotAndChartNameTheirRowsColumnsValuesAndTheChartTheExplorerOpensWith() {
+        Report.Visual pivot = visual("perspective-pivot", Map.of("rows", List.of("trade.DESK"), "columns", List.of("CCY"), "values", List.of("trade.MTM")), Map.of());
+        Map<String, Object> pv = (Map<String, Object>) data(SutraViews.panel(pivot, TRADES, List.of(), null)).get("pivot");
+        assertEquals(List.of("DESK"), pv.get("rows"), "a well entry names the answer's column after its table");
+        assertEquals(List.of("CCY"), pv.get("columns"));
+        assertEquals("MTM", ((List<Map<String, Object>>) pv.get("values")).get(0).get("field"));
+        Report.Visual chart = visual("perspective-chart", Map.of("rows", List.of("DESK"), "values", List.of("MTM")), Map.of("plugin", "Y Line"));
+        Map<String, Object> cp = (Map<String, Object>) data(SutraViews.panel(chart, TRADES, List.of(), null)).get("pivot");
+        assertEquals("line", cp.get("chart"));
+        Report.Visual heat = visual("perspective-chart", Map.of("rows", List.of("DESK")), Map.of("plugin", "Heatmap"));
+        assertEquals("heatmap", ((Map<String, Object>) data(SutraViews.panel(heat, TRADES, List.of(), null)).get("pivot")).get("chart"));
+    }
+
+    @SuppressWarnings("unchecked")
+    @Test
+    void theHostVisualsAreHostPanelsOfTheModulesHostKindsAndAButtonIsAMarkdownWithOneAction() {
+        Report.Visual image = new Report.Visual("logo", "image", "Logo", null, Map.of(), List.of(), null, null, null, null, Map.of(), null, "/static/img/x.png", "The logo", true, null, null, null, null, null);
+        SutraViews.Painted pi = SutraViews.hostView(image);
+        assertEquals("host", panel(pi).get("kind"));
+        assertEquals("rupaka.image", data(pi).get("kind"));
+        assertEquals("/static/img/x.png", ((Map<String, Object>) data(pi).get("options")).get("src"));
+        Report.Visual tile = new Report.Visual("t1", "tile", "MTM", null, Map.of(), List.of(), null, null, null, null, Map.of(), null, null, null, true, null, null, null,
+                new Report.TileRef("desk", "main", "mtm"), Map.of("warn", 1));
+        Map<String, Object> opts = (Map<String, Object>) data(SutraViews.hostView(tile)).get("options");
+        assertEquals("desk", opts.get("report"));
+        assertEquals("mtm", opts.get("visual"));
+        for (String type : List.of("python", "entity-view")) {
+            assertEquals("rupaka." + type, data(SutraViews.hostView(visual(type, Map.of(), Map.of()))).get("kind"));
+        }
+        Report.Visual button = new Report.Visual("go", "button", "", null, Map.of(), List.of(), null, null, null, null, Map.of(), "Open the desk", null, null, true, Map.of("navigate", "desk"), null, null, null, null);
+        SutraViews.Painted pb = SutraViews.hostView(button);
+        assertEquals("markdown", panel(pb).get("kind"));
+        assertEquals("Open the desk", data(pb).get("text"));
+        assertTrue(String.valueOf(panel(pb)).contains("rupaka.goto-page") && String.valueOf(panel(pb)).contains("desk"), "the action the page runs: " + panel(pb));
+        for (String type : List.of("python", "vega-lite", "entity-view", "tile", "image", "button")) {
+            assertTrue(OldPainter.of(type).isEmpty(), type + " left the old painter");
+        }
+        assertEquals("sutra", SutraViews.paintedBy(visual("python", Map.of(), Map.of()), null), "a host visual that asks no question names the Sutra painter");
+    }
+
+    // ---- i11a painter-keys: a figure's own format (K8) and the decomposition tree as a host panel ------------------------------------------------------------------------
+
+    @SuppressWarnings("unchecked")
+    @Test
+    void aChartWhoseFiguresDifferInFormatWritesEachFiguresOwnFormat() {
+        com.ash.drishtiplatform.framework.server.model.dataset.Dataset.Measure mtm = new com.ash.drishtiplatform.framework.server.model.dataset.Dataset.Measure("MTM", "sum(x)", "signed0", null, null, List.of(), List.of());
+        com.ash.drishtiplatform.framework.server.model.dataset.Dataset.Measure pct = new com.ash.drishtiplatform.framework.server.model.dataset.Dataset.Measure("MARGIN", "avg(m)", "pct2", null, null, List.of(), List.of());
+        com.ash.drishtiplatform.framework.server.model.dataset.Dataset ds = new com.ash.drishtiplatform.framework.server.model.dataset.Dataset("d", 1, "d", null, false, "duckdb", Map.of(), List.of(),
+                Map.of("MTM", mtm, "MARGIN", pct), Map.of(), null, List.of(), null, null, null, List.of(), null);
+        Map<String, Object> two = answer(List.of("trade.DESK", "MTM", "MARGIN"), List.of(List.of("FX", 10, 0.25), List.of("Rates", 20, 0.5)));
+        Report.Visual v = visual("column", Map.of("axis", List.of("trade.DESK"), "values", List.of("MTM", "MARGIN")), Map.of());
+        assertTrue(SutraViews.oldBecause(v, two).isEmpty(), "different formats are no reason to stay old-painted");
+        SutraViews.Painted p = SutraViews.panel(v, two, List.of(), ds);
+        assertNotNull(p, "the panel carries a figure's own format (language 1.8)");
+        List<Map<String, Object>> y = (List<Map<String, Object>>) data(p).get("y");
+        assertEquals("signed0", y.get(0).get("fmt"));
+        assertEquals("pct2", y.get(1).get("fmt"), "the second figure's own format, not the panel's");
+        Report.Visual combo = visual("combo", Map.of("axis", List.of("trade.DESK"), "values", List.of("MTM"), "secondary", List.of("MARGIN")), Map.of());
+        assertNull(SutraViews.panel(combo, two, List.of(), ds), "until the secondary figure may carry its own format (K8b) a combo of two formats stays old-painted");
+        assertTrue(SutraViews.figuresDifferInFormat(PanelWords.Source.of(combo), two, ds));
+        assertFalse(SutraViews.figuresDifferInFormat(PanelWords.Source.of(v), two, ds));
+    }
+
+    @SuppressWarnings("unchecked")
+    @Test
+    void aDecompositionTreeIsAHostPanelOfItsKind() {
+        Report.Visual tree = new Report.Visual("d1", "decomposition", "Where it comes from", null, Map.of(), List.of(), null, null, null, null,
+                Map.of("source", "trades", "measure", "MTM", "splits", List.of("DESK", "CCY")), null, null, null, true, null, null, null, null, null);
+        SutraViews.Painted p = SutraViews.hostView(tree);
+        assertEquals("host", panel(p).get("kind"));
+        assertEquals("rupaka.decomposition", data(p).get("kind"));
+        Map<String, Object> o = (Map<String, Object>) data(p).get("options");
+        assertEquals("trades", o.get("pivot-source"));
+        assertEquals("MTM", o.get("measure"));
+        assertEquals("[\"DESK\",\"CCY\"]", o.get("splits"));
+        assertEquals("sutra", SutraViews.paintedBy(tree, null), "a decomposition asks no question: the report's answer carries its view");
+        assertTrue(OldPainter.of("decomposition").isEmpty());
     }
 }

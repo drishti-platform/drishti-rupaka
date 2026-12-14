@@ -34,10 +34,10 @@ def _page(cfg: Config, title: str, body: str, page: str = "", name: str = "") ->
     esc = lambda s: str(s).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")  # noqa: E731
     return f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{esc(title)} · {esc(cfg.product)}</title>
-<link rel="stylesheet" href="/vendor/drishti-elements/4.0.0/drishti-elements.css"><link rel="stylesheet" href="/static/drishti_rupaka_host.css"></head>
+<link rel="stylesheet" href="/vendor/drishti-elements/4.0.1/drishti-elements.css"><link rel="stylesheet" href="/static/drishti_rupaka_host.css"></head>
 <body data-page="{esc(page)}" data-name="{esc(name)}"><header class="rh-top"><a href="/" class="rh-brand">{esc(cfg.product)}</a><span id="rh-status" class="rh-status" role="status"></span></header>
 <main class="rh-main">{body}</main><footer class="rh-foot">{esc(cfg.copyright)}</footer>
-<script src="/vendor/drishti-elements/4.0.0/drishti-elements.js"></script><script src="/static/drishti_rupaka_host.js"></script></body></html>""".encode("utf-8")
+<script src="/vendor/drishti-elements/4.0.1/drishti-elements.js"></script><script src="/static/drishti_rupaka_host.js"></script></body></html>""".encode("utf-8")
 
 
 def make_handler(cfg: Config, client: DrishtiClient):

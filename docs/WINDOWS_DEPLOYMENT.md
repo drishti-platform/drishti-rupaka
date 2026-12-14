@@ -1,16 +1,16 @@
 <!-- Copyright (c) 2026 Ashutosh Sinha. Proprietary. All rights reserved. -->
-# Drishti Rupaka 0.10.0: Windows deployment walkthrough
+# Drishti Rupaka: Windows deployment walkthrough
 
-One path, numbered, copy-pasteable PowerShell, to build Rūpaka 0.10.0 against a Drishti framework install on Windows, install it, start it and check it. **No `.exe` is placed on the machine**: Java (the Temurin ZIP),
+One path, numbered, copy-pasteable PowerShell, to build Rūpaka against a Drishti framework install on Windows, install it, start it and check it. **No `.exe` is placed on the machine**: Java (the Temurin ZIP),
 Python (`py`) and Maven (its ZIP, unpacked) only; every command is `py -3.13 tools\app.py ...` or `py -3.13 tools\drishti.py ...`. The reference is the [deployment guide](DEPLOYMENT_GUIDE.md).
 
-**Two forms, one of them runnable.** Rūpaka runs **as a module in Drishti** (this walkthrough). **The standalone application is not runnable in this release**: the repository holds the module and its console part, nothing that starts without a framework install; the
+**Two forms, one of them runnable.** Rūpaka runs **as a module in Drishti** (this walkthrough). **The standalone application is not runnable**: the repository holds the module and its console part, nothing that starts without a framework install; the
 standalone host is planned for Rūpaka 1.1 ([ARCHITECTURE_AND_DESIGN.md](ARCHITECTURE_AND_DESIGN.md)). **Banking requires this module**: Banking's walkthrough
 ([WINDOWS_DEPLOYMENT.md](https://github.com/drishti-platform/drishti-banking/blob/main/docs/WINDOWS_DEPLOYMENT.md)) builds and packs it as its step 4, so you need this page only to run Rūpaka without Banking.
 
-**It needs the i10b framework**, built and set up by the framework's walkthrough, [WINDOWS_DEPLOYMENT.md](https://github.com/drishti-platform/drishti/blob/main/docs/WINDOWS_DEPLOYMENT.md), steps 1 to 7 and its step 4a (the module SDK).
+**It needs the framework release its row in the index repository's COMPATIBILITY.md names**, built and set up by the framework's walkthrough, [WINDOWS_DEPLOYMENT.md](https://github.com/drishti-platform/drishti/blob/main/docs/WINDOWS_DEPLOYMENT.md), steps 1 to 7 and its step 4a (the module SDK).
 Do not repeat them here. Folders below: the framework `C:\drishti-platform\drishti`, this repository `C:\drishti-platform\drishti-rupaka`, Rūpaka's own folder `C:\drishti-apps\rupaka`, the settings folder `$env:USERPROFILE\drishti-envs`.
-**After the release is tagged** the source is the application bundle `drishti-rupaka-0.10.0-source.zip` of the release page (the framework, this repository at `v0.10.0`, checksums); before it, this repository's `i10/develop` branch.
+**From a release** the source is the application bundle `drishti-rupaka-<version>-source.zip` of the release page (the framework, this repository at its tag, checksums); **from unreleased source**, a branch of this repository.
 
 ## 1. This window
 
@@ -58,7 +58,7 @@ py -3.13 tools\app.py build
 py -3.13 tools\app.py pack
 ```
 
-*You should see* `[app] framework …; revision …` (no `FAIL`), `BUILD SUCCESS`, and last `all 18 conformance checks passed`, `[app] packed: rupaka-0.10.0.dmod`, `[app] verified: the conformance checks passed`.
+*You should see* `[app] framework …; revision …` (no `FAIL`), `BUILD SUCCESS`, and last `all 18 conformance checks passed`, `[app] packed: rupaka-<version>.dmod`, `[app] verified: the conformance checks passed`.
 `check` naming two revisions means the framework folder is another build than this repository's `.mvn\maven.config`: use the framework of the same release.
 
 ## 6. The settings folder
@@ -79,7 +79,7 @@ py -3.13 tools\app.py install
 dir C:\drishti-apps\rupaka
 ```
 
-*You should see* `[app] settings written: …\rupaka.ini` and in `C:\drishti-apps\rupaka` the folders `modules` (`rupaka-0.10.0.dmod`, `first-party.yaml`), `distribution` and `console-plugins\rupaka`. The framework folder, `base.ini` and `secrets.ini` are never written.
+*You should see* `[app] settings written: …\rupaka.ini` and in `C:\drishti-apps\rupaka` the folders `modules` (`rupaka-<version>.dmod`, `first-party.yaml`), `distribution` and `console-plugins\rupaka`. The framework folder, `base.ini` and `secrets.ini` are never written.
 
 ## 8. Start, and check
 

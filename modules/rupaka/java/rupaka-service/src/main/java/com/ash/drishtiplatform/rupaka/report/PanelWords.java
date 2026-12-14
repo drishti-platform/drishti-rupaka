@@ -54,6 +54,15 @@ final class PanelWords {
             Map.entry("calendar", Set.of("colour")),
             Map.entry("matrix", MatrixWords.UNCARRIED));
 
+    /** The Perspective visuals: each is a {@code grid} panel with the explorer's {@code pivot} (Rachana 1.7, Elements 4.0.0), {@link Words#explorer}. */
+    static final Set<String> EXPLORER_TYPES = Set.of("perspective-grid", "perspective-pivot", "perspective-chart");
+
+    /** The chart a Perspective plugin name opens the explorer with: the line plugins a line, the heatmap its heatmap, every other plugin (the bars, the default) a bar; the explorer draws bar, line and heatmap only. */
+    private static String explorerChart(Object plugin) {
+        String p = plugin == null ? "" : String.valueOf(plugin);
+        return p.contains("Line") ? "line" : "Heatmap".equals(p) ? "heatmap" : "bar";
+    }
+
     /** The analytic-format keys each panel type reads (a key of {@code spec/1/analytic-format} is carried here, listed in {@link #UNCARRIED}, or in {@link #LOOK_ONLY}). */
     static final Map<String, Set<String>> CARRIED = Map.ofEntries(
             Map.entry("table", Set.of("numberFormat", "conditional", "dataBars", "totals", "rules")), Map.entry("multirow-card", Set.of("numberFormat", "conditional", "rules")),
@@ -242,6 +251,7 @@ final class PanelWords {
             case "card" -> words.metric(false);
             case "kpi" -> words.metric(true);
             case "gauge" -> words.gauge();
+            case "perspective-grid", "perspective-pivot", "perspective-chart" -> words.explorer(names);
             case "histogram" -> words.histogram();
             case "waterfall" -> words.waterfall();
             case "treemap" -> words.treemap();
@@ -563,6 +573,65 @@ final class PanelWords {
             if (columns.stream().anyMatch(c -> Boolean.TRUE.equals(((Map<?, ?>) c).get("total")))) {
                 p.put("totalFrom", "$.totals");
             }
+            return p;
+        }
+
+        /** The answer column a well entry names: the entry as written, else the column of that name after its table (a Perspective answer names its columns as the table does, {@code DESK} for {@code trade.DESK}). */
+        private String column(String entry) {
+            if (field.containsKey(entry)) {
+                return entry;
+            }
+            String bare = entry.substring(entry.lastIndexOf('.') + 1);
+            return field.keySet().stream().filter(c -> c.substring(c.lastIndexOf('.') + 1).equals(bare)).findFirst().orElse(null);
+        }
+
+        private List<String> fieldsOf(String well, int most) {
+            List<String> out = new ArrayList<>();
+            for (String e : wells.getOrDefault(well, List.of())) {
+                String c = column(e);
+                if (c != null && !out.contains(field.get(c)) && out.size() < most) {
+                    out.add(field.get(c));
+                }
+            }
+            return out;
+        }
+
+        /**
+         * A Perspective visual as the explorer: a {@code grid} panel of every column of the answer (the server's rows are the window the reader regroups; nothing is added up by the page) with the
+         * key {@code pivot}: {@code true} for the grid; for a pivot or a chart the rows, columns and values its wells name (at most four row and four column levels, six values) and, for a chart,
+         * the chart the explorer opens with ({@link #explorerChart} of {@code format.plugin}).
+         */
+        Map<String, Object> explorer(List<String> names) {
+            List<Object> columns = new ArrayList<>();
+            for (String n : names) {
+                Map<String, Object> c = new LinkedHashMap<>();
+                c.put("label", label(n));
+                c.put("bind", "@." + field.get(n));
+                fmt(c, "fmt", n);
+                columns.add(c);
+            }
+            Map<String, Object> p = new LinkedHashMap<>();
+            p.put("kind", "grid");
+            p.put("columns", columns);
+            if ("perspective-grid".equals(v.type())) {
+                p.put("pivot", true);
+                return p;
+            }
+            Map<String, Object> pivot = new LinkedHashMap<>();
+            List<String> rowFields = fieldsOf("rows", 4), colFields = fieldsOf("columns", 4), valueFields = fieldsOf("values", 6);
+            if (!rowFields.isEmpty()) {
+                pivot.put("rows", rowFields);
+            }
+            if (!colFields.isEmpty()) {
+                pivot.put("columns", colFields);
+            }
+            if (!valueFields.isEmpty()) {
+                pivot.put("values", valueFields.stream().map(f -> (Object) new LinkedHashMap<>(Map.of("field", f))).toList());
+            }
+            if ("perspective-chart".equals(v.type())) {
+                pivot.put("chart", explorerChart(format().get("plugin")));
+            }
+            p.put("pivot", pivot.isEmpty() ? (Object) Boolean.TRUE : pivot);
             return p;
         }
 

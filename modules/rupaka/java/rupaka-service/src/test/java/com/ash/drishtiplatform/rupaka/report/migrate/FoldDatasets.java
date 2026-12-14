@@ -15,9 +15,9 @@
  */
 package com.ash.drishtiplatform.rupaka.report.migrate;
 
-import com.ash.drishtiplatform.framework.server.bi.Tables;
-import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
-import com.ash.drishtiplatform.framework.server.bi.dataset.DatasetParser;
+import com.ash.drishtiplatform.framework.server.analytics.items.Tables;
+import com.ash.drishtiplatform.framework.server.model.dataset.Dataset;
+import com.ash.drishtiplatform.framework.server.model.dataset.DatasetParser;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -97,13 +97,13 @@ final class FoldDatasets {
     }
 
     /** A published table item of the given declared name, as the catalogue lists it. */
-    static com.ash.drishtiplatform.framework.identity.bi.BiStore.Item item(String name) {
+    static com.ash.drishtiplatform.framework.identity.items.ItemStore.Item item(String name) {
         java.time.Instant t = java.time.Instant.EPOCH;
-        return new com.ash.drishtiplatform.framework.identity.bi.BiStore.Item("file:table:" + name, "w", "table", name, "", "o", List.of(), "", "published", 1, "", "", List.of(), List.of(), List.of(), "", t, t, t, "o", t, "o");
+        return new com.ash.drishtiplatform.framework.identity.items.ItemStore.Item("file:table:" + name, "w", "table", name, "", "o", List.of(), "", "published", 1, "", "", List.of(), List.of(), List.of(), "", t, t, t, "o", t, "o");
     }
 
     /** The implicit model of a table as the model layer makes it: the one-table dataset and the view a reader is bound to. */
-    record Home(Dataset flat, com.ash.drishtiplatform.framework.server.bi.mq.ModelView view) {}
+    record Home(Dataset flat, com.ash.drishtiplatform.framework.server.model.mq.ModelView view) {}
 
     /**
      * The implicit model of the table {@code name} (a report's {@code dataset:}), for a report in {@code near}: as {@code ImplicitModels} makes it when read. Null when the table is not
@@ -119,10 +119,10 @@ final class FoldDatasets {
             if (!r.ok() || r.dataset().extendsRef() != null) {
                 return null;
             }
-            var im = com.ash.drishtiplatform.framework.server.bi.layer.ImplicitModels.of(com.ash.drishtiplatform.framework.server.bi.layer.ResolvedDataset.of(r.dataset()), k -> java.util.Optional.empty());
-            var flat = com.ash.drishtiplatform.framework.server.bi.layer.Flattener.flatten(im.model(), im.datasets());
+            var im = com.ash.drishtiplatform.framework.server.model.layer.ImplicitModels.of(com.ash.drishtiplatform.framework.server.model.layer.ResolvedDataset.of(r.dataset()), k -> java.util.Optional.empty());
+            var flat = com.ash.drishtiplatform.framework.server.model.layer.Flattener.flatten(im.model(), im.datasets());
             String key = "m:" + im.model().name();
-            return new Home(flat.dataset(), new com.ash.drishtiplatform.framework.server.bi.mq.ModelView(key, com.ash.drishtiplatform.framework.server.analytics.host.query.Layers.key(key), "h1", im.model(),
+            return new Home(flat.dataset(), new com.ash.drishtiplatform.framework.server.model.mq.ModelView(key, com.ash.drishtiplatform.framework.server.analytics.host.query.Layers.key(key), "h1", im.model(),
                     flat.dataset(), im.datasets(), flat.unbuilt(), false));
         } catch (IOException e) {
             throw new java.io.UncheckedIOException(e);

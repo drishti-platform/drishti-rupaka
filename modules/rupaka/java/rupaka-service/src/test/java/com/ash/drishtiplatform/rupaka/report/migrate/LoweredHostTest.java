@@ -18,15 +18,15 @@ package com.ash.drishtiplatform.rupaka.report.migrate;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.ash.drishtiplatform.framework.server.bi.Tables;
-import com.ash.drishtiplatform.framework.server.bi.dataset.Dataset;
+import com.ash.drishtiplatform.framework.server.analytics.items.Tables;
+import com.ash.drishtiplatform.framework.server.model.dataset.Dataset;
 import com.ash.drishtiplatform.rachana.analytic.Lowering;
 import com.ash.drishtiplatform.rachana.model.Panel;
 import com.ash.drishtiplatform.rachana.model.Sutra;
 import com.ash.drishtiplatform.rupaka.report.BiReportProperties;
-import com.ash.drishtiplatform.rupaka.report.LoweredHost;
 import com.ash.drishtiplatform.rupaka.report.LoweredHost.Selection;
 import com.ash.drishtiplatform.rupaka.report.LoweredHost.Slots;
+import com.ash.drishtiplatform.rupaka.report.LoweredHost;
 import java.io.IOException;
 import java.util.List;
 import java.util.Map;
@@ -102,6 +102,25 @@ class LoweredHostTest {
     }
 
     @Test
+    void aRelativeDateControlWhoseChoiceTheServerHasWorkedOutIntoDatesIsABetweenFilterNeverARelativeOneWithNoWindow() throws IOException {
+        String controls = "controls:\n  - { id: when, kind: relative-date, label: When, field: trade.TRADE_DATE, default: last-30-days }\n";
+        Sutra s = SutraProbe.parse(sutra("1.7", controls, TWO_PAGES));
+        Slots chosen = new Slots(Map.of("when", List.of("2026-06-08", "2026-07-07")), Map.of(), List.of(), Map.of(), Map.of());
+        assertThat(ask(s, "bar", chosen).get("where")).isEqualTo(List.of(Map.of("field", "trade.TRADE_DATE", "op", "ge", "values", List.of("2026-06-08")),
+                Map.of("field", "trade.TRADE_DATE", "op", "lt", "values", List.of("2026-07-08"))));              // the whole days of the window
+    }
+
+    @Test
+    void aRangeControlWithOneEndOpenFiltersFromUpOrUpTo() throws IOException {
+        String controls = "controls:\n  - { id: size, kind: number-range, label: Size, field: trade.NOTIONAL }\n";
+        Sutra s = SutraProbe.parse(sutra("1.7", controls, TWO_PAGES));
+        java.util.ArrayList<Object> from = new java.util.ArrayList<>(java.util.Arrays.asList("3000000", null));
+        java.util.ArrayList<Object> to = new java.util.ArrayList<>(java.util.Arrays.asList(null, "5000000"));
+        assertThat(ask(s, "bar", new Slots(Map.of("size", from), Map.of(), List.of(), Map.of(), Map.of())).get("where")).isEqualTo(List.of(Map.of("field", "trade.NOTIONAL", "op", "ge", "values", List.of("3000000"))));
+        assertThat(ask(s, "bar", new Slots(Map.of("size", to), Map.of(), List.of(), Map.of(), Map.of())).get("where")).isEqualTo(List.of(Map.of("field", "trade.NOTIONAL", "op", "le", "values", List.of("5000000"))));
+    }
+
+    @Test
     void aControlOfOnePageIsASlotOfThatPageOnlyAndAValueForAnotherPagesControlIsNotApplied() throws IOException {
         String controls = "controls:\n  - { id: desk, kind: dropdown, label: Desk, field: trade.DESK, page: one }\n  - { id: ccy, kind: dropdown, label: Ccy, field: trade.CURRENCY, page: two }\n";
         Sutra s = SutraProbe.parse(sutra("1.7", controls, TWO_PAGES));
@@ -132,10 +151,10 @@ class LoweredHostTest {
         assertThat(lowered(s, "bar").get("steps")).isInstanceOf(List.class);
     }
 
-    private static final Map<String, com.ash.drishtiplatform.framework.server.bi.layer.ModelDef.Parameter> MODEL_PARAMS = Map.of(
-            "breakdown", new com.ash.drishtiplatform.framework.server.bi.layer.ModelDef.Parameter("breakdown", "field", "trade.PORTFOLIO", null, null, null, List.of(),
+    private static final Map<String, com.ash.drishtiplatform.framework.server.model.layer.ModelDef.Parameter> MODEL_PARAMS = Map.of(
+            "breakdown", new com.ash.drishtiplatform.framework.server.model.layer.ModelDef.Parameter("breakdown", "field", "trade.PORTFOLIO", null, null, null, List.of(),
                     List.of("trade.DESK", "trade.PORTFOLIO"), "Break down by", null),
-            "metric", new com.ash.drishtiplatform.framework.server.bi.layer.ModelDef.Parameter("metric", "field", null, null, null, null, List.of(), List.of("MTM", "Notional"), "Show", null));
+            "metric", new com.ash.drishtiplatform.framework.server.model.layer.ModelDef.Parameter("metric", "field", null, null, null, null, List.of(), List.of("MTM", "Notional"), "Show", null));
 
     @Test
     void aFieldParameterIsWorkedOutByTheOldPathsResolverAndFillsTheWellsOfItsControl() throws IOException {

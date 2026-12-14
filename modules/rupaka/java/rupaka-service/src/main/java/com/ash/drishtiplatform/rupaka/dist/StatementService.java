@@ -15,20 +15,20 @@
  */
 package com.ash.drishtiplatform.rupaka.dist;
 
+import com.ash.drishtiplatform.api.error.DrishtiException;
+import com.ash.drishtiplatform.api.error.ErrorCode;
+import com.ash.drishtiplatform.api.kernel.security.Principal;
+import com.ash.drishtiplatform.framework.server.analytics.host.query.DatasetService;
 import com.ash.drishtiplatform.framework.server.dist.ContentExporter;
 import com.ash.drishtiplatform.framework.server.dist.DistProperties;
 import com.ash.drishtiplatform.framework.server.dist.ExportDoc;
 import com.ash.drishtiplatform.framework.server.dist.ExportWorkbook;
-import com.ash.drishtiplatform.tools.xlsx.PrintSetup;
-import com.ash.drishtiplatform.api.error.DrishtiException;
-import com.ash.drishtiplatform.api.error.ErrorCode;
-import com.ash.drishtiplatform.framework.server.analytics.host.query.DatasetService;
-import com.ash.drishtiplatform.framework.server.bi.layer.ModelDef;
+import com.ash.drishtiplatform.framework.server.model.layer.ModelDef;
 import com.ash.drishtiplatform.rupaka.report.BiReportService;
 import com.ash.drishtiplatform.rupaka.report.FieldParams;
 import com.ash.drishtiplatform.rupaka.report.Report;
 import com.ash.drishtiplatform.rupaka.report.StatementSpec;
-import com.ash.drishtiplatform.api.kernel.security.Principal;
+import com.ash.drishtiplatform.tools.xlsx.PrintSetup;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -449,7 +449,7 @@ public final class StatementService {
     /** The measures of the statement's datasets that count ({@code count(...)}, {@code distinct(...)}): a count of nothing reads 0, never a dash (QA3B-08). */
     static java.util.Set<String> counts(BiReportService.Statement st) {
         java.util.Set<String> out = new java.util.HashSet<>();
-        for (com.ash.drishtiplatform.framework.server.bi.dataset.Dataset d : st.datasets()) {
+        for (com.ash.drishtiplatform.framework.server.model.dataset.Dataset d : st.datasets()) {
             d.measures().forEach((name, m) -> {
                 if (isCount(m.expr())) {
                     out.add(com.ash.drishtiplatform.framework.server.dist.AnswerExporter.shortName(name));
