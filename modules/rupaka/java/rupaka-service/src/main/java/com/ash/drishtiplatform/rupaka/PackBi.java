@@ -37,7 +37,7 @@ import java.util.Map;
 import java.util.stream.Stream;
 
 /**
- * The BI content a pack archive carries (docs/guides/bi/README.md, "BI content in packs"): {@code config/bi/tables|models|reports|boards|notebooks|python/} (tables and models of the table layer, {@code rachana: 3}) inside
+ * The BI content a pack archive carries (docs/guides/bi/README.md, "BI content in packs"): {@code config/rupaka/tables|models|reports|boards|notebooks|python/} (tables and models of the table layer, {@code rachana: 3}) inside
  * the pack folder, in the same file shapes as the BI folder. A deploy does not copy the files anywhere readers could use them unchecked: they become a bundle that
  * goes through the bundle import, so the same rules apply as to any import (the draft and the published text must parse, a dataset change that would break published
  * reports is refused unless a bi-admin forces it, the audience is the pack, certification does not travel), and the import is kept so it can be rolled back.
@@ -62,10 +62,16 @@ public final class PackBi implements com.ash.drishtiplatform.framework.server.ap
         this.audit = audit;
     }
 
-    /** The BI items a pack folder carries; empty when it has no {@code config/bi}. */
+    /** The BI items a pack folder carries; empty when it has no {@code config/rupaka}. */
     public static List<BiBundles.PackItem> read(Path packRoot, String pack) {
         List<BiBundles.PackItem> out = new ArrayList<>();
-        Path bi = packRoot.resolve("config").resolve("bi");
+        Path old = packRoot.resolve("config").resolve("bi");
+        for (String f : FOLDERS.keySet()) {
+            if (Files.isDirectory(old.resolve(f))) {
+                throw new IllegalStateException(pack + ": " + old + " is the old folder of the pack's BI content: rename it to config/rupaka (the same files), then deploy again");
+            }
+        }
+        Path bi = packRoot.resolve("config").resolve("rupaka");
         for (Map.Entry<String, String> f : FOLDERS.entrySet()) {
             Path dir = bi.resolve(f.getKey());
             if (!Files.isDirectory(dir)) {

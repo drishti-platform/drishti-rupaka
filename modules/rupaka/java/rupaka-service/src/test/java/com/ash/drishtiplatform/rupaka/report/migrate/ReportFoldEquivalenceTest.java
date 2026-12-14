@@ -214,7 +214,7 @@ class ReportFoldEquivalenceTest {
     void theKernelCopyOfTheCounterpartyReportLowersToTheSameQueriesAsTheBankingCopy() throws Exception {
         List<Path> roots = roots();
         Path kernel = find(roots, "kernel/drishti-server/src/test/resources/bi/samples/reports/counterparty-risk.report.yaml");
-        Path banking = find(roots, "modules/banking/bi/reports/counterparty-risk.report.yaml");
+        Path banking = find(roots, "modules/banking/rupaka/reports/counterparty-risk.report.yaml");
         assumeTrue(kernel != null && banking != null, "both copies of the counterparty-risk report are needed (set -Drupaka.migrator.corpus)");
         Map<String, String> a = lowered(kernel);
         Map<String, String> b = lowered(banking);

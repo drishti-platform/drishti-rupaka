@@ -32,7 +32,7 @@ class ThemeParserTest {
 
     @Test
     void theShippedThemesAreClean() throws IOException {
-        try (var files = Files.list(Path.of(TestRoots.repo(), "config", "bi", "themes"))) {
+        try (var files = Files.list(Path.of(TestRoots.module()).resolve("../../rupaka/themes").normalize())) {
             List<Path> all = files.filter(f -> f.toString().endsWith(".theme.yaml")).toList();
             assertThat(all).isNotEmpty();
             for (Path f : all) {

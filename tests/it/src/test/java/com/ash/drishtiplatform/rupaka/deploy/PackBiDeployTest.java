@@ -39,7 +39,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
 /**
- * BI content inside a pack archive: {@code config/bi/} in the pack folder is checked in the upload preview as a dry run of the bundle import, loaded by the
+ * BI content inside a pack archive: {@code config/rupaka/} in the pack folder is checked in the upload preview as a dry run of the bundle import, loaded by the
  * deploy through the same import (published items with the pack as their audience, kept so the import can be rolled back), and held, not forced, when it
  * would break a report somebody else published.
  */
@@ -120,8 +120,8 @@ class PackBiDeployTest {
         Map<String, String> f = new LinkedHashMap<>();
         f.put("pack.yaml", packYaml(version));
         f.put("sutras/item.v1.sutra.yaml", SUTRA);
-        f.put("config/bi/tables/lake_items.table.yaml", dataset);
-        f.put("config/bi/reports/lake-items-report.report.yaml", REPORT);
+        f.put("config/rupaka/tables/lake_items.table.yaml", dataset);
+        f.put("config/rupaka/reports/lake-items-report.report.yaml", REPORT);
         return f;
     }
 

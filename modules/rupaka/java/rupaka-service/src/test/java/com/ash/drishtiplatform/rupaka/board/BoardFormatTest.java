@@ -31,7 +31,7 @@ class BoardFormatTest {
 
     @Test
     void everyShippedBoardSurvivesAWriteAndARead() throws IOException {
-        Path folder = Path.of(TestRoots.module(), "src", "test", "resources", "bi", "boards-2.3");                         // the 2.3 boards (config/bi has them as reports with board pages)
+        Path folder = Path.of(TestRoots.module(), "src", "test", "resources", "bi", "boards-2.3");                         // the 2.3 boards (config/rupaka has them as reports with board pages)
         try (var files = Files.list(folder)) {
             for (Path f : files.filter(p -> p.getFileName().toString().endsWith(".board.yaml")).toList()) {
                 BoardParser.Result first = BoardParser.parse(Files.readString(f));

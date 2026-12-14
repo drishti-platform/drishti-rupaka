@@ -90,7 +90,7 @@ stated.
 |---|---|---|
 | Semantic layer: tables (virtual, any connector) and models (relationships, measures, perspectives, row rules, masks); the model query (MQ); read-only Drishti SQL with `MEASURE()` | `compute/drishti-tables`; `kernel/drishti-server/.../server/bi/{model,mq,sql,layer}` (`ModelQuery`, `MqCompiler`, `MqService`, `ModelCatalog`, `Envelope`) | The one metric store. Rūpaka adds no second one |
 | Pivot and BI compute | `compute/drishti-bicompute` (`RowsProvider`, `AggFunction` implementations, the `GROUP BY GROUPING SETS` compiler, DuckDB provider); `server/pivot` (`PivotController`, `PivotFunctionsController`, `FunctionApprovals`, `M4Form`, `BinsForm`, `PivotScaleController`); `kernel/drishti-kernel-api/.../kernel/api/pivot` (`PivotProvider`, `AggFunction`) | Becomes Drishti Analytics in i10 |
-| BI report YAML, boards of live tiles, about 30 visual types, three filter levels, slicers, bookmarks, drill-through, tooltip pages, phone layouts, themes, field parameters, statements, `tests:` | `kernel/drishti-server/.../server/bi/report` (`ReportParser`, `ReportValidator`, `VisualCatalogue`, `VisualFit`, `FormatSchemas`), `server/bi/board`; samples under `config/bi/reports` | A second dashboard grammar beside Sutra. Folded into Sutra (section 4) |
+| BI report YAML, boards of live tiles, about 30 visual types, three filter levels, slicers, bookmarks, drill-through, tooltip pages, phone layouts, themes, field parameters, statements, `tests:` | `kernel/drishti-server/.../server/bi/report` (`ReportParser`, `ReportValidator`, `VisualCatalogue`, `VisualFit`, `FormatSchemas`), `server/bi/board`; samples under `config/rupaka/reports` | A second dashboard grammar beside Sutra. Folded into Sutra (section 4) |
 | BI Studio report designer and the BI painters (about 13K lines of `drishti_bi-*.js`) | `drishti-console/web/static/js`, templates in `drishti-console/web/templates/bi` | Replaced by Rachana Studio with the BI canvas and by Elements |
 | AI in BI: draft a report, ask the data, explain, suggest visuals | `server/bi/ai` (`BiAiController`, `BiAiCopilot`, `BiAiPrompts`, `BiAiService`) | Retired by the fold; the good parts (model-description prompt, two gates, double audit) move into the one brief pipeline |
 | Python in BI: Python measures and Python visuals | `server/bi/python` (`PythonController`, `PythonRuns`, `PythonManifest`), `server/bi/mq/PythonMeasureRunner` | Rebased on the one function and CIP contract (sections 8, 9) |
@@ -243,7 +243,7 @@ sequenceDiagram
 
 ### 4.1 The decision
 
-A BI dashboard is a Sutra. The BI report YAML (`config/bi/reports/*.report.yaml`, parsed by `ReportParser`) folds into Sutra as an
+A BI dashboard is a Sutra. The BI report YAML (`config/rupaka/reports/*.report.yaml`, parsed by `ReportParser`) folds into Sutra as an
 **analytic profile**: a visual with *wells over a model* becomes a panel that the Rachana compiler lowers to one model query plus an
 ordinary panel of the same kind. A second grammar means a second checker, painter, designer, AI prompt, document set and benchmark, and
 fragments (the "GenUI fragments on dashboards") only exist in Sutra. Today there are only two shipped report files plus test corpora and

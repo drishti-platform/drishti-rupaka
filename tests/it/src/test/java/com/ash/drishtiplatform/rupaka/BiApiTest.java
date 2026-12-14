@@ -497,8 +497,8 @@ class BiApiTest {
         Files.writeString(moduleFile, "title: From gonemod\npages: []\n");
         biFolder.withResolution(kind -> {
             List<com.ash.drishtiplatform.framework.common.resolution.ModuleResources.Located> all = new java.util.ArrayList<>(com.ash.drishtiplatform.framework.packs.PackPaths.scan(env, kind));
-            if ("bi".equals(kind)) {
-                all.add(new com.ash.drishtiplatform.framework.common.resolution.ModuleResources.Located("bi", "mod-only.report.yaml", com.ash.drishtiplatform.framework.common.resolution.PackResolver.Layer.MODULE,
+            if ("rupaka".equals(kind)) {
+                all.add(new com.ash.drishtiplatform.framework.common.resolution.ModuleResources.Located("rupaka", "mod-only.report.yaml", com.ash.drishtiplatform.framework.common.resolution.PackResolver.Layer.MODULE,
                         "gonemod", moduleFile, "reports/mod-only.report.yaml"));
             }
             return all;

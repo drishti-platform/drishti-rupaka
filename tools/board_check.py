@@ -68,7 +68,7 @@ class Stack:
         app, server = self.work / "app", self.work / "server"
         shutil.rmtree(self.work, ignore_errors=True)
         server.mkdir(parents=True)
-        tables, reports = server / "config" / "tables" / "bi", server / "config" / "bi" / "reports"
+        tables, reports = server / "config" / "tables" / "bi", server / "config" / "rupaka" / "reports"
         tables.mkdir(parents=True)
         reports.mkdir(parents=True)
         env = {**os.environ, "DRISHTI_FRAMEWORK": str(self.fw)}
@@ -90,7 +90,7 @@ class Stack:
         jars = server_jars()
         java = os.environ.get("JAVA_HOME", "/usr/lib/jvm/java-21-openjdk-amd64") + "/bin/java"
         senv = testenv.clean_env(DRISHTI_PACKS="core,market_data", DRISHTI_SECURITY_ENABLED="true", DRISHTI_TOKEN_SECRET=SECRET,
-                                 DRISHTI_ITEMS_DIR=str(server / "config" / "bi"), DRISHTI_DATA_DIR=str(server / "data"), DRISHTI_HOME=str(server))
+                                 DRISHTI_ITEMS_DIR=str(server / "config" / "rupaka"), DRISHTI_DATA_DIR=str(server / "data"), DRISHTI_HOME=str(server))
         args = ["-Xmx768m", "-jar", jars[0], f"--server.port={SERVER_PORT}", "--drishti.security.registered-users-only=false", "--drishti.sources.plugins.demo.settings.tick-ms=200",
                 f"--drishti.analytics.query.store-dir={self.work / 'store'}", "--drishti.rupaka.report.painter=sutra",   # the board check proves the Sutra painter (the page default is old)
                 f"--drishti.distribution={app / 'distribution' / 'drishti.rupaka.yaml'}",

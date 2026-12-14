@@ -74,7 +74,7 @@ import java.util.stream.Stream;
  * originals' reports onto the converted live models).
  *
  * <ul>
- *   <li><b>Models</b>: every shipped model of {@code config/bi/models} × every person × (the grand total; each hierarchy level alone) × three
+ *   <li><b>Models</b>: every shipped model of {@code config/rupaka/models} × every person × (the grand total; each hierarchy level alone) × three
  *       times (the later business date, the earlier, the two as a window): the rows of all its measures at once, and the totals.</li>
  *   <li><b>Rows each person sees</b>: model × alias × person: a {@code shape: rows} extract of the alias's columns (the set of rows hashed,
  *       their count, the masked columns).</li>
@@ -87,7 +87,7 @@ import java.util.stream.Stream;
  *       visuals are the console's and are left out).</li>
  *   <li><b>Boards</b>: each tile of a board as the answer of the report visual it shows.</li>
  *   <li><b>Live replay</b>: {@code BiFoundationLive} (a deterministic tick sequence on the test lake's live table, answers at checkpoints).</li>
- *   <li><b>Items' own tests and golden questions</b>: none ship in {@code config/bi} today; the BI suites run unchanged on the new code
+ *   <li><b>Items' own tests and golden questions</b>: none ship in {@code config/rupaka} today; the BI suites run unchanged on the new code
  *       (section 5.1), and a test added later is recorded by its suite.</li>
  * </ul>
  *
@@ -100,7 +100,7 @@ public final class BiFoundationCases {
     public static final Path FIXTURES = Path.of(TestRoots.module(), "src", "test", "resources", "bi", "foundation-parity");
 
     /** The shipped BI folder, read only. */
-    static final Path BI = Path.of(TestRoots.repo(), "config", "bi");
+    static final Path BI = Path.of(TestRoots.repo(), "config", "rupaka");
 
     /** The shipped table layer (config/tables): the tables and models BI reads since the switch (docs/architecture/ARCHITECTURE.md §28 step 5), read only. */
     static final Path TABLES = Path.of(TestRoots.repo(), "config", "tables");
@@ -147,7 +147,7 @@ public final class BiFoundationCases {
         Map<String, String> problems = new TreeMap<>();
         List<Path> files;
         List<Path> found = new java.util.ArrayList<>();
-        for (Path dir : withModules(TABLES, "bi/tables")) {
+        for (Path dir : withModules(TABLES, "tables")) {
             try (Stream<Path> s = Files.walk(dir)) {
                 s.filter(Files::isRegularFile).forEach(found::add);
             }
@@ -464,10 +464,13 @@ public final class BiFoundationCases {
         return out;
     }
 
-    /** Every report of config/bi (on a model, on a dataset, and the boards: reports whose pages are walls of tiles), parsed. */
+    /** Every report of the modules (on a model, on a dataset, and the boards: reports whose pages are walls of tiles), parsed. */
     static Map<String, Report> reports() throws IOException {
         Map<String, Report> out = new TreeMap<>();
-        for (Path dir : withModules(BI.resolve("reports"), "bi/reports")) {            // and its domain folders, and the modules' own
+        for (Path dir : withModules(BI.resolve("reports"), "rupaka/reports")) {            // and its domain folders, and the modules' own
+            if (!Files.isDirectory(dir)) {                                        // the site folder holds none: a module ships its own
+                continue;
+            }
             try (Stream<Path> s = Files.walk(dir, 2)) {
                 for (Path f : s.filter(p -> p.toString().endsWith(".report.yaml")).sorted().toList()) {
                     ReportParser.Result r = ReportParser.parse(Files.readString(f));

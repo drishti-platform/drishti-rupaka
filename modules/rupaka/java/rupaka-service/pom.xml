@@ -74,7 +74,7 @@
         <artifactId>maven-surefire-plugin</artifactId>
         <configuration>
           <systemPropertyVariables>
-            <!-- the unit tests read the framework's shared files (config/bi/themes, config/tables, vendor/) from the framework folder, as the module is built against it -->
+            <!-- the unit tests read the framework's shared files (config/tables, vendor/) from the framework folder, as the module is built against it -->
             <lake.repo.root>${drishti.framework}</lake.repo.root>
             <drishti.home>${drishti.framework}</drishti.home>
             <drishti.test.dir>${project.build.directory}/test-run/fork${surefire.forkNumber}</drishti.test.dir>

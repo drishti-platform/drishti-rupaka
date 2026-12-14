@@ -126,7 +126,7 @@ class BiFoundationRecorder {
         index.put("reportsNotRecorded", notRecorded);
         java.nio.file.Files.createDirectories(liveStore.resolve("replay"));
         files.put("live.json", BiFoundationLive.replay(liveStore.resolve("replay"), BiFoundationCases::norm));
-        index.put("itemTests", "none ship in config/bi (no tests: or golden: in a shipped dataset, model or report); the BI suites run unchanged");
+        index.put("itemTests", "none ship in config/rupaka (no tests: or golden: in a shipped dataset, model or report); the BI suites run unchanged");
         index.put("notRecordable", new TreeMap<>(Map.of(
                 "python visuals and the python model's measures", "the console runs them (a python visual, desk-pnl-vs-exposure-py's result frame): left out, or recorded as their refusal",
                 "saved pivot views", "none ship: a pivot view is a person's, in the content store; BI's pivot figures are recorded as the matrices' totals and the models' subtotals")));

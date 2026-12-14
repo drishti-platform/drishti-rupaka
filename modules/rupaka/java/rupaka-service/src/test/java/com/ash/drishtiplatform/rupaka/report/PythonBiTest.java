@@ -36,7 +36,7 @@ import org.junit.jupiter.api.Test;
 class PythonBiTest {
 
     /** Banking's shipped Python samples: the checkout of the Banking application (-Ddrishti.banking.home); the tests that read them are skipped without it. */
-    static final Path PYTHON = Path.of(System.getProperty("drishti.banking.home", "no-banking"), "modules", "banking", "bi", "python");
+    static final Path PYTHON = Path.of(System.getProperty("drishti.banking.home", "no-banking"), "modules", "banking", "rupaka", "python");
     static final List<String> PACKAGES = BiReportProperties.defaults().pythonPackages();
 
     static PythonManifest.Result manifest(String body) {
