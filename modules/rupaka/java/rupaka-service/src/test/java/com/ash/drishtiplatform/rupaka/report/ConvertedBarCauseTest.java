@@ -96,9 +96,9 @@ class ConvertedBarCauseTest {
     }
 
     @Test
-    void anUncarriedWordIsNamedInTheReason() {
+    void aShapeThePanelCannotCarryIsSaidInTheReason() {
         Report.Visual v = new Report.Visual("b", "column", "B", null, Map.of("axis", List.of("trade.DESK"), "values", List.of("MTM")), List.of(), null, null, null, null,
                 Map.of("legend", Map.of("position", "top"), "valueAxis", Map.of("min", 0)), null, null, null, true, Map.of(), null);
-        assertThat(StudioPreview.notDrawnBecause(v, null, Map.of(), ANSWER, null)).isEqualTo("not drawn here yet: uses legend, valueAxis; the report page still draws it");
+        assertThat(StudioPreview.notDrawnBecause(v, null, Map.of(), ANSWER, null)).isEqualTo("not drawn here yet: the wells or the format shape of this column are not carried by the panel; the report page still draws it");
     }
 }

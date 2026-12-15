@@ -72,7 +72,7 @@ final class PanelWords {
             Map.entry("matrix", Set.of("numberFormat", "subtotals", "rowSubtotals", "columnSubtotals", "stepped", "expandTo", "valuesOn", "dataBars", "rules", "conditional")));
 
     /** Looks the Elements painter owns (theme, frame, legend, labels); named so that a new analytic-format key cannot slip past the guard unseen. */
-    static final Set<String> LOOK_ONLY = Set.of("rowBanding", "wrap", "fontSize", "calloutSize", "showLabel", "labels",
+    static final Set<String> LOOK_ONLY = Set.of("rowBanding", "wrap", "fontSize", "calloutSize", "showLabel", "labels", "colour", "labelStyle", "legend", "seriesColours",
             "axisTitles", "bins", "mode", "level", "drill");
 
     /**
