@@ -178,13 +178,4 @@ final class MatrixWords {
         p.put("expand", f.get("expandTo") instanceof Number n ? (Object) Math.max(1, n.intValue()) : "all");
         return p;
     }
-
-    /** The format keys of a matrix the pivot panel cannot carry (shrink-only; see {@link PanelWords#UNCARRIED}): none; {@link #heatOfSeveral} is the one shape left. */
-    static final java.util.Set<String> UNCARRIED = java.util.Set.of();
-
-    /** Whether the matrix has a colour scale (a gradient rule) and several figures: the pivot's {@code heat} is for one figure ({@code RCH-2023} with several). */
-    static boolean heatOfSeveral(PanelWords.Source v) {
-        return v.wells().getOrDefault("values", List.of()).size() > 1 && v.format().get("rules") instanceof List<?> rules
-                && rules.stream().anyMatch(r -> r instanceof Map<?, ?> m && "gradient".equals(String.valueOf(m.get("type"))));
-    }
 }

@@ -7,7 +7,9 @@
 # a suite that is not named here is not run by quick.py. Nothing in this file runs a JVM at tier 0.
 # Source: tools/app.py (check, build --tests, it, test), tools/check_old_builder_retired.py (the pre-drill check of i10b).
 repo: drishti-rupaka
-generators: []
+generators:
+  - name: geo-codes
+    run: python3 tools/gen_geo_codes.py --check
 commit:
   - name: guard-sutra-levels
     run: guard sutra-levels

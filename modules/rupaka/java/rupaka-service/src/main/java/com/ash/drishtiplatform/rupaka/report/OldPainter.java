@@ -27,11 +27,7 @@ import java.util.Set;
  */
 public enum OldPainter {
 
-    SLICER("slicer"), LIVE_CHART("live-chart"), BOX("box"),
-    /** Partly: a matrix whose colour scale spans several figures ({@link PanelWords#UNCARRIED}); the matrix is otherwise drawn by the Sutra painter. A visual of these panel kinds that uses a key {@link PanelWords#UNCARRIED} lists; every other visual of the type is drawn by the Sutra painter. */
-    MATRIX("matrix"),
-    /** The map has no panel word for its regions' shade yet (the Fable gate: {@code map.shade}). */
-    MAP("map");
+    SLICER("slicer"), LIVE_CHART("live-chart");
 
     /** The prefix of the word of an answer an old painter draws ({@code old:<TYPE>}); the only place the literal is written. */
     public static final String PREFIX = "old:";
@@ -40,7 +36,7 @@ public enum OldPainter {
      * The types on the list today, FROZEN: the same names, one per line, are in {@code src/test/resources/old-painter-frozen.txt} (a test holds the two equal and the enum a subset).
      * A type that retires is removed from the enum, from this set and from the file in the same change; nothing is ever added.
      */
-    public static final Set<String> FROZEN = Set.of("MATRIX", "SLICER", "LIVE_CHART", "BOX", "MAP");
+    public static final Set<String> FROZEN = Set.of("SLICER", "LIVE_CHART");
 
     /** The word of an answer the Sutra painter draws. */
     public static final String SUTRA = "sutra";

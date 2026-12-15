@@ -39,7 +39,57 @@ final class ChartWords {
     private static final Set<String> SMOOTH = Set.of("line", "area", "combo");
     private static final Set<String> STACKS = Set.of("bar", "column", "area");
 
+    /** The five figures of a box, in the order a box chart's {@code y} reads them (Rachana {@code ChartKeys.BOX_FIGURES}); {@link Distributions#box} names its columns by them. */
+    static final List<String> BOX_FIGURES = List.of("min", "q1", "median", "q3", "max");
+
     private ChartWords() {}
+
+    /**
+     * The box chart's words (Rachana 1.8, SPEC 2.16.3): the server's own summary, one row per box ({@link Distributions#box}: the five figures, {@code count}, {@code outliers}). {@code y} is the
+     * five figures, {@code outliers} the field of the values beyond the whiskers (written as a list of numbers into the rows here: the answer carries them as text) and {@code count} the
+     * number of values a box stands for. Null when the answer is not a box summary.
+     */
+    static Map<String, Object> box(PanelWords.Source v, Map<String, String> field, List<String> names, List<Map<String, Object>> objects, Map<String, String> formats, String measureFmt) {
+        if (!field.keySet().containsAll(BOX_FIGURES) || !field.containsKey("count") || !field.containsKey("outliers") || names.isEmpty()) {
+            return null;
+        }
+        String x = field.get(names.get(0));
+        Map<String, Object> p = new LinkedHashMap<>();
+        p.put("kind", "chart");
+        p.put("type", "box");
+        p.put("x", x);
+        p.put("y", BOX_FIGURES.stream().map(field::get).toList());
+        p.put("outliers", field.get("outliers"));
+        p.put("count", field.get("count"));
+        if (measureFmt != null) {
+            p.put("fmt", measureFmt);
+        }
+        if (v.format().get("axisTitles") instanceof Map<?, ?> t) {
+            if (t.get("x") instanceof String s && !s.isBlank()) {
+                p.put("xLabel", s);
+            }
+            if (t.get("y") instanceof String s && !s.isBlank()) {
+                p.put("yLabel", s);
+            }
+        }
+        for (Map<String, Object> row : objects) {
+            Object o = row.get(field.get("outliers"));
+            List<Double> list = new ArrayList<>();
+            if (o instanceof String text) {
+                for (String part : text.split(",")) {
+                    if (!part.isBlank()) {
+                        try {
+                            list.add(Double.parseDouble(part.trim()));
+                        } catch (NumberFormatException e) {
+                            // a label the server wrote that is not a number is not drawn
+                        }
+                    }
+                }
+            }
+            row.put(field.get("outliers"), list);
+        }
+        return p;
+    }
 
     /** What the answer holds besides its rows: the rows of the same query under the marks other visuals selected, and the values selected on this visual. */
     record Extras(List<?> highlightRows, List<String> selected) {
@@ -289,7 +339,8 @@ final class ChartWords {
 
     /** Whether a chart panel writes a look of Rachana 1.8 (SPEC 2.16.7) or a mapping {@code split}: its document is then a level 1.8 one. */
     static boolean looks18(Map<String, Object> panel) {
-        return LOOKS.stream().anyMatch(panel::containsKey) || panel.get("split") instanceof Map<?, ?>;
+        return LOOKS.stream().anyMatch(panel::containsKey) || panel.get("split") instanceof Map<?, ?> || "box".equals(panel.get("type")) && panel.containsKey("outliers")
+                || "map".equals(panel.get("kind")) && panel.containsKey("drill");
     }
 
     /**

@@ -39,11 +39,9 @@ final class PanelWords {
     /**
      * The format keys (and wells) of a visual that {@link PanelWords} cannot carry into a panel yet, by visual type (shrink-only; the pre-drill check
      * {@code tools/check_old_builder_retired.py} refuses unless this is empty). A visual that USES one is painted by the old painter ({@code old:<TYPE>}), so nothing is lost
-     * quietly. {@code well:<name>} is a well the old draw reads. What is left: a matrix whose colour scale spans several figures ({@link MatrixWords#heatOfSeveral}: the pivot
-     * refuses {@code heat} with several figures), which stays old-painted ({@link OldPainter#MATRIX}).
+     * quietly. {@code well:<name>} is a well the old draw reads. Nothing is left on the matrix: a colour scale over several figures is one scale per figure ({@code pivot.values[].heat}).
      */
-    static final Map<String, Set<String>> UNCARRIED = Map.ofEntries(
-            Map.entry("matrix", MatrixWords.UNCARRIED));
+    static final Map<String, Set<String>> UNCARRIED = Map.of();
 
     /** The Perspective visuals: each is a {@code grid} panel with the explorer's {@code pivot} (Rachana 1.7, Elements 4.0.0), {@link Words#explorer}. */
     static final Set<String> EXPLORER_TYPES = Set.of("perspective-grid", "perspective-pivot", "perspective-chart");
@@ -69,6 +67,7 @@ final class PanelWords {
             Map.entry("pie", Set.of("numberFormat", "labels", "labelStyle", "legend", "colour", "seriesColours")), Map.entry("donut", Set.of("numberFormat", "labels", "labelStyle", "legend", "colour", "seriesColours")),
             Map.entry("funnel", Set.of("numberFormat", "labels", "labelStyle", "colour", "seriesColours")), Map.entry("calendar", Set.of("numberFormat", "labels", "colour")),
             Map.entry("heatmap", Set.of("numberFormat", "labels", "legend", "colour")),
+            Map.entry("map", Set.of("numberFormat", "level", "drill")), Map.entry("box", Set.of("numberFormat", "axisTitles")),
             Map.entry("matrix", Set.of("numberFormat", "subtotals", "rowSubtotals", "columnSubtotals", "stepped", "expandTo", "valuesOn", "dataBars", "rules", "conditional")));
 
     /** Looks the Elements painter owns (theme, frame, legend, labels); named so that a new analytic-format key cannot slip past the guard unseen. */
@@ -130,9 +129,6 @@ final class PanelWords {
             } else if (!key.startsWith("well:") && v.format().get(key) != null) {
                 used.add(key);                                     // a format key the panel has no word for: the old painter draws the visual
             }
-        }
-        if ("matrix".equals(v.type()) && MatrixWords.heatOfSeveral(v)) {
-            used.add("rules");                                     // a colour scale over several figures: the panel's heat is for one
         }
         return used;
     }
@@ -219,6 +215,14 @@ final class PanelWords {
         Map<String, List<String>> w = v.wells();
         if ("sunburst".equals(v.type()) || "icicle".equals(v.type())) {
             return partition(v, names, field, rows, levels, formats, w);
+        }
+        if ("map".equals(v.type())) {
+            Map<String, Object> map = MapWords.panel(v, field);
+            return map == null ? null : new Mapped(map, objects, field, Map.of());
+        }
+        if ("box".equals(v.type())) {
+            Map<String, Object> box = ChartWords.box(v, field, names, objects, formats, formats.get("min"));
+            return box == null ? null : new Mapped(box, objects, field, Map.of());
         }
         if (ChartWords.TYPES.contains(v.type())) {
             Map<String, Object> chart = ChartWords.panel(v, field, names, objects, rows, formats, extras);
@@ -503,8 +507,8 @@ final class PanelWords {
         }
 
         /**
-         * The figures of a matrix carry their own words (Rachana 1.7 {@code pivot.values[]}): {@code bar} for a column of {@code dataBars}, {@code heat} for a gradient rule (one figure
-         * only: the panel refuses {@code heat} with several), {@code tone} and {@code icon} as templates and expressions over the cell's own row ({@code agg: none}).
+         * The figures of a matrix carry their own words (Rachana 1.7 {@code pivot.values[]}): {@code bar} for a column of {@code dataBars}, {@code heat} for a gradient rule (each figure
+         * its own colour scale, also with several figures), {@code tone} and {@code icon} as templates and expressions over the cell's own row ({@code agg: none}).
          */
         @SuppressWarnings("unchecked")
         void matrixFigures(Map<String, Object> panel, List<String> measures) {
@@ -524,7 +528,7 @@ final class PanelWords {
                 if (bars.contains(m)) {
                     one.put("bar", true);
                 }
-                if (heat(m) && values.size() == 1) {
+                if (heat(m)) {
                     one.put("heat", true);
                 }
             }
