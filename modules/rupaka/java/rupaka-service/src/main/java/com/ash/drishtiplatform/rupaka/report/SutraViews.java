@@ -52,7 +52,7 @@ public final class SutraViews {
 
     /** The visual types drawn from a ViewModel panel of their own kind. */
     public static final Set<String> PANEL_KINDS = Set.of("matrix", "table", "multirow-card", "card", "kpi", "gauge", "histogram", "waterfall", "treemap", "scatter", "bubble", "sunburst", "icicle",
-            "bar", "column", "line", "area", "combo", "pie", "donut", "funnel", "calendar", "heatmap");
+            "bar", "column", "line", "area", "combo", "pie", "donut", "funnel", "calendar", "heatmap", "box", "map");
 
     /**
      * The Perspective visuals (the streaming BI types of the 2.1 report): each is the explorer of Elements 4.0.0, a {@code grid} panel over the answer's rows with the key {@code pivot}
@@ -72,7 +72,7 @@ public final class SutraViews {
 
     /** Every visual type the Sutra painter draws. */
     public static final Set<String> REPORT_KINDS = Set.copyOf(unite(Set.of("matrix", "table", "multirow-card", "card", "kpi", "gauge", "histogram", "waterfall", "treemap", "scatter", "bubble", "sunburst", "icicle", "bar", "column", "line",
-            "area", "combo", "pie", "donut", "funnel", "calendar", "heatmap", "text"), PanelWords.EXPLORER_TYPES, HOST_KINDS));
+            "area", "combo", "pie", "donut", "funnel", "calendar", "heatmap", "box", "map", "text"), PanelWords.EXPLORER_TYPES, HOST_KINDS));
 
     private static Set<String> unite(Set<String> a, Set<String> b, Set<String> c) {
         Set<String> out = new java.util.HashSet<>(a);
@@ -84,7 +84,7 @@ public final class SutraViews {
     /** The old page dragged a range on these (a scatter by its x: the points inside it); the panel says `brush: x`. */
     private static final Set<String> DRAGGED = Set.of("scatter", "bubble");
 
-    private static final Set<String> ROWLESS = Set.of("metric", "gauge");
+    private static final Set<String> ROWLESS = Set.of("metric", "gauge", "map");
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final Rachana RACHANA = Rachana.at(ReportMigrator.LEVEL, RachanaOptions.DEFAULTS, Profile.core());
     private static final ViewBuilder BUILDER = new ViewBuilder(RACHANA.compiler(), RACHANA.formats(), new Binder(RACHANA.compiler(), RACHANA.formats()), TableProvider.NONE,
@@ -194,6 +194,7 @@ public final class SutraViews {
             panel.put("interact", interact);
         }
         Map<String, String> fields = m.fields();
+        Map<String, Object> hostFill = "map".equals(visual.type()) ? MapWords.fill(source, fields, formats(source, cols, dataset), m.rows(), (f, x) -> RACHANA.formats().format(f, x)) : null;
         String binned = "histogram".equals(visual.type()) && visual.interacts() && !visual.well("values").isEmpty() && isRowField(visual.well("values").get(0), dataset) ? visual.well("values").get(0) : null;
         if (binned != null) {
             // a histogram of a numeric FIELD bins the rows: a drag over the bins is a from/to range of that field, which the report's filters take as a `between` of it; the view names the field by its
@@ -240,6 +241,9 @@ public final class SutraViews {
         }
         @SuppressWarnings("unchecked")
         Map<String, Object> tree = (Map<String, Object>) ViewJson.tree(built);
+        if (hostFill != null && !hostFill.isEmpty() && ((List<?>) tree.get("panels")).get(0) instanceof Map<?, ?> panelView && panelView.get("data") instanceof Map<?, ?> geoData) {
+            ((Map<String, Object>) geoData).putAll(hostFill);        // the host's part of a map's data (SPEC 3.20): the shade or the points, from the answer's rows
+        }
         return new Painted(tree, fields);
     }
 
@@ -424,6 +428,11 @@ public final class SutraViews {
             if (f != null && RACHANA.formats().has(f)) {
                 out.put(name, f);
             }
+        }
+        if ("box".equals(visual.type()) && !visual.wells().getOrDefault("values", List.of()).isEmpty()) {
+            Dataset.Measure ms = ds == null || ds.measures() == null ? null : ds.measures().get(visual.wells().get("values").get(0));
+            String f = ms != null && ms.format() != null && RACHANA.formats().has(ms.format()) ? ms.format() : "amount";
+            ChartWords.BOX_FIGURES.forEach(n -> out.put(n, f));                                  // the five figures are in the measure's own format
         }
         return out;
     }

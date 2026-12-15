@@ -36,7 +36,7 @@ import org.junit.jupiter.api.Test;
 class OldPainterBoundaryTest {
 
     /** Today's types: shrink-only. */
-    private static final Set<String> TODAY = Set.of("MATRIX", "SLICER", "LIVE_CHART", "BOX", "MAP");
+    private static final Set<String> TODAY = Set.of("SLICER", "LIVE_CHART");
 
     @Test
     void theListOfTypesOnlyShrinks() {
@@ -52,7 +52,7 @@ class OldPainterBoundaryTest {
         drawn.removeAll(SutraViews.HOST_KINDS);                // a python, Vega-Lite, entity-view, tile or image visual is a host panel of the module's host kinds; a button a markdown panel with one action
         assertThat(drawn).as("there is no bridge: a type is a panel kind, an explorer, a host panel or old-painted").isEqualTo(SutraViews.PANEL_KINDS);
         assertThat(SutraViews.VISUAL_ALONE).as("the host visuals that ask no question are host visuals").isSubsetOf(SutraViews.HOST_KINDS);
-        assertThat(OldPainter.types()).as("the map has no panel word yet and is old-painted whole").contains("map");
+        assertThat(OldPainter.types()).as("the map and the box are panel kinds now").doesNotContain("map", "box");
     }
 
     @Test
