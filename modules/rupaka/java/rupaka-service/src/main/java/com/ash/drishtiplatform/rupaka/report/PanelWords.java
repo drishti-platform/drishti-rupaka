@@ -39,19 +39,10 @@ final class PanelWords {
     /**
      * The format keys (and wells) of a visual that {@link PanelWords} cannot carry into a panel yet, by visual type (shrink-only; the pre-drill check
      * {@code tools/check_old_builder_retired.py} refuses unless this is empty). A visual that USES one is painted by the old painter ({@code old:<TYPE>}), so nothing is lost
-     * quietly. {@code well:<name>} is a well the old draw reads. What is left: the chart visuals' looks below, and a matrix whose colour scale spans several figures ({@link MatrixWords#heatOfSeveral}: the pivot
+     * quietly. {@code well:<name>} is a well the old draw reads. What is left: a matrix whose colour scale spans several figures ({@link MatrixWords#heatOfSeveral}: the pivot
      * refuses {@code heat} with several figures), which stays old-painted ({@link OldPainter#MATRIX}).
      */
     static final Map<String, Set<String>> UNCARRIED = Map.ofEntries(
-            // the chart visuals' format keys with no word of the chart panel yet (spec/1/analytic-format/chart.yaml and other-chart.yaml; the keys each type has): a look, an axis, a colour, the period
-            Map.entry("bar", Set.of("labelDensity", "labelPosition", "valueAxis", "categoryAxis", "legend", "colour", "seriesColours", "multiples", "period", "conditional", "rules")),
-            Map.entry("column", Set.of("labelDensity", "labelPosition", "valueAxis", "categoryAxis", "legend", "colour", "seriesColours", "multiples", "period", "conditional", "rules")),
-            Map.entry("line", Set.of("labelDensity", "labelPosition", "valueAxis", "categoryAxis", "legend", "colour", "seriesColours", "multiples", "period")),
-            Map.entry("area", Set.of("labelDensity", "labelPosition", "valueAxis", "categoryAxis", "legend", "colour", "seriesColours", "multiples", "period")),
-            Map.entry("combo", Set.of("labelDensity", "labelPosition", "valueAxis", "categoryAxis", "legend", "colour", "seriesColours", "multiples", "period")),
-            Map.entry("pie", Set.of("labelStyle", "legend", "colour", "seriesColours")), Map.entry("donut", Set.of("labelStyle", "legend", "colour", "seriesColours")),
-            Map.entry("funnel", Set.of("labelStyle", "colour", "seriesColours")), Map.entry("heatmap", Set.of("legend", "colour")),
-            Map.entry("calendar", Set.of("colour")),
             Map.entry("matrix", MatrixWords.UNCARRIED));
 
     /** The Perspective visuals: each is a {@code grid} panel with the explorer's {@code pivot} (Rachana 1.7, Elements 4.0.0), {@link Words#explorer}. */
@@ -70,14 +61,18 @@ final class PanelWords {
             Map.entry("gauge", Set.of("numberFormat", "conditional", "rules", "min", "max")), Map.entry("histogram", Set.of("numberFormat")),
             Map.entry("waterfall", Set.of("numberFormat")), Map.entry("treemap", Set.of("numberFormat")), Map.entry("scatter", Set.of("numberFormat")),
             Map.entry("bubble", Set.of("numberFormat")), Map.entry("sunburst", Set.of("numberFormat", "colour")), Map.entry("icicle", Set.of("numberFormat", "colour")),
-            Map.entry("bar", Set.of("numberFormat", "stacked", "percent", "axisTitles", "labels")), Map.entry("column", Set.of("numberFormat", "stacked", "percent", "axisTitles", "labels")),
-            Map.entry("line", Set.of("numberFormat", "axisTitles", "labels", "smooth")), Map.entry("area", Set.of("numberFormat", "stacked", "percent", "axisTitles", "labels", "smooth")),
-            Map.entry("combo", Set.of("numberFormat", "axisTitles", "labels", "smooth")), Map.entry("pie", Set.of("numberFormat", "labels")), Map.entry("donut", Set.of("numberFormat", "labels")),
-            Map.entry("funnel", Set.of("numberFormat", "labels")), Map.entry("calendar", Set.of("numberFormat", "labels")), Map.entry("heatmap", Set.of("numberFormat", "labels")),
+            Map.entry("bar", Set.of("numberFormat", "stacked", "percent", "axisTitles", "labels", "labelDensity", "labelPosition", "valueAxis", "categoryAxis", "legend", "colour", "seriesColours", "multiples", "period", "conditional", "rules")),
+            Map.entry("column", Set.of("numberFormat", "stacked", "percent", "axisTitles", "labels", "labelDensity", "labelPosition", "valueAxis", "categoryAxis", "legend", "colour", "seriesColours", "multiples", "period", "conditional", "rules")),
+            Map.entry("line", Set.of("numberFormat", "axisTitles", "labels", "smooth", "labelDensity", "labelPosition", "valueAxis", "categoryAxis", "legend", "colour", "seriesColours", "multiples", "period")),
+            Map.entry("area", Set.of("numberFormat", "stacked", "percent", "axisTitles", "labels", "smooth", "labelDensity", "labelPosition", "valueAxis", "categoryAxis", "legend", "colour", "seriesColours", "multiples", "period")),
+            Map.entry("combo", Set.of("numberFormat", "axisTitles", "labels", "smooth", "labelDensity", "labelPosition", "valueAxis", "categoryAxis", "legend", "colour", "seriesColours", "multiples", "period")),
+            Map.entry("pie", Set.of("numberFormat", "labels", "labelStyle", "legend", "colour", "seriesColours")), Map.entry("donut", Set.of("numberFormat", "labels", "labelStyle", "legend", "colour", "seriesColours")),
+            Map.entry("funnel", Set.of("numberFormat", "labels", "labelStyle", "colour", "seriesColours")), Map.entry("calendar", Set.of("numberFormat", "labels", "colour")),
+            Map.entry("heatmap", Set.of("numberFormat", "labels", "legend", "colour")),
             Map.entry("matrix", Set.of("numberFormat", "subtotals", "rowSubtotals", "columnSubtotals", "stepped", "expandTo", "valuesOn", "dataBars", "rules", "conditional")));
 
     /** Looks the Elements painter owns (theme, frame, legend, labels); named so that a new analytic-format key cannot slip past the guard unseen. */
-    static final Set<String> LOOK_ONLY = Set.of("rowBanding", "wrap", "fontSize", "calloutSize", "showLabel", "labels", "labelStyle", "legend", "colour", "seriesColours",
+    static final Set<String> LOOK_ONLY = Set.of("rowBanding", "wrap", "fontSize", "calloutSize", "showLabel", "labels",
             "axisTitles", "bins", "mode", "level", "drill");
 
     /**

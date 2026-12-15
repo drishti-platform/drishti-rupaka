@@ -118,9 +118,178 @@ final class ChartWords {
         if (Boolean.TRUE.equals(format.get("smooth")) && SMOOTH.contains(type)) {
             p.put("smooth", true);                           // the line series are curved (Rachana 1.7, K7)
         }
+        if (!looks(p, type, format, values, legend, split, axis, names, field, objects, rows)) {
+            return null;                                     // a rule the panel's one tone field cannot say: the old painter
+        }
         keyed(p, "highlight", HIGHLIGHT.contains(type) && !extras.highlightRows().isEmpty(), field, names, objects, rows, extras, axis.get(0), legend, values.get(0));
         keyed(p, "selected", SELECTED.contains(type) && !extras.selected().isEmpty(), field, names, objects, rows, extras, axis.get(0), legend, values.get(0));
         return p;
+    }
+
+    private static final Set<String> AXES = Set.of("bar", "column", "line", "area", "combo");
+    private static final Set<String> LEGENDS = Set.of("bar", "column", "line", "area", "combo", "pie", "donut", "heatmap");
+    /** The format words that are a chart's looks at Rachana 1.8 (SPEC 2.16.7), as the panel writes them. */
+    private static final List<String> LOOKS = List.of("labelDensity", "labelPosition", "valueAxis", "categoryAxis", "labelStyle", "legend", "tones");
+
+    /**
+     * The looks of the visual's format as the panel's words (Rachana 1.8, SPEC 2.16.7): labelDensity, labelPosition, valueAxis, categoryAxis, labelStyle, legend; a colour is a tone,
+     * never a hex ({@link PanelWords#toneOf}: {@code colour} of the one figure, {@code seriesColours} by name; a status tone comes only from rules); {@code multiples} with a split is
+     * {@code split: { field, columns, max, sharedAxis }}; the conditional colour and the rules of a bar or a column, of one figure and no legend, are the tone of each row ({@code toneBy}).
+     * {@code period} has no key: the query buckets a date axis. False when a rule cannot be said as one tone per row.
+     */
+    @SuppressWarnings("unchecked")
+    private static boolean looks(Map<String, Object> p, String type, Map<String, Object> format, List<String> values, List<String> legend, List<String> split, List<String> axis,
+            List<String> names, Map<String, String> field, List<Map<String, Object>> objects, List<?> rows) {
+        if (AXES.contains(type)) {
+            if (format.get("labelDensity") instanceof Number n && n.intValue() >= 1 && n.intValue() <= 100) {
+                p.put("labelDensity", n.intValue());
+            }
+            if (format.get("labelPosition") instanceof String s && !s.isBlank()) {
+                p.put("labelPosition", s);
+            }
+            for (String k : List.of("valueAxis", "categoryAxis")) {
+                if (format.get(k) instanceof Map<?, ?> m && !m.isEmpty()) {
+                    p.put(k, new LinkedHashMap<>((Map<String, Object>) m));
+                }
+            }
+        }
+        if (Set.of("pie", "donut", "funnel").contains(type) && format.get("labelStyle") instanceof String s && !s.isBlank()) {
+            p.put("labelStyle", s);
+        }
+        if (LEGENDS.contains(type) && format.get("legend") instanceof String s && !s.isBlank()) {
+            p.put("legend", s);
+        }
+        Map<String, Object> tones = new LinkedHashMap<>();
+        boolean one = values.size() == 1 && legend.isEmpty() && !Set.of("pie", "donut", "funnel").contains(type);
+        if (one && format.get("colour") instanceof String c && PanelWords.toneOf(c) != null) {
+            tones.put(values.get(0), PanelWords.toneOf(c));            // the colour of the one figure: the figure's tone
+        }
+        if (format.get("seriesColours") instanceof Map<?, ?> sc) {
+            sc.forEach((k, v) -> {
+                String tone = PanelWords.toneOf(String.valueOf(v));
+                if (tone != null) {
+                    tones.put(String.valueOf(k), tone);
+                }
+            });
+        }
+        if (!tones.isEmpty()) {
+            p.put("tones", tones);
+        }
+        if (format.get("multiples") instanceof Map<?, ?> m && !m.isEmpty() && !split.isEmpty() && p.get("split") instanceof String f) {
+            Map<String, Object> mapping = new LinkedHashMap<>();
+            mapping.put("field", f);
+            for (String k : List.of("columns", "max", "sharedAxis")) {
+                if (m.get(k) != null) {
+                    mapping.put(k, m.get(k));
+                }
+            }
+            p.put("split", mapping);
+        }
+        if (Set.of("bar", "column").contains(type)) {
+            return tones(p, format, values, legend, axis, names, field, objects, rows);
+        }
+        return true;
+    }
+
+    /** Writes the tone of each row of a bar or column from the report's rules and short-form conditional colour ({@code toneBy: tone}); false when they cannot be said that way. */
+    private static boolean tones(Map<String, Object> p, Map<String, Object> format, List<String> values, List<String> legend, List<String> axis, List<String> names,
+            Map<String, String> field, List<Map<String, Object>> objects, List<?> rows) {
+        List<Map<?, ?>> ordered = new ArrayList<>();                 // the old page: a later rule over an earlier one, rules over the short form (first hit wins here)
+        if (format.get("rules") instanceof List<?> l) {
+            for (int i = l.size() - 1; i >= 0; i--) {
+                if (l.get(i) instanceof Map<?, ?> r) {
+                    ordered.add(r);
+                }
+            }
+        }
+        List<Map<?, ?>> shortForm = new ArrayList<>();
+        if (format.get("conditional") instanceof List<?> l) {
+            l.forEach(r -> { if (r instanceof Map<?, ?> m) { shortForm.add(m); } });
+        }
+        if (ordered.isEmpty() && shortForm.isEmpty()) {
+            return true;
+        }
+        if (values.size() != 1 || !legend.isEmpty()) {
+            return false;                                           // one tone field marks a row: not several figures' own rules, nor a series per value
+        }
+        String figure = values.get(0), cat = axis.get(0);
+        List<String[]> picks = new ArrayList<>();                    // {kind, column, op, value, to, word}
+        for (Map<?, ?> r : ordered) {
+            String type = String.valueOf(r.get("type")), apply = String.valueOf(r.get("apply"));
+            if (!apply.equals(figure) && !apply.equals(cat)) {
+                continue;
+            }
+            if ("rule".equals(type)) {
+                String word = r.get("background") != null && PanelWords.toneOf(String.valueOf(r.get("background"))) != null ? PanelWords.toneOf(String.valueOf(r.get("background")))
+                        : r.get("colour") != null ? PanelWords.toneOf(String.valueOf(r.get("colour"))) : "bad";
+                String on = r.get("on") != null && field.containsKey(String.valueOf(r.get("on"))) ? String.valueOf(r.get("on")) : apply;
+                if (word == null || !(r.get("value") instanceof Number)) {
+                    return false;
+                }
+                picks.add(new String[] {"rule", on, String.valueOf(r.get("op")), String.valueOf(r.get("value")), r.get("to") == null ? null : String.valueOf(r.get("to")), word});
+            } else if ("values".equals(type) && r.get("colours") instanceof Map<?, ?> cs) {
+                cs.forEach((k, v) -> {
+                    String word = PanelWords.toneOf(String.valueOf(v));
+                    if (word != null) {
+                        picks.add(new String[] {"value", apply, "eq", String.valueOf(k), null, word});
+                    }
+                });
+            } else {
+                return false;                                        // icons and others: the old painter
+            }
+        }
+        for (Map<?, ?> r : shortForm) {
+            String word = PanelWords.toneOf(String.valueOf(r.get("colour")));
+            if (figure.equals(r.get("measure")) && word != null && r.get("value") instanceof Number) {
+                picks.add(new String[] {"rule", figure, String.valueOf(r.get("op")), String.valueOf(r.get("value")), null, word});
+            }
+        }
+        if (picks.isEmpty()) {
+            return true;
+        }
+        String name = "tone";
+        while (field.containsValue(name)) {
+            name = name + "_";
+        }
+        for (int i = 0; i < objects.size() && i < rows.size(); i++) {
+            String hit = null;
+            for (String[] pick : picks) {
+                int at = names.indexOf(pick[1]);
+                Object cell = rows.get(i) instanceof List<?> row && at >= 0 && at < row.size() ? row.get(at) : null;
+                if (matches(pick[0], pick[2], cell, pick[3], pick[4])) {
+                    hit = pick[5];
+                    break;
+                }
+            }
+            objects.get(i).put(name, hit);
+        }
+        p.put("toneBy", name);
+        return true;
+    }
+
+    private static boolean matches(String kind, String op, Object cell, String value, String to) {
+        if ("value".equals(kind)) {
+            return String.valueOf(cell).equals(value);
+        }
+        if (!(cell instanceof Number n)) {
+            return false;
+        }
+        double x = n.doubleValue(), a = Double.parseDouble(value);
+        return switch (op) {
+            case "lt" -> x < a;
+            case "le" -> x <= a;
+            case "gt" -> x > a;
+            case "ge" -> x >= a;
+            case "eq" -> x == a;
+            case "ne" -> x != a;
+            case "between" -> to != null && x >= a && x <= Double.parseDouble(to);
+            default -> false;
+        };
+    }
+
+    /** Whether a chart panel writes a look of Rachana 1.8 (SPEC 2.16.7) or a mapping {@code split}: its document is then a level 1.8 one. */
+    static boolean looks18(Map<String, Object> panel) {
+        return LOOKS.stream().anyMatch(panel::containsKey) || panel.get("split") instanceof Map<?, ?>;
     }
 
     /**

@@ -36,8 +36,7 @@ import org.junit.jupiter.api.Test;
 class OldPainterBoundaryTest {
 
     /** Today's types: shrink-only. */
-    private static final Set<String> TODAY = Set.of("MATRIX", "SLICER", "LIVE_CHART", "BOX",
-            "BAR", "COLUMN", "LINE", "AREA", "COMBO", "PIE", "DONUT", "FUNNEL", "CALENDAR", "HEATMAP", "MAP");
+    private static final Set<String> TODAY = Set.of("MATRIX", "SLICER", "LIVE_CHART", "BOX", "MAP");
 
     @Test
     void theListOfTypesOnlyShrinks() {

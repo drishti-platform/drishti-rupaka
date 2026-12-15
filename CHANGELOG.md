@@ -3,6 +3,8 @@
 
 ## Unreleased (i11a, lane `i11a/painter-f`)
 
+- **The looks of a chart are words of the panel (A4b, Rachana 1.8, Elements chart-looks).** A bar, column, line, area, combo, pie, donut, funnel, heatmap or calendar visual that writes `labelDensity`, `labelPosition`, `valueAxis`, `categoryAxis`, `labelStyle` or `legend` keeps them as panel keys; a colour is its nearest tone (`PanelWords.toneOf`: `colour` of the one figure, `seriesColours` by name; a grey draws none, a status tone comes only from rules); `multiples` with a split is the panel's `split` mapping; the rules and the conditional colour of a bar or column become the tone of each row (`toneBy`), or the visual keeps no panel when one tone field cannot say them. `period` needs no key. The ten chart types leave `OldPainter` and its frozen list (`MATRIX SLICER LIVE_CHART BOX MAP` remain); `PanelWords.UNCARRIED` lists the matrix words only.
+
 - **Files and folders are `rupaka` (A1 S6).** `console-plugin/rupaka/templates/rupaka/`, the scripts and sheets `drishti_rupaka-*.js|css`, `rupaka_catalogue_tabs.py`, the module's test resources `src/test/resources/rupaka/` and the test connector folders `rupaka-ai`, `rupaka-report-api`; the format schemas are read from `/rupaka/report/format/`. URLs, stored names and the table domain `bi` keep their names.
 
 - **The phone-layout test builds a valid `window` stub.** `test_bi_phone.py` wrote `{ Drishti.bi: ... }` (invalid JavaScript, left by the `drishtiBi` to `Drishti.bi` rename); it is `{ Drishti: { bi: ... } }`.

@@ -54,13 +54,18 @@ class RefusedWordsParityTest {
         assertThat(StudioOpen.open(text).get("text")).as("a Sutra opens as the same bytes: a save writes what was opened").isSameAs(text);
     }
 
+    @SuppressWarnings("unchecked")
     @Test
-    void thePublishedPageStillDrawsItByTheOldPainterAndSaysWhy() {
+    void thePublishedPageDrawsTheLooksByTheSutraPainter() {
         Report.Visual v = new Report.Visual("b", "column", "B", null, Map.of("axis", List.of("trade.DESK"), "values", List.of("MTM")), List.of(), null, null, null, null,
-                Map.of("valueAxis", Map.of("min", 0), "legend", Map.of("position", "top"), "labelDensity", 5), null, null, null, true, Map.of(), null);
-        assertThat(SutraViews.panel(v, ANSWER, List.of(), null)).isNull();
-        assertThat(SutraViews.paintedBy(v, null)).isEqualTo("old:COLUMN");
-        assertThat(SutraViews.oldBecause(v, ANSWER)).containsExactly("labelDensity", "legend", "valueAxis");
+                Map.of("valueAxis", Map.of("min", 0), "legend", "top", "labelDensity", 5), null, null, null, true, Map.of(), null);
+        SutraViews.Painted p = SutraViews.panel(v, ANSWER, List.of(), null);
+        assertThat(p).as("the chart panel has the words now").isNotNull();
+        Map<String, Object> data = (Map<String, Object>) ((Map<String, Object>) ((List<?>) p.view().get("panels")).get(0)).get("data");
+        assertThat(data).containsEntry("legend", "top").containsEntry("labelDensity", 5).containsKey("valueAxis");
+        assertThat(((Number) ((Map<?, ?>) data.get("valueAxis")).get("min")).longValue()).isZero();
+        assertThat(SutraViews.paintedBy(v, p)).isEqualTo("sutra");
+        assertThat(SutraViews.oldBecause(v, ANSWER)).isEmpty();
     }
 
     @Test

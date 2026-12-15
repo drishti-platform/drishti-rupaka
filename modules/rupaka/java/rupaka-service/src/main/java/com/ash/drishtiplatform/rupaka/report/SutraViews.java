@@ -197,7 +197,7 @@ public final class SutraViews {
         if (!ROWLESS.contains(String.valueOf(panel.get("kind")))) {
             panel.put("rows", "$.rows");                      // a metric and a gauge read their figure by an expression of the entry
         }
-        boolean own = ChartWords.ownFormats(panel);               // a figure written { field, fmt } is language 1.8 (K8): only such a document is at 1.8
+        boolean own = ChartWords.ownFormats(panel) || ChartWords.looks18(panel);               // a figure written { field, fmt } is language 1.8 (K8): only such a document is at 1.8
         Map<String, Object> doc = new LinkedHashMap<>();
         doc.put("rachana", Double.valueOf(own ? LEVEL_18 : ReportMigrator.LEVEL));
         doc.put("sutra", "visual");

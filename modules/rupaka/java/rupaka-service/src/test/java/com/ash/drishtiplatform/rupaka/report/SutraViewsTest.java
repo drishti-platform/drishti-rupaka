@@ -19,6 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
@@ -259,15 +260,15 @@ class SutraViewsTest {
     }
 
     @Test
-    void aChartWithAWordThePanelCannotCarryIsPaintedByTheOldPainter() {
+    void aChartWithAShapeThePanelCannotCarryHasNoPanel() {
         Map<String, Object> pts = answer(List.of("trade.DESK", "MTM"), List.of(List.of("FX", 5)));
-        for (Map<String, Object> format : List.of(Map.<String, Object>of("labelDensity", 5), Map.<String, Object>of("seriesColours", Map.of("MTM", "#123456")), Map.<String, Object>of("legend", Map.of("position", "top")))) {
+        for (Map<String, Object> format : List.of(Map.<String, Object>of("labelDensity", 5), Map.<String, Object>of("seriesColours", Map.of("MTM", "#123456")), Map.<String, Object>of("legend", "top"))) {
             Report.Visual v = visual("line", Map.of("axis", List.of("trade.DESK"), "values", List.of("MTM")), format);
-            assertTrue(!PanelWords.uncarriedUsed(PanelWords.Source.of(v), 1).isEmpty(), format.toString());
+            assertTrue(PanelWords.uncarriedUsed(PanelWords.Source.of(v), 1).isEmpty(), format.toString());       // the looks are words of the panel now (Rachana 1.8, SPEC 2.16.7)
         }
         Report.Visual twoAxes = visual("column", Map.of("axis", List.of("trade.DESK", "trade.BOOK"), "values", List.of("MTM")), Map.of());
         assertNull(SutraViews.panel(twoAxes, answer(List.of("trade.DESK", "trade.BOOK", "MTM"), List.of(List.of("FX", "a", 5))), List.of(), null));
-        assertEquals("old:COLUMN", SutraViews.paintedBy(twoAxes, null));
+        assertThrows(IllegalStateException.class, () -> SutraViews.paintedBy(twoAxes, null), "a chart type is no more on the old painter: an error in words, never a quiet fall-back");
         assertEquals("old:MAP", SutraViews.paintedBy(visual("map", Map.of(), Map.of()), null));
         assertNull(SutraViews.panel(visual("combo", Map.of("axis", List.of("trade.DESK"), "values", List.of("MTM")), Map.of()), pts, List.of(), null), "a combo without a secondary figure has no panel");
     }
