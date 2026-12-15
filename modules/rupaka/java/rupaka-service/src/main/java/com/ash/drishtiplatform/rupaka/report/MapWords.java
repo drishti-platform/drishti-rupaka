@@ -64,6 +64,28 @@ final class MapWords {
     }
 
     /**
+     * The raw location value of each country (ISO alpha-3 to the value the rows hold): the first row of the country that is not a region's. A click on a country filters by it (the page
+     * translates the code the painter reports, as it does for a binned histogram); a country with only regional rows has none, so a click on it only zooms. Carried beside the view in the
+     * answer's envelope, never in the ViewModel.
+     */
+    static Map<String, String> places(PanelWords.Source v, Map<String, String> field, List<Map<String, Object>> objects) {
+        Map<String, String> out = new LinkedHashMap<>();
+        List<String> location = v.wells().getOrDefault("location", List.of());
+        String loc = location.isEmpty() ? null : field.get(location.get(0));
+        if (loc == null) {
+            return out;
+        }
+        for (Map<String, Object> row : objects) {
+            Object raw = row.get(loc);
+            GeoCodes.Found f = raw == null ? null : GeoCodes.place(raw);
+            if (f != null && f.region() == null) {
+                out.putIfAbsent(f.country().iso3(), String.valueOf(raw));
+            }
+        }
+        return out;
+    }
+
+    /**
      * What the host writes into the map's data: {@code shade} for a map of places, {@code points} for a map of latitudes and longitudes.
      *
      * @param field column name to field name
@@ -82,6 +104,8 @@ final class MapWords {
             String loc = field.get(w.get("location").get(0));
             GeoCodes.Place country = level(v.format());
             Map<String, Double> sums = new LinkedHashMap<>();
+            Map<String, Double> regions = new LinkedHashMap<>();                            // a world map that drills: the regions' own figures too, by ISO 3166-2 code (SPEC 2.16.2)
+            boolean drill = country == null && !Boolean.FALSE.equals(v.format().get("drill"));
             Set<String> unmatched = new LinkedHashSet<>();
             for (Map<String, Object> row : objects) {
                 Object raw = row.get(loc);
@@ -104,9 +128,21 @@ final class MapWords {
                 }
                 Object x = valueField == null ? null : row.get(valueField);
                 sums.merge(code, x instanceof Number n ? n.doubleValue() : null, (a, b) -> a == null ? b : b == null ? a : a + b);
+                if (drill && f.region() != null) {
+                    regions.merge(f.region(), x instanceof Number n ? n.doubleValue() : null, (a, b) -> a == null ? b : b == null ? a : a + b);
+                }
             }
             List<Object> items = new ArrayList<>();
             sums.forEach((code, sum) -> {
+                if (sum != null) {
+                    Map<String, Object> i = new LinkedHashMap<>();
+                    i.put("code", code);
+                    i.put("value", sum);
+                    i.put("text", text.apply(fmt, sum));
+                    items.add(i);
+                }
+            });
+            regions.forEach((code, sum) -> {                                                  // the painter draws them only when the map is zoomed to their country; it adds nothing up
                 if (sum != null) {
                     Map<String, Object> i = new LinkedHashMap<>();
                     i.put("code", code);

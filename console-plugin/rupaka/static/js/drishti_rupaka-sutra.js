@@ -52,6 +52,16 @@
   V.sutraDrawn = (res) => !!(res && res.paintedBy === 'sutra');
 
   /**
+   * The value a click on a map's place filters by: the raw location value the server sent for the country the painter reports (A3b follow-up). A region code (ISO 3166-2) is its own value;
+   * a country with no raw value (only regional rows) has none, so the click selects nothing (it only zooms). Any other panel: the value as given.
+   */
+  function pick(places, value) {
+    if (!places) { return value; }
+    if (Object.prototype.hasOwnProperty.call(places, value)) { return places[value]; }
+    return /^[A-Za-z]{2}-[A-Za-z0-9]{1,3}$/.test(String(value)) ? value : undefined;
+  }
+
+  /**
    * A live chart (A3b follow-up): a plain line chart whose history the page keeps. Each answer is one row (the server holds no history); the page appends it with the time of arrival
    * (HH:MM:SS), keeps the latest format.window points (5 to 1000, default 120: a host setting of the report file, never a Sutra key) in ctx.rolling and gives the rows to the
    * panel's dataset before the paint. The same answer drawn again adds no second point.
@@ -93,21 +103,23 @@
     const was = host.__sutra;
     if (ctx.update && was && was.box.parentNode === host) {                  // a live redraw: the painted view takes the new answer in place (a chart is updated, not torn down, so a click that began on a mark still lands on it)
       fill(was.names);
+      was.cell.places = res.viewPlaces || null;
       was.handle.update(res.view);
       return was.api;
     }
     B.clear(host);
     const box = B.h('div', { class: 'bi-sutra', 'data-sutra': spec.id });
     host.appendChild(box);
+    const cell = { places: res.viewPlaces || null };          // a world map that filters: the server's ISO alpha-3 to raw location value, of the answer drawn last
     const names = fill({});                // the visual's own head already carries the title: a second one inside the card pushed a metric's figure out of its box (the blank card)
     const linked = ctx.linked && panels.some((p) => p && p.interact) ? ctx.linked : null;       // a panel with `interact`: the linked brush owns its marks
     if (ctx.owned) { ctx.owned(spec.id, names, !!linked); }
     const handle = E.paint(box, res.view, { complete: true, header: 'none', controls: false, shadow: false, validate: 'off', density: 'compact', linked: linked || undefined, host: { run: hostRun(ctx) } });
     const brushed = () => !!linked && !!box.querySelector('.dl-brush');          // the linked brush owns the marks once it has laid its overlay on the chart; a chart it cannot overlay (a canvas the brush part does not know) keeps the page's own mark and brush handlers
-    handle.on('point', (ev) => { const d = ev && ev.detail ? ev.detail : ev; if (!brushed() && ctx.onMark && d && d.panel === String(spec.id)) { ctx.onMark({ visual: spec.id, field: names[d.field] || d.field, value: d.value, label: d.label }); } });
+    handle.on('point', (ev) => { const d = ev && ev.detail ? ev.detail : ev; if (!brushed() && ctx.onMark && d && d.panel === String(spec.id)) { const v = pick(cell.places, d.value); if (v !== undefined) { ctx.onMark({ visual: spec.id, field: names[d.field] || d.field, value: v, label: d.label }); } } });
     handle.on('select', (ev) => { const d = ev && ev.detail ? ev.detail : ev; if (!brushed() && ctx.onBrush && d && d.panel === String(spec.id)) { ctx.onBrush({ visual: spec.id, field: names[d.field] || d.field, values: d.values, range: d.range === true }); } });
     const api = { dispose() { host.__sutra = null; hostIds.forEach((id) => { if (V.hostOf[id] === hostEntry) { delete V.hostOf[id]; } }); if (ctx.owned) { ctx.owned(spec.id, null, false); } if (ctx.quiet) { ctx.quiet(() => handle.dispose()); } else { handle.dispose(); } }, resize() {} };
-    host.__sutra = { box, handle, names, api };
+    host.__sutra = { box, handle, names, cell, api };
     return api;
   };
 

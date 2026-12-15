@@ -99,7 +99,12 @@ public final class SutraViews {
     private SutraViews() {}
 
     /** The ViewModel of a visual (what the painter is given) and the names its fields go by. */
-    public record Painted(Map<String, Object> view, Map<String, String> fields) {}
+    public record Painted(Map<String, Object> view, Map<String, String> fields, Map<String, String> places) {
+        /** A view with no places (every visual but a world map that filters). */
+        public Painted(Map<String, Object> view, Map<String, String> fields) {
+            this(view, fields, Map.of());
+        }
+    }
 
     /**
      * Who draws the visual of an answer: {@code sutra} when it carries a ViewModel, else {@code old:<TYPE>} ({@link OldPainter}). A visual that is neither is an error in
@@ -207,6 +212,15 @@ public final class SutraViews {
             fields = new LinkedHashMap<>(fields);
             fields.put(binned, PanelWords.fieldName(binned));
         }
+        Map<String, String> places = Map.of();
+        List<String> location = source.wells().getOrDefault("location", List.of());
+        if (visual.interacts() && "map".equals(visual.type()) && !location.isEmpty() && fields.containsKey(location.get(0)) && panel.get("region") == null) {
+            Map<String, Object> interact = new LinkedHashMap<>();       // a click on a country is the report's selection by its location (the old page's mark): the painter's point event, the default brush of a map
+            interact.put("as", "filter");
+            interact.put("by", List.of(fields.get(location.get(0))));
+            panel.put("interact", interact);
+            places = MapWords.places(source, fields, m.rows());
+        }
         if (!ROWLESS.contains(String.valueOf(panel.get("kind")))) {
             panel.put("rows", "$.rows");                      // a metric and a gauge read their figure by an expression of the entry
         }
@@ -244,7 +258,7 @@ public final class SutraViews {
         if (hostFill != null && !hostFill.isEmpty() && ((List<?>) tree.get("panels")).get(0) instanceof Map<?, ?> panelView && panelView.get("data") instanceof Map<?, ?> geoData) {
             ((Map<String, Object>) geoData).putAll(hostFill);        // the host's part of a map's data (SPEC 3.20): the shade or the points, from the answer's rows
         }
-        return new Painted(tree, fields);
+        return new Painted(tree, fields, places);
     }
 
     /** Whether a well item is a field of a table (binned per row) and not a measure of the dataset; with no dataset a dotted name ({@code table.column}) is a field. */

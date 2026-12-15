@@ -28,7 +28,7 @@ import org.junit.jupiter.api.Test;
 class KindsReverseTest {
 
     /** Two types that share a kind and options read back as the first of the table. */
-    private static final Set<String> SHARED = Set.of("kpi", "multirow-card", "button", "bubble");
+    private static final Set<String> SHARED = Set.of("kpi", "multirow-card", "button", "bubble", "live-chart");
 
     @Test
     void everyRowOfTheTableReadsBackAsItself() {

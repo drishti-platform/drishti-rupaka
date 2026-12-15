@@ -555,11 +555,15 @@ class SutraViewsTest {
         assertEquals(Boolean.TRUE, d.get("drill"), "the old page drilled unless the format said drill: false");
         Map<String, Object> shade = (Map<String, Object>) d.get("shade");
         List<Map<String, Object>> items = (List<Map<String, Object>>) shade.get("items");
-        assertEquals(List.of("AUS", "DEU"), items.stream().map(i -> i.get("code")).toList(), "a country with only regional rows shows their sum");
+        assertEquals(List.of("AUS", "DEU", "AU-NSW"), items.stream().map(i -> i.get("code")).toList(), "the countries, then the regions of a map that drills (drawn only when it is zoomed to their country)");
         assertEquals(15.0, ((Number) items.get(0).get("value")).doubleValue());
         assertEquals("15", items.get(0).get("text"));
-        assertTrue(String.valueOf(shade.get("note")).contains("2 places are not on the map: Atlantis, Narnia"), String.valueOf(shade.get("note")));
+        assertEquals(5.0, ((Number) items.get(2).get("value")).doubleValue(), "a region's own sum, added up by the server");
+        assertEquals(Map.of("as", "filter", "by", List.of("trade_COUNTRY")), panel(p).get("interact"), "a click on a place filters by the location (the painter's point event)");
+        assertEquals(Map.of("AUS", "Australia", "DEU", "DE"), p.places(), "the raw value of the first non-regional row of each country; Australia's regional row (au-nsw) is not it");
         assertNull(data(SutraViews.panel(visual("map", Map.of("location", List.of("trade.COUNTRY"), "values", List.of("MTM")), Map.of("drill", false)), places, List.of(), null)).get("drill"));
+        assertEquals(List.of("AUS", "DEU"), ((List<Map<String, Object>>) ((Map<String, Object>) data(SutraViews.panel(visual("map", Map.of("location", List.of("trade.COUNTRY"), "values", List.of("MTM")), Map.of("drill", false)), places, List.of(), null)).get("shade")).get("items")).stream().map(i -> i.get("code")).toList(), "no drill, no region items");
+        assertTrue(String.valueOf(shade.get("note")).contains("2 places are not on the map: Atlantis, Narnia"), String.valueOf(shade.get("note")));
         Map<String, Object> opened = data(SutraViews.panel(visual("map", Map.of("location", List.of("trade.COUNTRY"), "values", List.of("MTM")), Map.of("level", "Australia")), places, List.of(), null));
         assertEquals("region", opened.get("mode"));
         assertEquals("AUS", opened.get("region"));

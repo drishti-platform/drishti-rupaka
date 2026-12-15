@@ -666,6 +666,9 @@ public final class BiReportService implements RunQuestionSource {
         if (view != null) {
             out.put("view", view.view());
             out.put("viewFields", view.fields());
+            if (!view.places().isEmpty()) {
+                out.put("viewPlaces", view.places());     // a world map that filters: ISO alpha-3 to the raw location value (not in the ViewModel)
+            }
         }
         out.put("paintedBy", SutraViews.paintedBy(pre.visual(), view, sutraFor(pre)));
         if (view == null && sutraFor(pre) && !SutraViews.oldBecause(pre.visual(), out).isEmpty()) {
@@ -1112,6 +1115,9 @@ public final class BiReportService implements RunQuestionSource {
         if (view != null) {
             out.put("view", view.view());           // the ViewModel Rachana's ViewBuilder bound over the rows above (SutraViews); the answer above is unchanged
             out.put("viewFields", view.fields());   // the field of the view's rows by the answer's column name
+            if (!view.places().isEmpty()) {
+                out.put("viewPlaces", view.places());     // a world map that filters: ISO alpha-3 to the raw location value (not in the ViewModel)
+            }
         }
         out.put("paintedBy", SutraViews.paintedBy(pre.visual(), view, sutraFor(pre)));
         if (view == null && sutraFor(pre) && !SutraViews.oldBecause(pre.visual(), out).isEmpty()) {
