@@ -208,7 +208,7 @@ async def runs_suggestion(request: Request, suggestion_id: str, verb: str):
 @router.get("/bi/api/catalogue-tabs")
 async def catalogue_tabs(request: Request):
     """The catalogue for one of its tabs (Reports · Boards · Models · Datasets · Python · All) with every tab's count (core/rupaka_catalogue_tabs.py)."""
-    from plugins.rupaka.bi_catalogue_tabs import tabbed
+    from plugins.rupaka.rupaka_catalogue_tabs import tabbed
     try:
         answer = await tabbed(request.app.state.backend, ident(request), dict(request.query_params))
     except BackendError as e:
