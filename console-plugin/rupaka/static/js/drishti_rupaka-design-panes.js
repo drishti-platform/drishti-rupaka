@@ -95,7 +95,7 @@
         const time = timeKind(m.expr);
         rows.push({ id: base + 'm' + SEP + m.name, parent: m.folder ? folder(mid, m.folder) : mid, label: m.name, words: m.name + ' ' + (m.description || '') + (time ? ' time ' + time : ''),
           field: { name: m.name, kind: 'measure', ref, masked: !!m.masked, time, local: !!m.local, origin: mixed ? (m.implicit ? 'default' : 'model') : '',
-            move: m.local && bound && bound.indexOf('dataset:') !== 0 ? modelPage(bound) : null,
+            move: m.local && bound && bound.indexOf('dataset:') !== 0 && bound.indexOf('table:') !== 0 ? modelPage(bound) : null,
             title: (time ? '[' + time + '] ' : '') + m.name + ': ' + m.expr + (m.description ? ' — ' + m.description : '') + (mixed ? (m.implicit ? ' (a default measure, made from a column)' : ' (defined in the model)') : '') } });
       });
       (ds.tables || []).forEach((t) => {

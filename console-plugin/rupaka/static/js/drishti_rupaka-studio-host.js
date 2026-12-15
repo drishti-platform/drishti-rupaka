@@ -107,7 +107,7 @@
         var ref = modelOf(st.latest || st.text);
         if (!ref) { return Promise.resolve({ tables: [], words: 'No fields on offer: the text names no model yet (model: <name>@<major>).' }); }
         return call('GET', '/bi/model-api/fields?ref=' + encodeURIComponent(ref)).then(offerOf).then(function (o) { return withLists(o, ref); }).then(function (o) {
-          if (ref.indexOf('dataset:') === 0) { return o; }                              // an implicit model has no page of its own to move a measure to
+          if (ref.indexOf('dataset:') === 0 || ref.indexOf('table:') === 0) { return o; }                              // an implicit model has no page of its own to move a measure to
           return call('GET', '/bi/model-api/datasets').then(function (d) {                // the model's page (the old designer's Move to the model): the Build page of the model item
             var name = ref.split('@')[0], it = (d.models || []).filter(function (x) { return x.kind === 'model' && x.name === name; })[0];
             if (it) { o.modelHref = url('/build/tables?kind=model&item=' + encodeURIComponent(it.id).replace(/%3A/g, ':')); }
