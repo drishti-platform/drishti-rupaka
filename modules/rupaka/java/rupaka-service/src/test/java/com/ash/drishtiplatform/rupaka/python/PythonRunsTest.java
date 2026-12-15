@@ -96,7 +96,7 @@ class PythonRunsTest {
     }
 
     static String pool(String python, String isolation) {
-        return "compute:\n  enabled: true\n  pools:\n    python:\n      engines: [drishti_compute.items:ItemsEngine]\n"
+        return "compute:\n  enabled: true\n  pools:\n    python:\n      engines: [drishti_engine_python.items:ItemsEngine]\n"
                 + "      workers: { min: 0, max: 2 }\n      mode: fork\n      memory: 8GB\n      cpu-seconds: 60\n      isolation: " + isolation + "\n      timeout: 60s\n";
     }
 

@@ -269,6 +269,15 @@ class SutraViewsTest {
         assertEquals("percent", data(SutraViews.panel(visual("column", Map.of("axis", List.of("trade.DESK"), "values", List.of("MTM")), Map.of("percent", true)), pts, List.of(), null)).get("stack"));
     }
 
+    @Test
+    void aDrilledHierarchyChartIsDrawnOverTheLevelItWasDrilledTo() {
+        Report.Visual v = new Report.Visual("v1", "bar", "P&L", null, Map.of("axis", List.of("trade.DESK"), "values", List.of("MTM")), List.of(), null, null, "Desk and book", null, Map.of(), null, null, null, true, null, null, null, null, null);
+        Map<String, Object> drilled = answer(List.of("trade.BOOK", "MTM"), List.of(List.of("spot", 5), List.of("fwd", 7)));
+        SutraViews.Painted p = SutraViews.panel(v, drilled, List.of(), null);
+        assertEquals("sutra", SutraViews.paintedBy(v, p), "a bar drilled to the next level is painted, never left without a panel");
+        assertEquals("bar", data(p).get("type"));
+    }
+
     @SuppressWarnings("unchecked")
     @Test
     void aChartThePageLinksCarriesInteractAndTheOthersDoNot() {

@@ -52,7 +52,7 @@ import java.util.concurrent.atomic.AtomicLong;
  * The one Python runtime for code people write (docs/guides/rupaka/README.md section 19): every Python item, Python-driven table and
  * model, python visual, Notebook cell, step-by-step run and profile runs here, on the server's compute pool {@code python}. The inputs are read
  * on the server as the person running it (their row rules and masks) before they reach this class; it hands them to the pool's
- * {@code drishti_compute.items} engine, checks what comes back and audits every run. The console runs no Python.
+ * {@code drishti_engine_python.items} engine, checks what comes back and audits every run. The console runs no Python.
  *
  * <p>Code runs only when it can run safely: compute on, the pool {@code python} configured with {@code isolation: strict} (no network,
  * files held by the kernel; Linux only), and the pool's interpreter carrying exactly the pinned versions of {@code locks/python.lock}.

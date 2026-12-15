@@ -39,10 +39,12 @@ final class GeoCodes {
     record Found(Place country, String region) {}
 
     private static final Pattern REGION = Pattern.compile("^([A-Za-z]{2})-[A-Za-z0-9]{1,3}$");
-    private static final Map<String, Place> BY_CODE = new HashMap<>();
-    private static final Map<String, Place> BY_NAME = new HashMap<>();
+    private static final Map<String, Place> BY_CODE = Map.copyOf(load(true));
+    private static final Map<String, Place> BY_NAME = Map.copyOf(load(false));
 
-    static {
+    /** Reads the shapes table once per index into a map the fields hold unmodifiable (a constant, shared safely by every person using the module at once). */
+    private static Map<String, Place> load(boolean byCode) {
+        Map<String, Place> m = new HashMap<>();
         try (BufferedReader in = new BufferedReader(new InputStreamReader(GeoCodes.class.getResourceAsStream("/rupaka/geo-codes.tsv"), StandardCharsets.UTF_8))) {
             for (String line = in.readLine(); line != null; line = in.readLine()) {
                 if (line.isBlank() || line.startsWith("#")) {
@@ -50,15 +52,19 @@ final class GeoCodes {
                 }
                 String[] c = line.split("\t", -1);
                 Place p = new Place(c[0], c[1], c[2]);
-                BY_CODE.put(c[0].toUpperCase(Locale.ROOT), p);
-                if (!c[1].isEmpty()) {
-                    BY_CODE.putIfAbsent(c[1].toUpperCase(Locale.ROOT), p);
+                if (byCode) {
+                    m.put(c[0].toUpperCase(Locale.ROOT), p);
+                    if (!c[1].isEmpty()) {
+                        m.putIfAbsent(c[1].toUpperCase(Locale.ROOT), p);
+                    }
+                } else {
+                    m.put(c[2].toLowerCase(Locale.ROOT), p);
                 }
-                BY_NAME.put(c[2].toLowerCase(Locale.ROOT), p);
             }
         } catch (IOException | RuntimeException e) {
             throw new ExceptionInInitializerError("rupaka/geo-codes.tsv cannot be read: " + e);
         }
+        return m;
     }
 
     private GeoCodes() {}

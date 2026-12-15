@@ -98,6 +98,10 @@ public final class SutraViews {
 
     private SutraViews() {}
 
+    private static List<String> columnNames(List<?> cols) {
+        return cols.stream().map(c -> c instanceof Map<?, ?> m ? String.valueOf(m.get("name")) : String.valueOf(c)).toList();
+    }
+
     /** The ViewModel of a visual (what the painter is given) and the names its fields go by. */
     public record Painted(Map<String, Object> view, Map<String, String> fields, Map<String, String> places) {
         /** A view with no places (every visual but a world map that filters). */
@@ -179,6 +183,11 @@ public final class SutraViews {
             return null;
         }
         PanelWords.Source source = PanelWords.Source.of(visual, sutra, params);
+        List<String> axis = source.wells().getOrDefault("axis", List.of());
+        if (visual.hierarchy() != null && ChartWords.TYPES.contains(visual.type()) && axis.size() == 1 && !cols.isEmpty()
+                && !columnNames(cols).contains(axis.get(0))) {
+            source = source.withAxis(columnNames(cols).get(0));      // a drilled hierarchy: the answer's first column is the level drilled to, the axis of the chart now
+        }
         if (!PanelWords.uncarriedUsed(source, rows.size()).isEmpty()) {
             return null;                                      // a key the panel cannot carry yet: the old painter draws it (paintedBy old:<TYPE>), nothing is lost quietly
         }

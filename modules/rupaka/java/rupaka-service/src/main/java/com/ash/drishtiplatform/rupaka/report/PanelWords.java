@@ -85,6 +85,13 @@ final class PanelWords {
             return new Source(v.type(), v.id(), v.title(), v.wells() == null ? Map.of() : v.wells(), v.format() == null ? Map.of() : v.format(), v.wells() != null && v.wells().get("axis") != null && !v.wells().get("axis").isEmpty());
         }
 
+        /** The source with its one axis field named {@code axis}: a drilled hierarchy answers the next level's column in place of the axis the visual wrote. */
+        Source withAxis(String axis) {
+            Map<String, List<String>> w = new LinkedHashMap<>(wells);
+            w.put("axis", List.of(axis));
+            return new Source(type, id, title, w, format, spark);
+        }
+
         /** The migrated Sutra panel of the visual; {@code params} is the field each field-parameter control names ({@code LoweredHost.params}, the one resolver). */
         @SuppressWarnings("unchecked")
         static Source of(Report.Visual v, Panel panel, Map<String, String> params) {
