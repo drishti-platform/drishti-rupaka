@@ -323,6 +323,14 @@ public final class ReportValidator {
         if ("vega-lite".equals(v.type())) {
             vegaLiteVisual(v, p);
         }
+        if ("histogram".equals(v.type())) {
+            for (String item : v.well("values")) {
+                String type = FieldParams.isParam(item) || ds.measures().containsKey(item) ? null : typeOf(item);
+                if (type != null && !Set.of("integer", "decimal").contains(type)) {
+                    err(ReportParser.VISUAL, p + ".wells.values", "a histogram bins numbers; " + item + " is " + type + " (use a numeric field or a measure)");
+                }
+            }
+        }
         if ("histogram".equals(v.type()) && v.format().get("bins") != null) {
             Object b = v.format().get("bins");
             if (!(b instanceof Number n) || n.intValue() < 2 || n.intValue() > Distributions.MAX_BINS) {

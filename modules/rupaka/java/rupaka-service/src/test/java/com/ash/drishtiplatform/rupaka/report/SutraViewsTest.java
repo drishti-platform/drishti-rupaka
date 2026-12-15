@@ -118,6 +118,10 @@ class SutraViewsTest {
         assertEquals(2, ((List<?>) data(h).get("bins")).size());
         assertNull(panel(h).get("interact"),
                 "a histogram has no drag brush: a range on the binned aggregate measure is refused by the server (the old page's behaviour)");
+        Report.Visual ofField = visual("histogram", Map.of("values", List.of("trade.MTM")), Map.of());
+        SutraViews.Painted f = SutraViews.panel(ofField, bins, List.of(), null);
+        assertEquals(Map.of("as", "filter", "brush", "x", "by", List.of("trade_MTM")), panel(f).get("interact"), "a histogram of a numeric field: a drag over the bins is a from/to range of that field");
+        assertEquals("trade_MTM", f.fields().get("trade.MTM"), "the page translates the view's field back to the report's");
     }
 
     @Test
