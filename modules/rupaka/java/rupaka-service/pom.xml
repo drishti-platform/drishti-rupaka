@@ -27,6 +27,8 @@
   <description>The rupaka module's services: reports, boards, governance, BI AI, themes and Python visuals, their Spring wiring and their API under /api/v1/bi.
     A module: its manifest (META-INF/drishti/module.yaml) declares what it brings, and its auto-configuration loads only while the access registry says it is on.</description>
   <properties>
+    <!-- the framework checkout the module is built against: the folder `drishti` beside this repository unless -Ddrishti.framework says another (tools/app.py does) -->
+    <drishti.framework>${project.basedir}/../../../../../drishti</drishti.framework>
     <argLine>--add-opens=java.base/java.nio=ALL-UNNAMED</argLine>   <!-- Arrow reads direct buffers (the Python runs' frames) -->
   </properties>
   <dependencies>
