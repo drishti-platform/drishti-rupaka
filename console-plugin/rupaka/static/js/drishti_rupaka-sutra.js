@@ -52,6 +52,26 @@
   V.sutraDrawn = (res) => !!(res && res.paintedBy === 'sutra');
 
   /**
+   * A live chart (A3b follow-up): a plain line chart whose history the page keeps. Each answer is one row (the server holds no history); the page appends it with the time of arrival
+   * (HH:MM:SS), keeps the latest format.window points (5 to 1000, default 120: a host setting of the report file, never a Sutra key) in ctx.rolling and gives the rows to the
+   * panel's dataset before the paint. The same answer drawn again adds no second point.
+   */
+  function roll(res, spec, ctx) {
+    const view = res.view, panel = view && view.panels && view.panels[0], d = panel && panel.data, ds = d && view.datasets && view.datasets[d.dataset];
+    if (!ds || !Array.isArray(ds.values) || !Array.isArray(ds.fields)) { return; }
+    const at = ds.fields.findIndex((f) => (f && f.name) === d.x);
+    const store = ctx.rolling || (ctx.rolling = {}), key = ctx.rollingKey || spec.id;
+    const buf = store[key] = store[key] || { rows: [], seen: null };
+    const limit = Math.max(5, Math.min(1000, Number((spec.format || {}).window) || 120));
+    if (buf.seen !== res && ds.values[0] && at >= 0) {
+      buf.seen = res;
+      buf.rows.push(ds.values[0].map((v, i) => (i === at ? new Date().toTimeString().slice(0, 8) : v)));
+      while (buf.rows.length > limit) { buf.rows.shift(); }
+    }
+    ds.values = buf.rows.map((r) => r.slice());
+  }
+
+  /**
    * Paints the answer's view panel into the host; returns {dispose, resize} like every renderer of the page.
    * @param {HTMLElement} host the frame's body
    * @param {Object} spec the visual
@@ -63,6 +83,7 @@
     if (!res.view) { return said(host, spec, 'The server says the Sutra painter draws "' + spec.id + '" but sent no view of it.'); }
     if (!E || typeof E.paint !== 'function') { return said(host, spec, 'The views library did not load, so "' + spec.id + '" cannot be drawn (the server asked the Sutra painter).'); }
     const panels = (res.view && res.view.panels) || [];
+    if (spec.type === 'live-chart') { roll(res, spec, ctx); }
     panels.forEach((p) => { if (p) { p.title = ''; } });
     if (typeof V.registerHostKinds === 'function') { V.registerHostKinds(E); }                       // the module's host kinds (drishti_rupaka-hostkinds.js), once
     const hostEntry = { spec, ctx, res: res.hostRes || res, draw: res.hostDraw || null };

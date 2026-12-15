@@ -47,6 +47,7 @@ record Kinds(String kind, String type, Map<String, Object> extra, String note, L
         m.put("box", new Kinds("chart", "box", Map.of(), null, CHART));
         m.put("calendar", new Kinds("chart", "calendar", Map.of(), null, CHART));
         m.put("heatmap", new Kinds("chart", "heatmap", Map.of(), null, CHART));
+        m.put("live-chart", new Kinds("chart", "line", Map.of(), "a live chart is a line chart: the page keeps the last format.window points as they arrive (no history on the server)", List.of("values")));
         m.put("scatter", new Kinds("scatter", null, Map.of(), null, List.of("details", "legend", "x", "y", "size")));
         m.put("bubble", new Kinds("scatter", null, Map.of(), null, List.of("details", "legend", "x", "y", "size")));
         m.put("map", new Kinds("map", null, Map.of(), null, List.of("location", "latitude", "longitude", "details", "values", "legend")));

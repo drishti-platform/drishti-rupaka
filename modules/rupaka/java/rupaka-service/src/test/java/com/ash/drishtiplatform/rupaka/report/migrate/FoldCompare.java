@@ -72,7 +72,7 @@ final class FoldCompare {
     record Outcome(List<Diff> diffs, int panels, int plans, int hosted, int controls, int runs, String note, Set<String> features) {}
 
     private static final ObjectMapper JSON = new ObjectMapper().configure(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS, true);
-    private static final Set<String> HOSTED_DOCUMENTED = Set.of("perspective-grid", "perspective-pivot", "perspective-chart", "live-chart");
+    private static final Set<String> HOSTED_DOCUMENTED = Set.of("perspective-grid", "perspective-pivot", "perspective-chart");
     private static final Set<String> NO_RANK = Set.of("heatmap", "matrix", "table", "slicer", "histogram", "box", "map");
     private static final String TOP_MARK = "\u0001top:";
 

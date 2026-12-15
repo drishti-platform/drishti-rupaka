@@ -52,7 +52,7 @@ public final class SutraViews {
 
     /** The visual types drawn from a ViewModel panel of their own kind. */
     public static final Set<String> PANEL_KINDS = Set.of("matrix", "table", "multirow-card", "card", "kpi", "gauge", "histogram", "waterfall", "treemap", "scatter", "bubble", "sunburst", "icicle",
-            "bar", "column", "line", "area", "combo", "pie", "donut", "funnel", "calendar", "heatmap", "box", "map");
+            "bar", "column", "line", "area", "combo", "pie", "donut", "funnel", "calendar", "heatmap", "box", "map", "live-chart");
 
     /**
      * The Perspective visuals (the streaming BI types of the 2.1 report): each is the explorer of Elements 4.0.0, a {@code grid} panel over the answer's rows with the key {@code pivot}
@@ -72,7 +72,7 @@ public final class SutraViews {
 
     /** Every visual type the Sutra painter draws. */
     public static final Set<String> REPORT_KINDS = Set.copyOf(unite(Set.of("matrix", "table", "multirow-card", "card", "kpi", "gauge", "histogram", "waterfall", "treemap", "scatter", "bubble", "sunburst", "icicle", "bar", "column", "line",
-            "area", "combo", "pie", "donut", "funnel", "calendar", "heatmap", "box", "map", "text"), PanelWords.EXPLORER_TYPES, HOST_KINDS));
+            "area", "combo", "pie", "donut", "funnel", "calendar", "heatmap", "box", "map", "live-chart", "text"), PanelWords.EXPLORER_TYPES, HOST_KINDS));
 
     private static Set<String> unite(Set<String> a, Set<String> b, Set<String> c) {
         Set<String> out = new java.util.HashSet<>(a);

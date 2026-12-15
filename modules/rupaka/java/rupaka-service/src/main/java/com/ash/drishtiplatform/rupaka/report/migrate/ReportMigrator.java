@@ -129,7 +129,7 @@ public final class ReportMigrator {
 
     /** The report visual types that stay host kinds of the module (C3 section 2.4, class H). */
     static final Set<String> HOST_TYPES = Set.of("tile", "python", "vega-lite", "entity-view", "decomposition", "perspective-grid", "perspective-pivot",
-            "perspective-chart", "live-chart", "image");
+            "perspective-chart", "image");
     private static final Set<String> SLICER_FORMAT = Set.of("mode", "style", "scope", "syncGroup", "default", "options");
     private static final Pattern DATEISH = Pattern.compile("(?i).*(date|_dt|time|day|maturity|expiry|tenor|month|year).*");
     private static final Pattern TABLE = Pattern.compile("[a-z][a-z0-9-]*\\.[A-Za-z][A-Za-z0-9_-]*");

@@ -46,6 +46,26 @@ class SutraViewsTest {
 
     @SuppressWarnings("unchecked")
     @Test
+    void aLiveChartIsAPlainLineChartOverTheFirstAnswerRow() {
+        Report.Visual v = visual("live-chart", Map.of("values", List.of("MTM", "PNL")), Map.of("window", 60, "smooth", true));
+        SutraViews.Painted p = SutraViews.panel(v, answer(List.of("MTM", "PNL"), List.of(List.of(5.0, 2.0), List.of(9.0, 9.0))), List.of(), null);
+        assertEquals("sutra", SutraViews.paintedBy(v, p));
+        Map<String, Object> panel = panel(p);
+        assertEquals("chart", panel.get("kind"));
+        Map<String, Object> data = (Map<String, Object>) panel.get("data");
+        assertEquals("line", data.get("type"));
+        assertEquals("t", data.get("x"));
+        assertEquals(Boolean.TRUE, data.get("smooth"));
+        for (String never : List.of("last", "bucketMs", "agg", "window")) {
+            assertFalse(data.containsKey(never), never);
+        }
+        Map<String, Object> ds = ((Map<String, Map<String, Object>>) p.view().get("datasets")).get(data.get("dataset"));
+        assertEquals(1, ((List<?>) ds.get("values")).size(), "one row: the page keeps the history");
+        assertNull(SutraViews.panel(visual("live-chart", Map.of("values", List.of()), Map.of()), answer(List.of("MTM"), List.of(List.of(1.0))), List.of(), null));
+    }
+
+    @SuppressWarnings("unchecked")
+    @Test
     void aTableCarriesTheServersCellTextOfRachanasFormats() {
         Report.Visual v = visual("table", Map.of("columns", List.of("trade.DESK", "MTM")), Map.of("conditional", List.of(Map.of("measure", "MTM", "op", "lt", "value", 0, "colour", "#b3261e"))));
         com.ash.drishtiplatform.framework.server.model.dataset.Dataset.Measure m = new com.ash.drishtiplatform.framework.server.model.dataset.Dataset.Measure("MTM", "sum(x)", "signed0", null, null, List.of(), List.of());

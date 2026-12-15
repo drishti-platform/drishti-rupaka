@@ -52,9 +52,6 @@ kinds:
   - kind: rupaka.perspective-chart
     label: Perspective chart
     alt: A live chart of the rows of one table
-  - kind: rupaka.live-chart
-    label: Live chart
-    alt: A rolling line of measures that update as the data changes
   - kind: rupaka.image
     label: Image
     alt: A picture of this site's static files or an inline data:image address

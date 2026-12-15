@@ -67,7 +67,7 @@ final class PanelWords {
             Map.entry("pie", Set.of("numberFormat", "labels", "labelStyle", "legend", "colour", "seriesColours")), Map.entry("donut", Set.of("numberFormat", "labels", "labelStyle", "legend", "colour", "seriesColours")),
             Map.entry("funnel", Set.of("numberFormat", "labels", "labelStyle", "colour", "seriesColours")), Map.entry("calendar", Set.of("numberFormat", "labels", "colour")),
             Map.entry("heatmap", Set.of("numberFormat", "labels", "legend", "colour")),
-            Map.entry("map", Set.of("numberFormat", "level", "drill")), Map.entry("box", Set.of("numberFormat", "axisTitles")),
+            Map.entry("map", Set.of("numberFormat", "level", "drill")), Map.entry("live-chart", Set.of("window", "smooth")), Map.entry("box", Set.of("numberFormat", "axisTitles")),
             Map.entry("matrix", Set.of("numberFormat", "subtotals", "rowSubtotals", "columnSubtotals", "stepped", "expandTo", "valuesOn", "dataBars", "rules", "conditional")));
 
     /** Looks the Elements painter owns (theme, frame, legend, labels); named so that a new analytic-format key cannot slip past the guard unseen. */
@@ -219,6 +219,9 @@ final class PanelWords {
         if ("map".equals(v.type())) {
             Map<String, Object> map = MapWords.panel(v, field);
             return map == null ? null : new Mapped(map, objects, field, Map.of());
+        }
+        if ("live-chart".equals(v.type())) {
+            return ChartWords.live(v, field, objects, formats);
         }
         if ("box".equals(v.type())) {
             Map<String, Object> box = ChartWords.box(v, field, names, objects, formats, formats.get("min"));

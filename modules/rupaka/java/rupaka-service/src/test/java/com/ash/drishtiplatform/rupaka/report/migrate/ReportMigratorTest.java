@@ -240,7 +240,7 @@ class ReportMigratorTest {
         assertThat(tiles.get(0).get("alert")).isEqualTo("{\"on\":\"MTM\",\"warn\":{\"op\":\"lt\",\"value\":0},\"hysteresis\":5}");
         assertThat(((Map<String, Object>) ((List<Map<String, Object>>) s.get("pages")).get(0).get("layout"))).containsEntry("kind", "board");
         List<Map<String, Object>> py = (List<Map<String, Object>>) ((List<Map<String, Object>>) s.get("pages")).get(1).get("panels");
-        assertThat(py).extracting(p -> p.get("kind")).containsExactly("rupaka.python", "rupaka.entity-view", "rupaka.perspective-grid", "rupaka.live-chart", "rupaka.vega-lite");
+        assertThat(py).extracting(p -> p.get("kind")).containsExactly("rupaka.python", "rupaka.entity-view", "rupaka.perspective-grid", "chart", "rupaka.vega-lite");
         assertThat(((Map<String, Object>) py.get(4).get("format")).get("spec")).isEqualTo(Map.of("mark", "bar"));
         // the old painter gave a selection from no host kind: none writes interact (Rachana SPEC 2.15.6: a host kind takes by default and gives only when an author says by:)
         assertThat(py).allSatisfy(p -> assertThat(p).doesNotContainKey("interact"));
@@ -467,13 +467,15 @@ class ReportMigratorTest {
 
     @Test
     @SuppressWarnings("unchecked")
-    void decision9PerspectiveAndLiveChartsStayHostedPanels() throws Exception {
+    void decision9PerspectiveChartsStayHostedPanelsAndALiveChartIsALineChart() throws Exception {
         String pages = "  - id: p\n    title: P\n    visuals:\n"
                 + "      - { id: pc, type: perspective-chart, at: { x: 0, y: 0, w: 6, h: 4 }, wells: { values: [Revenue] } }\n"
                 + "      - { id: lc, type: live-chart, at: { x: 6, y: 0, w: 6, h: 4 }, wells: { values: [Revenue] } }\n";
         Migration m = clean(report("", pages));
         List<Map<String, Object>> panels = (List<Map<String, Object>>) ((List<Map<String, Object>>) read(m.yaml()).get("pages")).get(0).get("panels");
-        assertThat(panels).extracting(p -> p.get("kind")).containsExactly("rupaka.perspective-chart", "rupaka.live-chart");
+        assertThat(panels).extracting(p -> p.get("kind")).containsExactly("rupaka.perspective-chart", "chart");
+        assertThat(panels.get(1)).containsEntry("type", "line").doesNotContainKeys("last", "bucket", "agg", "window", "rows");     // A3b follow-up: a plain line chart; the page keeps the points
+        assertThat(((Map<String, Object>) panels.get(1).get("wells"))).containsEntry("values", List.of("Revenue"));
     }
 
     @Test

@@ -27,7 +27,7 @@ import java.util.Set;
  */
 public enum OldPainter {
 
-    SLICER("slicer"), LIVE_CHART("live-chart");
+    SLICER("slicer");
 
     /** The prefix of the word of an answer an old painter draws ({@code old:<TYPE>}); the only place the literal is written. */
     public static final String PREFIX = "old:";
@@ -36,7 +36,7 @@ public enum OldPainter {
      * The types on the list today, FROZEN: the same names, one per line, are in {@code src/test/resources/old-painter-frozen.txt} (a test holds the two equal and the enum a subset).
      * A type that retires is removed from the enum, from this set and from the file in the same change; nothing is ever added.
      */
-    public static final Set<String> FROZEN = Set.of("SLICER", "LIVE_CHART");
+    public static final Set<String> FROZEN = Set.of("SLICER");
 
     /** The word of an answer the Sutra painter draws. */
     public static final String SUTRA = "sutra";

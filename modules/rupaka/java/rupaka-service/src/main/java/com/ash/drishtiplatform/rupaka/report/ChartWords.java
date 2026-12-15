@@ -91,6 +91,45 @@ final class ChartWords {
         return p;
     }
 
+    /** The most points a live chart keeps, and the fewest ({@code format.window}); the page's rolling store trims to it, the server holds no history. */
+    static final int LIVE_FIGURES = 4;
+
+    /**
+     * The live chart as a plain line chart (A3b follow-up, Rachana SPEC 3.3): {@code { kind: chart, type: line, x: t, y: [the figures], smooth? }} over ONE row, the first row of the
+     * answer, whose time {@code t} the page writes (the hour of arrival) when it appends the row to its own rolling store and gives the stored rows to the panel before the paint. No
+     * {@code last}, {@code bucket}, {@code agg} or {@code window} is written: {@code window} counts points of the report page's own store, never rows of a live table. Null when the
+     * visual names no figure the answer holds, or more than {@link #LIVE_FIGURES}.
+     */
+    static PanelWords.Mapped live(PanelWords.Source v, Map<String, String> field, List<Map<String, Object>> objects, Map<String, String> formats) {
+        List<String> values = v.wells().getOrDefault("values", List.of());
+        if (values.isEmpty() || values.size() > LIVE_FIGURES || !all(field, values)) {
+            return null;
+        }
+        String x = "t";
+        for (int i = 2; field.containsValue(x); i++) {
+            x = "t_" + i;
+        }
+        String fmt = formats.get(values.get(0));
+        Map<String, Object> p = new LinkedHashMap<>();
+        p.put("kind", "chart");
+        p.put("type", "line");
+        p.put("x", x);
+        p.put("y", values.stream().map(f -> figure(field, formats, f, fmt)).toList());
+        if (fmt != null) {
+            p.put("fmt", fmt);
+        }
+        if (Boolean.TRUE.equals(v.format().get("smooth"))) {
+            p.put("smooth", true);
+        }
+        Map<String, Object> row = new LinkedHashMap<>();
+        row.put(x, "");
+        for (String f : values) {
+            Object n = objects.isEmpty() ? null : objects.get(0).get(field.get(f));
+            row.put(field.get(f), n instanceof Number ? n : null);
+        }
+        return new PanelWords.Mapped(p, new ArrayList<>(List.of(row)), field, Map.of());
+    }
+
     /** What the answer holds besides its rows: the rows of the same query under the marks other visuals selected, and the values selected on this visual. */
     record Extras(List<?> highlightRows, List<String> selected) {
         static final Extras NONE = new Extras(List.of(), List.of());
