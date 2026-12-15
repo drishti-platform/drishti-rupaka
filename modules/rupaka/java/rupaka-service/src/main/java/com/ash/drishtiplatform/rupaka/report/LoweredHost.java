@@ -731,6 +731,16 @@ public final class LoweredHost {
                 }
             }
         }
+        if (panel != null && isHistogram(panel)) {                                                  // a histogram's values well may name a numeric field: its rows are binned, never aggregated (A4c)
+            for (String m : new ArrayList<>(measures)) {
+                if (!ds.measures().containsKey(m)) {
+                    measures.remove(m);
+                    if (!fields.contains(m)) {
+                        fields.add(m);
+                    }
+                }
+            }
+        }
         select.put("fields", fields);
         select.put("measures", measures);
         List<Object> where = new ArrayList<>();
@@ -905,6 +915,10 @@ public final class LoweredHost {
             return props.distributionRows();
         }
         return props.chartRows();
+    }
+
+    private static boolean isHistogram(Panel p) {
+        return "histogram".equals(p.kind().id()) || "chart".equals(p.kind().id()) && "histogram".equals(String.valueOf(p.options().get("type")));
     }
 
     private static String hostType(Panel p) {

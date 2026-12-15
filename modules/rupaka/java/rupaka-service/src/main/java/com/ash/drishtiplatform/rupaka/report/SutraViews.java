@@ -193,7 +193,19 @@ public final class SutraViews {
             interact.put("by", List.of(panel.get("x")));
             panel.put("interact", interact);
         }
-        // a histogram takes no drag brush: the aggregate it bins (Avg price, a measure) is not a field the server can filter by a range; its click / shift-click selection stays
+        Map<String, String> fields = m.fields();
+        String binned = "histogram".equals(visual.type()) && visual.interacts() && !visual.well("values").isEmpty() && isRowField(visual.well("values").get(0), dataset) ? visual.well("values").get(0) : null;
+        if (binned != null) {
+            // a histogram of a numeric FIELD bins the rows: a drag over the bins is a from/to range of that field, which the report's filters take as a `between` of it; the view names the field by its
+            // identifier and the page translates it back through the fields. A histogram of a measure takes no drag brush (a range on an aggregate is not a row filter): its click selection stays
+            Map<String, Object> interact = new LinkedHashMap<>();
+            interact.put("as", "filter");
+            interact.put("brush", "x");
+            interact.put("by", List.of(PanelWords.fieldName(binned)));
+            panel.put("interact", interact);
+            fields = new LinkedHashMap<>(fields);
+            fields.put(binned, PanelWords.fieldName(binned));
+        }
         if (!ROWLESS.contains(String.valueOf(panel.get("kind")))) {
             panel.put("rows", "$.rows");                      // a metric and a gauge read their figure by an expression of the entry
         }
@@ -228,7 +240,12 @@ public final class SutraViews {
         }
         @SuppressWarnings("unchecked")
         Map<String, Object> tree = (Map<String, Object>) ViewJson.tree(built);
-        return new Painted(tree, m.fields());
+        return new Painted(tree, fields);
+    }
+
+    /** Whether a well item is a field of a table (binned per row) and not a measure of the dataset; with no dataset a dotted name ({@code table.column}) is a field. */
+    private static boolean isRowField(String item, Dataset dataset) {
+        return dataset == null || dataset.measures() == null ? item.contains(".") : !dataset.measures().containsKey(item);
     }
 
     /** A text as the expression language writes it: a single-quoted string. */

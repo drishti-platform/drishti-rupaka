@@ -57,7 +57,7 @@ The old report builder is retired: a report on a model is served as its Sutra, w
 | a table's totals row | `table.totalFrom`: the engine's own row of totals over the `total: true` columns | none |
 | a KPI's delta, target line and sparkline | a metric's `goodWhen`, `spark` and its caption | the KPI's `axis` has no form in a metric panel yet: dropped, `MIG-001` |
 | a gauge's minimum, value and colour | the gauge's `min`, `show: value`, `max` and `tone: link` | none |
-| a histogram's bins | `from`, `to` and `count`; the server bins | none |
+| a histogram's bins | `from`, `to` and `count`; the server bins. A `values` well holding a numeric **field** bins the rows of that field and the panel has a drag brush (`interact: { as: filter, brush: x, by: [<field>] }`: a range on that field); a **measure** bins the per-member figure and keeps click selection only | none |
 | a sort by a field parameter | `sort: { by: { param: <control id> } }` | none |
 | the plain number format | the format `amount` | none |
 | a slicer | a **control** in the control strip, with its own scope | `MIG-005` (its grid place is not carried), `MIG-007` (its interactions are left out) |

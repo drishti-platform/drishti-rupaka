@@ -196,6 +196,10 @@ public final class VisualQueries {
                 f.addAll(visual.well("details"));
             }
             case "table" -> visual.well("columns").stream().filter(x -> !ds.measures().containsKey(x)).forEach(f::add);
+            case "histogram" -> {
+                f.addAll(visual.well("axis"));
+                visual.well("values").stream().filter(x -> !ds.measures().containsKey(x)).forEach(f::add);      // a numeric field is binned per row, not aggregated
+            }
             case "perspective-grid", "perspective-pivot", "perspective-chart" -> perspectiveFields(f);
             case "python" -> pythonFields(f);
             case "live-chart" -> { }
@@ -265,6 +269,7 @@ public final class VisualQueries {
                 m.addAll(visual.well("size"));
             }
             case "table" -> visual.well("columns").stream().filter(x -> ds.measures().containsKey(x)).forEach(m::add);
+            case "histogram" -> visual.well("values").stream().filter(x -> ds.measures().containsKey(x)).forEach(m::add);
             case "slicer" -> { }
             default -> {
                 m.addAll(visual.well("values"));
