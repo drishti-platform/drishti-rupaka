@@ -3,6 +3,8 @@
 
 ## Unreleased (i11a, lane `i11a/painter-f`)
 
+- **A histogram of a numeric field has the drag brush (A4c).** A histogram whose `values` well holds a numeric **field** (`trade.price`) bins the rows of that field (read per row beside the axis, under `drishti.rupaka.report.distribution-rows`), and a drag over its bars sends a range (`between`) on that field, which every other panel of the page honours; the view's `interact` is `{ as: filter, brush: x, by: [<field>] }`. A histogram of a **measure** is unchanged: it bins the per-member figure, takes no drag brush (a range on an aggregate is not a row filter) and keeps click selection. `VisualCatalogue`: the histogram's `values` well takes fields and measures; `ReportValidator` refuses a text or date field in words (`DRS-9032`: a histogram bins numbers). No new Sutra key; no shipped report changes.
+
 - **Files and folders are `rupaka` (A1 S6).** `console-plugin/rupaka/templates/rupaka/`, the scripts and sheets `drishti_rupaka-*.js|css`, `rupaka_catalogue_tabs.py`, the module's test resources `src/test/resources/rupaka/` and the test connector folders `rupaka-ai`, `rupaka-report-api`; the format schemas are read from `/rupaka/report/format/`. URLs, stored names and the table domain `bi` keep their names.
 
 - **The phone-layout test builds a valid `window` stub.** `test_bi_phone.py` wrote `{ Drishti.bi: ... }` (invalid JavaScript, left by the `drishtiBi` to `Drishti.bi` rename); it is `{ Drishti: { bi: ... } }`.

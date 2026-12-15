@@ -154,7 +154,9 @@ class NewVisualsTest {
         assertThat(problems("{ id: m, type: map" + at + ", wells: { latitude: [trades.DV01], values: [Trades] } }")).extracting(ReportParser.Problem::message).anyMatch(m -> m.contains("both a latitude"));
         assertThat(problems("{ id: m, type: map" + at + ", wells: { latitude: [trades.TRADE_STATUS], longitude: [trades.DV01], values: [Trades] } }")).extracting(ReportParser.Problem::message).anyMatch(m -> m.contains("is a number"));
         assertThat(problems("{ id: h, type: histogram" + at + ", wells: { axis: [trades.TRADE_ID], values: [MTM] }, format: { bins: 1 } }")).extracting(ReportParser.Problem::path).anyMatch(p -> p.endsWith("format.bins"));
-        assertThat(problems("{ id: h, type: histogram" + at + ", wells: { axis: [trades.TRADE_ID], values: [trades.MTM] } }")).isNotEmpty();
+        assertThat(problems("{ id: h, type: histogram" + at + ", wells: { axis: [trades.TRADE_ID], values: [trades.MTM] } }")).as("a numeric field is binned per row").isEmpty();
+        assertThat(problems("{ id: h, type: histogram" + at + ", wells: { axis: [trades.TRADE_ID], values: [trades.TRADE_STATUS] } }")).extracting(ReportParser.Problem::message)
+                .anyMatch(m -> m.contains("bins numbers"));
         assertThat(problems("{ id: b, type: box" + at + ", wells: { axis: [trades.DESK], values: [MTM] } }")).extracting(ReportParser.Problem::message).anyMatch(m -> m.contains("details"));
     }
 
@@ -182,5 +184,29 @@ class NewVisualsTest {
         assertThat(hist.fields()).containsExactly("trades.TRADE_ID");
         assertThat(hist.limit()).as("a distribution reads its members whatever the screen's limit").isEqualTo(BiReportProperties.defaults().distributionRows());
         assertThat(hist.orderBy()).isEmpty();
+    }
+    @Test
+    void aHistogramOfAFieldBinsTheRowsAndASelectionOfItsBarsIsARangeOnThatField() throws IOException {
+        String at = ", at: { x: 0, y: 0, w: 6, h: 4 }";
+        ReportParser.Result parsed = ReportParser.parse(HEAD + "      - { id: h, type: histogram" + at + ", wells: { axis: [trades.TRADE_ID], values: [trades.MTM] } }\n"
+                + "      - { id: b, type: bar" + at + ", wells: { axis: [trades.DESK], values: [MTM] } }\n"
+                + "      - { id: m, type: histogram" + at + ", wells: { axis: [trades.TRADE_ID], values: [MTM] } }\n");
+        assertThat(parsed.problems()).noneMatch(ReportParser.Problem::error);
+        Report r = parsed.report();
+        Dataset ds = ReportParserTest.dataset("trading-risk");
+        Report.Page p = r.page("p");
+        VisualQueries.TopValues top = (f, n, by, desc, ctx, from, to) -> List.of();
+        ModelQuery field = VisualQueries.build(r, p, p.visual("h"), ReportState.of(JSON.readTree("{}")), ds, BiReportProperties.defaults(), top).query();
+        assertThat(field.fields()).as("the field is read per row, beside the axis").containsExactly("trades.TRADE_ID", "trades.MTM");
+        assertThat(field.measures()).isEmpty();
+        ModelQuery measure = VisualQueries.build(r, p, p.visual("m"), ReportState.of(JSON.readTree("{}")), ds, BiReportProperties.defaults(), top).query();
+        assertThat(measure.fields()).containsExactly("trades.TRADE_ID");
+        assertThat(measure.measures()).containsExactly("MTM");
+        String brush = "{\"selections\": [{\"visual\": \"h\", \"field\": \"trades.MTM\", \"values\": [-100, 250], \"range\": true}]}";
+        ModelQuery other = VisualQueries.build(r, p, p.visual("b"), ReportState.of(JSON.readTree(brush)), ds, BiReportProperties.defaults(), top).query();
+        assertThat(other.filters()).hasSize(1);
+        assertThat(other.filters().get(0).field()).isEqualTo("trades.MTM");
+        assertThat(other.filters().get(0).op()).isEqualTo("between");
+        assertThat(other.filters().get(0).values()).extracting(v -> ((Number) v).intValue()).containsExactly(-100, 250);
     }
 }

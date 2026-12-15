@@ -65,7 +65,7 @@ public final class VisualCatalogue {
         put(m, "bubble", "chart", "details", new Well(Kind.FIELD, true, 1), "x", new Well(Kind.MEASURE, true, 1), "y", new Well(Kind.MEASURE, true, 1), "size",
                 new Well(Kind.MEASURE, true, 1));
         put(m, "funnel", "chart", "axis", axis, "values", new Well(Kind.MEASURE, true, 1));
-        put(m, "histogram", "chart", "axis", axis, "values", new Well(Kind.MEASURE, true, 1));
+        put(m, "histogram", "chart", "axis", axis, "values", new Well(Kind.ANY, true, 1));       // a measure (bins of the per-member figure) or a numeric field (bins of the rows: the drag brush filters that field)
         put(m, "box", "chart", "axis", legend, "details", axis, "values", new Well(Kind.MEASURE, true, 1));
         put(m, "map", "chart", "location", legend, "latitude", legend, "longitude", legend, "details", legend, "values", new Well(Kind.MEASURE, true, 1));
         put(m, "waterfall", "chart", "axis", axis, "values", new Well(Kind.MEASURE, true, 1));
