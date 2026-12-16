@@ -4,8 +4,7 @@
 One path, numbered, copy-pasteable PowerShell, to build Rūpaka against a Drishti framework install on Windows, install it, start it and check it. **No `.exe` is placed on the machine**: Java (the Temurin ZIP),
 Python (`py`) and Maven (its ZIP, unpacked) only; every command is `py -3.13 tools\app.py ...` or `py -3.13 tools\drishti.py ...`. The reference is the [deployment guide](DEPLOYMENT_GUIDE.md).
 
-**Two forms, one of them runnable.** Rūpaka runs **as a module in Drishti** (this walkthrough). **The standalone application is not runnable**: the repository holds the module and its console part, nothing that starts without a framework install; the
-standalone host is planned for Rūpaka 1.1 ([ARCHITECTURE_AND_DESIGN.md](ARCHITECTURE_AND_DESIGN.md)). **Banking requires this module**: Banking's walkthrough
+**Two forms.** Rūpaka runs **as a module in Drishti** (steps 1 to 11 of this walkthrough) and as **the standalone host** (step 12), a thin Python process that reads a running Drishti server through its published API. **Banking requires this module**: Banking's walkthrough
 ([WINDOWS_DEPLOYMENT.md](https://github.com/drishti-platform/drishti-banking/blob/main/docs/WINDOWS_DEPLOYMENT.md)) builds and packs it as its step 4, so you need this page only to run Rūpaka without Banking.
 
 **It needs the framework release its row in the index repository's COMPATIBILITY.md names**, built and set up by the framework's walkthrough, [WINDOWS_DEPLOYMENT.md](https://github.com/drishti-platform/drishti/blob/main/docs/WINDOWS_DEPLOYMENT.md), steps 1 to 7 and its step 4a (the module SDK).
@@ -127,3 +126,18 @@ py -3.13 tools\drishti.py --app rupaka stop all
 | the server refuses the `.dmod` (stamped for another build) | the framework was rebuilt: steps 5 and 7 again |
 | `install` cannot replace a file | the framework still runs: `stop all` |
 | `/bi/catalogue` is a 404 with the module on | the console part is not in the console's plugin folder: step 8's `DRISHTI_CONSOLE__PLUGINS__DIRS` line, then restart |
+
+## 12. The standalone host (optional)
+
+The host needs the `rupaka` module on in a running Drishti (steps 1 to 8) and a personal API token (**My account, API tokens**, read scope). It needs Python and PyYAML only; nothing is installed.
+
+```powershell
+cd C:\drishti-platform\drishti-rupaka
+$env:RUPAKA_DRISHTI_URL = "http://<host>:18480"
+$env:RUPAKA_DRISHTI_TOKEN = "<token>"
+py -3.13 tools\rupaka.py check
+py -3.13 tools\rupaka.py start
+py -3.13 tools\rupaka.py status
+```
+
+*You should see* `check` name the settings, the token variable and that Drishti answers, and `http://127.0.0.1:18990/` list the dashboards of `standalone\dashboards`. Stop it with `py -3.13 tools\rupaka.py stop`. Settings: `standalone\config\rupaka.yaml` and the `RUPAKA_*` variables; the reference is the [README](../README.md#standalone-host-on-drishti-mode).

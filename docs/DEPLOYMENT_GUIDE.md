@@ -9,8 +9,8 @@ Windows. A PDF copy is [DEPLOYMENT_GUIDE.pdf](DEPLOYMENT_GUIDE.pdf). The Windows
 
 | Form | State in this release |
 |---|---|
-| **A module in Drishti** (`rupaka`) | built and released: reports, boards, the designer, governance, BI AI, themes and Python visuals as one module, granted per user or role. This guide installs it |
-| **A standalone application** with its own server and UI | **not runnable yet**: nothing in this repository starts without a Drishti framework install. It is planned for Rupaka 1.1 ([ARCHITECTURE_AND_DESIGN.md](ARCHITECTURE_AND_DESIGN.md)) |
+| **A module in Drishti** (`rupaka`) | reports, boards, the designer, governance, BI AI, themes and Python visuals as one module, granted per user or role. Sections 2 to 7 install it |
+| **The standalone host** (on-Drishti mode) | a thin Python process (`tools/rupaka.py`) that serves Sutra dashboards and reads a running Drishti server only through its published API, with a personal API token. It needs no build and installs nothing: section 8 |
 
 Rupaka needs no other module. **Drishti Banking requires it**: a Banking install installs Rupaka's package too (Banking's guide says how; it reads this repository's
 `target/dmod` through `DRISHTI_RUPAKA_HOME`). Install Rupaka by this guide when you want it on a framework install **without** Banking, or to build the package Banking needs.
@@ -132,3 +132,26 @@ off, its pages and `/api/v1/bi/...` answer `404 DRS-1025` in words.
 | the server refuses the `.dmod` | packed against another exec jar: `pack` and `install` again |
 | `--app-home` refused | it must be absolute, and neither this repository nor the framework folder nor inside either |
 | BI pages answer `404 DRS-1025` | the module is off or not installed: **Admin -> Modules**, `config/modules/rupaka.yaml`, `module list` |
+
+## 8. The standalone host
+
+The host is for people who want Rūpaka dashboards in a window of their own, with every number computed by a Drishti server. The server needs the `rupaka` module on (sections 2 to 5) and a personal API token (**My account, API tokens**, read scope).
+The host needs Python 3.10 or newer with PyYAML and nothing else; it holds no data and works out no figure. Its settings are `standalone/config/rupaka.yaml` and the `RUPAKA_*` variables; the token is read from the variable named by `drishti.token_env` and a file that holds a token is refused. The full description, with the Windows form, is in the [README](../README.md#standalone-host-on-drishti-mode).
+
+```bash
+export RUPAKA_DRISHTI_URL=http://<host>:18480 RUPAKA_DRISHTI_TOKEN=<token>
+python3 tools/rupaka.py check
+python3 tools/rupaka.py start
+python3 tools/rupaka.py status
+python3 tools/rupaka.py stop
+```
+
+```powershell
+$env:RUPAKA_DRISHTI_URL = "http://<host>:18480"; $env:RUPAKA_DRISHTI_TOKEN = "<token>"
+py -3.13 tools\rupaka.py check
+py -3.13 tools\rupaka.py start
+py -3.13 tools\rupaka.py stop
+```
+
+**You should see:** `check` reports the settings, the token variable and that Drishti answers; after `start`, `http://127.0.0.1:18990/` lists the dashboards of `standalone/dashboards/`. The host listens on `127.0.0.1` by default: keep it so unless a reverse proxy with sign-in is in front (`RUPAKA_HOST`).
+The host stops the process it started, by its pid file, and nothing else.

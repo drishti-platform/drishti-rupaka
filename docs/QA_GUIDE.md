@@ -10,11 +10,12 @@ Heavy commands take minutes: run one at a time.
 
 | Suite | Where | What it proves | Run alone |
 |---|---|---|---|
-| Pin and conformance | `tools/app.py` | the revision, the SDK, the exec jar; the package passes the conformance checks C1 to C18 (C7: the module's README, Help, guide and tutorial) | `python3 tools/app.py check`, then `pack` |
-| Module server tests | `tests/it` (18 Spring test classes: the BI API, governance, languages, transform inputs, reports, tables, nets, deploy, distribution) | the module on the module **as the server hosts it**: the framework's server jar and stock packages plus `rupaka-<version>.dmod` | `python3 tools/app.py it` (`-- -Dtest=BiApiTest` for one class) |
-| Console part | `console-plugin/rupaka/tests` | the pages' behaviour (phone layout, tile hysteresis); needs `pytest` in the Python and a framework folder | `python3 tools/app.py test` |
+| Pin and conformance | `tools/app.py` | the revision, the SDK, the exec jar; the package passes the conformance checks (C7: the module's README, Help, guide and tutorial) | `python3 tools/app.py check`, then `pack` |
+| Module server tests | `tests/it` (Spring test classes: the BI API, governance, languages, transform inputs, reports, tables, nets, deploy, distribution) | the module on the module **as the server hosts it**: the framework's server jar and stock packages plus `rupaka-<version>.dmod` | `python3 tools/app.py it` (`-- -Dtest=BiApiTest` for one class) |
+| Console part | `console-plugin/rupaka/tests` | the pages' behaviour (phone layout, tile hysteresis, the Studio host and its assets); needs `pytest` in the Python and a framework folder | `python3 tools/app.py test` |
+| Standalone host | `standalone/tests` | the host against a fake Drishti; with `smoke_on_drishti.py`, against a scratch Drishti: its table equals the server's model query | `python3 -m unittest discover -s standalone/tests -p "test_*.py"` (the smoke: set `RUPAKA_DRISHTI_URL` and `RUPAKA_DRISHTI_TOKEN`, then `python3 standalone/tests/smoke_on_drishti.py`) |
 
-`it` needs a packed module (`build`, `pack` first) and a Maven repository folder. Five Python cases of `it` skip with their reason in words when no Python engine is configured; a skip that
+`it` needs a packed module (`build`, `pack` first) and a Maven repository folder. The Python cases of `it` skip with their reason in words when no Python engine is configured; a skip that
 names a missing framework or package has not run the test.
 
 ## 2. Manual checks of a release
@@ -36,7 +37,7 @@ On a running install with the module on (sign in as the framework's guide says; 
 
 * `app.py check` has no `FAIL` line; `pack` ends `verified: the conformance checks passed`.
 * `app.py it` ends `BUILD SUCCESS`, no failed test.
-* `app.py test` passes.
+* `app.py test` passes, and the standalone host's unit tests pass.
 * The manual checks above pass, and **Admin -> Health** lists no red line for the module.
 
 ## 4. Reporting a failure

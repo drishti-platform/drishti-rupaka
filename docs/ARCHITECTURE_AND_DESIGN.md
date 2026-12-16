@@ -1,9 +1,11 @@
 <!-- Copyright (c) 2026 Ashutosh Sinha. Proprietary. All rights reserved. -->
 # Drishti Rūpaka: architecture and design
 
-**Status: design. Nothing in this document is built.** The build is planned in Drishti i10 (see section 22). Where a thing exists today in the
-Drishti framework, this document names its real path or class; where it is new, it says "new". Names of existing classes were read from the
-i9f framework checkout; the contracts that are marked "to be fixed in P0" are decided when the build opens, not here.
+**Status: the module and the on-Drishti standalone host are built; this document is the design they follow.** The module (`modules/rupaka`, with its
+console part in `console-plugin/rupaka`) and the standalone host (`standalone/`, `tools/rupaka.py`: a thin Python process that reads a Drishti server only
+through its published API) are the shipped forms; what they do and how to run them is in the [README](../README.md) and the guides it links. Sections 10.2 and 10.3
+below state exactly what is built. Elsewhere, a sentence in the future tense or marked "new" is design intent; where it differs from the code, the code and
+`modules/rupaka/module.yaml` are authoritative. Where a thing exists in the Drishti framework, this document names its real path or class.
 
 Rūpaka (Sanskrit: a form, a shape; in Drishti, the name business intelligence has always carried) is the one BI product of the Drishti
 platform: **write it, drag it, or ask for it, and get one dashboard document that is checked, live and explainable.**
@@ -838,55 +840,47 @@ the architecture test that already forbids a module from importing anything outs
 
 ### 10.2 Form A: the module
 
-A `.dmod` (`rupaka-<version>.dmod`) with a `module.yaml` as in `docs/architecture/KERNEL_AND_MODULES.md` section 3.3:
+A `.dmod` (`rupaka-<version>.dmod`) with a `module.yaml` as in `docs/architecture/KERNEL_AND_MODULES.md` section 3.3 of the framework. The shipped manifest
+(`modules/rupaka/module.yaml`) declares:
 
-```yaml
-format: 1
-id: rupaka
-version: 1.0.0
-title: Drishti Rūpaka
-about: BI and GenBI on Sutra
-domain: analytics
-publisher: { name: ..., id: ... }
-licence: { feature: rupaka }
-kernel: ">=1.0 <2.0"                 # the frozen API 1.0 range
-rachana: ">=1.7"                     # the level that carries the analytic profile
-elements: ">=4.0 <5"
-requires: [ analytics, drishti_ai ]  # the Analytics and AI products as modules or libraries
-requires-optional: [ lake_access ]
-java:   { jars: [rupaka-server.jar], entry: com.ash.drishti.rupaka.RupakaModule }
-python: { requires: [], engines: [ rupaka_cip:Worker ] }     # the CIP worker, in the module's own sandbox
-parts:
-  - { id: web,  resource-class: light }
-  - { id: cip,  resource-class: heavy, memory-mb: 1024 }
-  - { id: feed, resource-class: feed }
-api:    { prefix: rupaka, tokens: [ rupaka:read, rupaka:author ] }
-console: { plugin: console/plugin.yaml, elements: [ drishti-designer ] }
-landing: { route: rupaka-home }
-bi: { }                                # the module's BI folders: none; boards are stored in the module's data root
-docs:   { ... }
-```
+| Key | Meaning |
+|---|---|
+| `id: rupaka`, `domain: platform`, `origin: first-party` | the module id (rule `[a-z0-9][a-z0-9_]{0,63}`); a first-party module is verified through `first-party.yaml` |
+| `licence: { feature: rupaka }` | the entitlement feature |
+| `kernel`, `rachana`, `contracts`, `plugin-api`, `elements` | the ranges of the framework, Rachana, the contracts, the plugin API and Drishti Elements it runs on |
+| `requires: {}` | no module is required; an application that ships boards declares `requires: rupaka` |
+| `java.jars`, `java.lib`, `java.spring`, `java.packages` | `drishti-rupaka.jar`, the `rachana-brief` library (the strict passage pipeline), the auto-configuration class, the package `com.ash.drishtiplatform.rupaka` |
+| `api.prefix: bi` | the HTTP surface is `/api/v1/bi/...` |
+| `console.plugin` | `console/plugin.yaml`, the pages of the module |
+| `kernel-internals` | `java/kernel-internals.txt`: the kernel internals the module still reaches, stamped with the kernel build the package loads on |
+| `docs` | the README, Help, guide and tutorial that the conformance check C7 requires |
 
-`id: rupaka` satisfies the id rule (`[a-z0-9][a-z0-9_]{0,63}`). As a **first-party** module, Rūpaka is verified through `first-party.yaml`,
-but the design target is that it needs **no declared kernel-internals allowance**: everything it uses is in the published kernel API. Parts
-let a site place the heavy CIP workers on separate nodes (section 4.11 of the modules document). Module off means routes, menus, Home cards and
-Offer entries disappear; boards stay on disk and are read-only history that nobody can open until the module is on again.
+Module off means routes, menus, Home cards and Offer entries disappear (`404 DRS-1025`); boards stay on disk and are history that nobody can open until the module
+is on again. The permissions are the `rupaka:*` names of the module's permission file.
 
 ### 10.3 Form B: the standalone application
 
+**Built: the on-Drishti host.** `tools/rupaka.py` (`check`, `start`, `status`, `stop`) runs a thin Python host (`standalone/rupaka_host/`: config, the API client, the
+server) with its own `standalone/config/rupaka.yaml`, vendored Elements under `standalone/vendor/`, and the Sutras of `standalone/dashboards/`. It holds no data and works
+out no figure: it asks the Drishti server for the catalogue, model queries and the panels of a Sutra with the personal API token of a user, so the server's row rules and
+masks apply to that user. The token is read from an environment variable and never from the settings file. The settings are the YAML plus `RUPAKA_*` variables, and the
+host makes no write to Drishti.
+
+**Designed, not built: the host with no Drishti.** The design below is a Java host with its own identity, data sources and stores, so that Rūpaka runs with no Drishti
+at all. It is not part of this repository today; read it as the direction, and the on-Drishti host above as what runs.
+
 The model is the GenUI sample repository: its own `config.yaml`, `docs/` (deployment, QA, IDE guides), `run-configs/` and a workspace file for
-IntelliJ, PyCharm and VS Code, vendored Rachana and Elements, no CDN, own versions and releases, pinned to a framework tag.
+IntelliJ, PyCharm and VS Code, vendored Rachana and Elements, no CDN, pinned to a framework release.
 
 | Aspect | Design |
 |---|---|
-| Server | one small **Java** host (a thin assembly of Rachana host, Analytics, model layer, `drishti-ai`, Rūpaka services, a light identity), because the engine and the services are Java. The Python faces (the SAJHA kit, embedding in Flask or FastAPI) stay as clients |
+| Server | one small **Java** host (a thin assembly of Rachana host, Analytics, model layer, `drishti-ai`, Rūpaka services, a light identity), because the engine and the services are Java. The Python faces stay as clients |
 | UI | Home/gallery, Studio, Models, Data, Shared with me, Published, Admin: Sutras and Elements, as in the module form |
-| Data | files (CSV, JSON Lines, Arrow, Parquet) as tables with implicit models, JDBC, REST (Data Protocol), a Lake; Drishti as a data source when present (Arrow Flight or the Data Protocol with a token) |
+| Data | files (CSV, JSON Lines, Arrow, Parquet) as tables with implicit models, JDBC, REST (Data Protocol), a Lake; Drishti as a data source when present |
 | Identity | a users file (demo credentials flagged as such) or OIDC; roles reader, author, admin; row rules from the model; groups from the identity provider |
-| Run | `python tools/rupaka.py start` and the Python-only operator commands rule (one command tool; no shell scripts); the host never installs anything; the Python used is the owner's |
+| Run | `python tools/rupaka.py start` (one command tool, no shell scripts); the host never installs anything; the Python used is the owner's |
 | Config | `config/rupaka.yaml`: product name, copyright, owner, host, port, data root, limits, switches. Every name on the page comes from config |
 | Install | one distribution file naming the modules, as `config/distributions/<app>.yaml` does for Drishti |
-| No Drishti | everything works; "Drishti as a data source" is simply absent from the Data screen |
 
 ### 10.4 Per-user grants: roles, permissions, entitlements
 

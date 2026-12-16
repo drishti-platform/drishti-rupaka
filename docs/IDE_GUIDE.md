@@ -8,7 +8,7 @@ repeated here. Deploying is [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md); testing 
 | IDE | Use it for | Open this |
 |---|---|---|
 | IntelliJ IDEA | the Java of `modules/rupaka`: build, debug in a running server | the root `pom.xml` of this repository |
-| PyCharm | the Python: `tools/app.py`, the console part | this repository's folder |
+| PyCharm | the Python: `tools/app.py`, the console part, the standalone host (`tools/rupaka.py`, `standalone/`) | this repository's folder |
 | VS Code | both, in one window | `drishti-rupaka.code-workspace` |
 
 ## 1. The launchers
@@ -26,6 +26,8 @@ Launchers are named `<Product>: <verb>` and are checked in as visible files (`ru
 | `Drishti Rupaka: it` | `tools/app.py it` (the module's server tests) | PyCharm, VS Code |
 | `Drishti Rupaka: test` | `tools/app.py test` (the console part's tests) | PyCharm, VS Code |
 | `Drishti Rupaka: attach to server (port 5005)` | a remote JVM debug session on port 5005 | IntelliJ, VS Code |
+
+The standalone host has no launcher of its own: run `tools/rupaka.py` from a terminal, or add a Python run configuration for it with `RUPAKA_DRISHTI_URL` and `RUPAKA_DRISHTI_TOKEN` in its environment; its unit tests are `standalone/tests` (pytest or unittest).
 
 Nothing writes a machine path, creates an environment or installs a library. The launchers read environment variables you set once for the IDE:
 

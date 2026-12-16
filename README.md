@@ -37,6 +37,21 @@ The module's version is the `version:` of `module.yaml`; the versions that go to
 - Per-user private uploads (CSV, JSON, Parquet) and sharing of boards and data, managed from the UI
 - Rachana and Elements as the bedrock
 
+## Build, install and test the module
+
+Against one framework install (the revision pinned by `.mvn/maven.config`; folders from `DRISHTI_FRAMEWORK`, `DRISHTI_LOCAL_MAVEN_REPO`, and for `install` `DRISHTI_APP_HOME` and `DRISHTI_ENVS`; Windows: `py -3.13 tools\app.py ...`):
+
+```bash
+python3 tools/app.py check      # the pin, the framework's SDK and exec jar
+python3 tools/app.py build      # mvn package of modules/rupaka (--tests also runs its unit tests)
+python3 tools/app.py pack       # target/dmod/rupaka-<version>.dmod, verified with the conformance checks
+python3 tools/app.py install    # Rupaka's own folder, the console part and rupaka.ini
+python3 tools/app.py it         # the module's server tests (tests/it)
+python3 tools/app.py test       # the console part's tests
+```
+
+Start the framework with `python3 tools/drishti.py --app rupaka start all --demo` (details in the [deployment guide](docs/DEPLOYMENT_GUIDE.md)).
+
 ## Standalone host (on-Drishti mode)
 
 A thin process of its own that reads a Drishti server **only through the published API**, with the token of your Drishti user: the catalogue, the model queries and the panels of a Sutra. It
