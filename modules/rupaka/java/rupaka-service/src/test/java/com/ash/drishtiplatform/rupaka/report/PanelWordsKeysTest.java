@@ -101,4 +101,26 @@ class PanelWordsKeysTest {
         }
         assertThat(PanelWords.CARRIED.keySet()).as("every panel type is guarded").containsAll(SutraViews.PANEL_KINDS);
     }
+
+    /** The four look keys the painter draws on the chart types that carry them and the theme draws elsewhere: which type carries which is exactly this table. */
+    private static final Map<String, Set<String>> FOUR_CARRIED = Map.ofEntries(
+            Map.entry("bar", Set.of("colour", "seriesColours", "legend")), Map.entry("column", Set.of("colour", "seriesColours", "legend")),
+            Map.entry("line", Set.of("colour", "seriesColours", "legend")), Map.entry("area", Set.of("colour", "seriesColours", "legend")), Map.entry("combo", Set.of("colour", "seriesColours", "legend")),
+            Map.entry("pie", Set.of("colour", "seriesColours", "legend", "labelStyle")), Map.entry("donut", Set.of("colour", "seriesColours", "legend", "labelStyle")),
+            Map.entry("funnel", Set.of("colour", "seriesColours", "labelStyle")), Map.entry("calendar", Set.of("colour")), Map.entry("heatmap", Set.of("colour", "legend")),
+            Map.entry("sunburst", Set.of("colour")), Map.entry("icicle", Set.of("colour")));
+
+    @Test
+    void theFourLooksAreCarriedOnTheTypesThatDrawThemAndLookOnlyOnTheOthers() {
+        Set<String> four = Set.of("colour", "seriesColours", "legend", "labelStyle");
+        assertThat(PanelWords.LOOK_ONLY).as("the four keys stay on the look-only list (the type that does not carry one leaves it to the theme)").containsAll(four);
+        for (Map.Entry<String, Set<String>> e : PanelWords.CARRIED.entrySet()) {
+            Set<String> carried = new HashSet<>(e.getValue());
+            carried.retainAll(four);
+            assertThat(carried).as("the look keys among the four that " + e.getKey() + " carries").isEqualTo(FOUR_CARRIED.getOrDefault(e.getKey(), Set.of()));
+        }
+        for (String theme : List.of("scatter", "bubble", "waterfall", "treemap", "histogram", "gauge")) {
+            assertThat(PanelWords.CARRIED.get(theme)).as(theme + " leaves the four to the theme").doesNotContainAnyElementsOf(four);
+        }
+    }
 }
