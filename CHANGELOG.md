@@ -1,7 +1,7 @@
 <!-- Copyright (c) 2026 Ashutosh Sinha. Proprietary. All rights reserved. -->
 # Changelog
 
-## Unreleased (i11a, lane `i11a/painter-f`)
+## 0.11.0 (2026-12-15; for Drishti framework i11, `v2.9.11.i_11`)
 
 - **A Vega-Lite or drishti-chart visual drawn in a panel still says when it is ready (last-fix lane).** `chartIn` answers the chart of its element, which is null while the host is not yet in the page (a views panel's body is painted before it is attached; the element mounts its chart when it connects), so a Python visual's strip drew but never carried `data-chart-from` or `data-ready`. The handle now looks for the chart in the element until it mounts, and a specification that the library accepted always gets its stamps.
 - **The catalogue tabs endpoint finds its module (B08 fix).** `routes/pages_routes.py` and `plugin.yaml` still named `plugins.rupaka.bi_catalogue_tabs` after the A1 S6 rename; both now name `plugins.rupaka.rupaka_catalogue_tabs`, so `/bi/api/catalogue-tabs` answers and the catalogue cards draw.
