@@ -33,7 +33,7 @@ platform: **write it, drag it, or ask for it, and get one dashboard document tha
 19. [Observability](#19-observability)
 20. [Testing strategy](#20-testing-strategy)
 21. [Migration from today's BI](#21-migration-from-todays-bi)
-22. [i10 waves and dependencies](#22-i10-waves-and-dependencies)
+22. [Build order and dependencies](#22-build-order-and-dependencies)
 23. [Risks](#23-risks)
 24. [Open questions and assumptions for the owner](#24-open-questions-and-assumptions-for-the-owner)
 25. [Product and literature survey: summary](#25-product-and-literature-survey-summary)
@@ -55,7 +55,7 @@ data, accept the user's own analytic code under control, keep each user's privat
 |---|---|
 | A product | A dashboard product: semantic models over data, one designer with three doors (canvas, passage, Sutra), fragment libraries, themes, publish and share |
 | A document | A board is a **Sutra**, the Rachana screen description. Nothing else describes a dashboard |
-| An engine | Numbers come from **Drishti Analytics** (the pivot, BI and OLAP compute, moved out of the kernel in i10) |
+| An engine | Numbers come from **Drishti Analytics** (the pivot, BI and OLAP compute, a product of its own outside the kernel) |
 | A painter | Drishti Elements, through the Rachana ViewModel. Nothing is drawn by Rūpaka's own chart code |
 | Two forms, one code base | (1) a **module** in Drishti, granted per user or role; (2) a **standalone application** with its own UI and a small server. One repository: `drishti-rupaka` |
 | Optional AI | With no model configured, every AI feature is off and everything else works |
@@ -91,7 +91,7 @@ stated.
 | Piece | Where | Note for Rūpaka |
 |---|---|---|
 | Semantic layer: tables (virtual, any connector) and models (relationships, measures, perspectives, row rules, masks); the model query (MQ); read-only Drishti SQL with `MEASURE()` | `compute/drishti-tables`; `kernel/drishti-server/.../server/bi/{model,mq,sql,layer}` (`ModelQuery`, `MqCompiler`, `MqService`, `ModelCatalog`, `Envelope`) | The one metric store. Rūpaka adds no second one |
-| Pivot and BI compute | `compute/drishti-bicompute` (`RowsProvider`, `AggFunction` implementations, the `GROUP BY GROUPING SETS` compiler, DuckDB provider); `server/pivot` (`PivotController`, `PivotFunctionsController`, `FunctionApprovals`, `M4Form`, `BinsForm`, `PivotScaleController`); `kernel/drishti-kernel-api/.../kernel/api/pivot` (`PivotProvider`, `AggFunction`) | Becomes Drishti Analytics in i10 |
+| Pivot and BI compute | `compute/drishti-bicompute` (`RowsProvider`, `AggFunction` implementations, the `GROUP BY GROUPING SETS` compiler, DuckDB provider); `server/pivot` (`PivotController`, `PivotFunctionsController`, `FunctionApprovals`, `M4Form`, `BinsForm`, `PivotScaleController`); `kernel/drishti-kernel-api/.../kernel/api/pivot` (`PivotProvider`, `AggFunction`) | Lives in Drishti Analytics (`drishti-engines`), not in the kernel |
 | BI report YAML, boards of live tiles, about 30 visual types, three filter levels, slicers, bookmarks, drill-through, tooltip pages, phone layouts, themes, field parameters, statements, `tests:` | `kernel/drishti-server/.../server/bi/report` (`ReportParser`, `ReportValidator`, `VisualCatalogue`, `VisualFit`, `FormatSchemas`), `server/bi/board`; samples under `config/rupaka/reports` | A second dashboard grammar beside Sutra. Folded into Sutra (section 4) |
 | BI Studio report designer and the BI painters (about 13K lines of `drishti_rupaka-*.js`) | `drishti-console/web/static/js`, templates in `drishti-console/web/templates/rupaka` | Replaced by Rachana Studio with the BI canvas and by Elements |
 | AI in BI: draft a report, ask the data, explain, suggest visuals | `server/bi/ai` (`BiAiController`, `BiAiCopilot`, `BiAiPrompts`, `BiAiService`) | Retired by the fold; the good parts (model-description prompt, two gates, double audit) move into the one brief pipeline |
@@ -194,9 +194,9 @@ form B binds them to the host's own adapters. Form C is Rachana's existing stati
 | `drishti-rupaka` (this one, new) | Rūpaka services, the `rupaka` module package, the standalone host and its UI, the migrator, the benchmark, its docs | a framework tag (the kernel API range), like the Banking and Genomics applications |
 | `drishti-rachana` | analytic profile (spec, lowering, conformance), Studio canvas, passage reader and Describe, design linter, recipes, evaluation tiers | its own release |
 | `drishti-elements` | `drishti-designer` generalised so any host model can feed its panes; theme tokens complete for every visual | its own release |
-| `drishti-engines` / Analytics (new product in i10) | model-query port, pivot, functions, standing queries, Arrow | its own release |
-| `drishti-ai` (new product in i10) | providers, guards, MCP client, tool packs, evaluation harness | its own release |
-| `drishti` (framework) | the kernel, packs, governance, workspaces, subscriptions, alerts; **no BI code** after i10 | the release train |
+| `drishti-engines` / Analytics | model-query port, pivot, functions, standing queries, Arrow | its own release |
+| `drishti-ai` | providers, guards, MCP client, tool packs, evaluation harness | its own release |
+| `drishti` (framework) | the kernel, packs, governance, workspaces, subscriptions, alerts; **no BI code** | the release train |
 | `drishti-platform` (index) | `platform.yaml` lists the new repositories and the pins | `main` |
 
 ### 3.5 The ports
@@ -832,8 +832,8 @@ is gone everywhere.
 | `identity/bi` (BI powers) | Rūpaka's permissions, with a mapping for existing roles |
 
 The model layer (tables and models) is data access and **stays** reachable through the kernel and is consumed by Rūpaka through
-`ModelPort`. Where it lives long term (a data-side shared layer, or a module of its own) is an i10 design decision, and the roadmap's later
-"Trust" release makes it a module of its own (section 14.3).
+`ModelPort`. Where it lives long term (a data-side shared layer, or a module of its own) is a design choice kept open; the later "Trust" release
+makes it a module of its own (section 14.3).
 
 **Guard test (new): the kernel holds no BI code.** A ratchet counts BI classes and BI strings in the kernel and must reach and stay at zero;
 the architecture test that already forbids a module from importing anything outside `drishti-kernel-api` is applied to Rūpaka too.
@@ -1025,7 +1025,7 @@ compliance power can read any grant, and the collaboration record's holds apply.
 
 AI is used by Rūpaka, by the GenUI kit, and by Drishti itself. Today it lives in the kernel (`kernel/drishti-ai`, about 6.7K lines in the
 survey's count, about 10.7K with its configuration and MCP parts; `config/ai`, `config/mcp`). The owner asks for it as a platform product
-beside Rachana, Elements and Lake, **an early i10 wave**, a mechanical move that unblocks Rūpaka and the GenUI kit.
+beside Rachana, Elements and Lake, **a product of its own**, a mechanical move that unblocks Rūpaka and the GenUI kit.
 
 ### 13.2 What the product holds
 
@@ -1078,17 +1078,16 @@ with relationships, measures, perspectives, display names, descriptions, row rul
 With plain files each file is a table with an implicit model; a helper proposes measures, relationships and descriptions from names and types;
 nothing is accepted silently. Import and export of models in the vendor-neutral semantic interchange YAML (OSI, renamed Apache Ossie in 2026) is a later, small item.
 
-### 14.3 What depends on the model layer, and the i13 question
+### 14.3 What depends on the model layer
 
-The roadmap makes the model layer its own module, and adds verified questions, in a later "Trust" release (i13 as numbered before the owner's
-2026-12-09 decision; the renumbering is Fable's to confirm). Rūpaka needs three things from it:
+The model layer becomes its own module, with verified questions, in a later "Trust" release. Rūpaka needs three things from it:
 
-| Need | Can i10 stub it? | Recommendation |
+| Need | Can it be stubbed? | Design |
 |---|---|---|
-| `ModelPort` as a stable seam (list, describe, answer) | no: it is the seam the module and standalone forms share | **Pull forward** into i10, as part of the API 1.0 freeze; the implementation stays where it is |
-| Model annotations (synonyms, additive mark, units, default date) | yes, as data files beside the model with the checker rules | **Pull forward the data and checker**; not the extraction of the module |
-| Verified questions and their runner | partly: a file of verified questions and a runner inside Rūpaka's benchmark | **Stub in i10** (Rūpaka-owned runner, same file format); the model module adopts the format in the later release |
-| Extraction of the model layer as its own module | not needed | **Leave to the later release**, provided `ModelPort` is frozen so nothing moves twice |
+| `ModelPort` as a stable seam (list, describe, answer) | no: it is the seam the module and standalone forms share | frozen as part of the API 1.0 surface; the implementation stays where it is |
+| Model annotations (synonyms, additive mark, units, default date) | yes, as data files beside the model with the checker rules | the data and the checker are part of Rūpaka; the module extraction is not |
+| Verified questions and their runner | partly: a file of verified questions and a runner inside Rūpaka's benchmark | Rūpaka owns the runner and the file format; the model module adopts the format in the later release |
+| Extraction of the model layer as its own module | not needed | left to the later release; `ModelPort` is frozen so nothing moves twice |
 
 ### 14.4 Data sources
 
@@ -1337,7 +1336,7 @@ people against a rubric from the dashboard design-pattern literature, twice a ye
 ### 20.4 Drill and gates
 
 A Fable gate ends every milestone; a pre-drill review precedes every drill; the drill is the one full run, with proofs by resume (failed and
-changed tests) afterwards. Planned: two drills for i10 (section 22).
+changed tests) afterwards.
 
 ---
 
@@ -1370,11 +1369,10 @@ release**.
 
 ---
 
-## 22. i10 waves and dependencies
+## 22. Build order and dependencies
 
-The owner decided (2026-12-09): **i10 = Drishti Analytics + Rūpaka + API 1.0 together**, with `drishti-ai` split out of the kernel as an early
-wave. The roadmap's capability split waves (W05 to W08), the API 1.0 freeze and the Analytics extraction come with it. The sizes below are rough
-relative weights for Fable's sizing at opening, not hour estimates; Fable re-sizes each wave when it opens.
+Rūpaka is built together with Drishti Analytics and the API 1.0 surface, with `drishti-ai` as a product of its own. The capability split, the API
+1.0 freeze and the Analytics extraction come with it. The sizes below are rough relative weights, not hour estimates.
 
 | Wave | Content | Depends on | Large? |
 |---|---|---|---|
@@ -1392,15 +1390,13 @@ relative weights for Fable's sizing at opening, not hour estimates; Fable re-siz
 | **E2 Scale benchmark and hardening** | the benchmark job on the bench host, fixes, caps tuned, gallery of about 30 boards, docs and tutorials, accessibility pass | all | large |
 | **E3 API 1.0 freeze** | one verdict across kernel Java API, Python SDK, HTTP surface including Rūpaka's | all | gate |
 
-Drills: **two**. Drill 1 after waves A1 to C2 (split, Analytics, profile, canvas, migrator proven); Drill 2 after D1 to E2 (module, uploads,
-sharing, CIP, standalone, benchmark). Builders: up to five or six at once, with disjoint files; heavy jobs through the shared gate; code-only
-during drills. Model routing follows the token-economy rule: Sonnet for routine work, Opus only after Sonnet fails, Fable at named gates.
+Each group of waves is proven end to end before the next builds on it: the split, Analytics, profile, canvas and migrator first; then the module,
+uploads, sharing, CIP, standalone host and benchmark. Waves with disjoint files build side by side; every wave ends with a review gate.
 
 ### 22.1 What depends on the model layer
 
-See section 14.3: pull forward the `ModelPort` seam and the annotations; stub verified questions; leave the model module's extraction to the later
-release. If the owner prefers not to pull anything forward, Rūpaka runs on the existing model layer through `ModelPort` with annotations
-held in Rūpaka's own file; the passage's accuracy tiers then wait for the later release.
+See section 14.3: the `ModelPort` seam and the annotations are part of Rūpaka now; verified questions run in Rūpaka's own runner; the model module's
+extraction is left to the later release. Rūpaka runs on the existing model layer through `ModelPort`, with annotations held in Rūpaka's own file.
 
 ### 22.2 Critical path
 
@@ -1412,7 +1408,7 @@ held in Rūpaka's own file; the passage's accuracy tiers then wait for the later
 
 | Risk | Why it matters | Mitigation |
 |---|---|---|
-| i10 is very large (owner's call) | three big products and a freeze in one release | waves with Fable gates and two drills; Analytics goes straight onto the engine API so nothing moves twice; the dependency order above |
+| The build is very large | three big products and a freeze together | waves with review gates and end-to-end proofs; Analytics goes straight onto the engine API so nothing moves twice; the dependency order above |
 | The fold meets report features Sutra cannot say (statements, tooltip pages, field parameters, conditional formats, Python visuals) | a long tail could stall deletion | contract first with a feature-by-feature table; statements stay host kinds; the side-by-side proof decides |
 | A plausible but wrong dashboard from prose | worst failure for a risk audience | names only; the two zero bars; questions instead of guesses; plan first; inferred marks; four eyes; T5/T6 |
 | Local models too weak for free prose | on-premises sites are a target | strict form needs no model; the planner's job is small; the local tier is measured and published |
@@ -1432,7 +1428,7 @@ held in Rūpaka's own file; the passage's accuracy tiers then wait for the later
 ## 24. Open questions and assumptions for the owner
 
 The owner's recorded requirements are binding and are taken as given. The items below are **assumed** in this document and need a decision
-(or confirmation) at the opening of i10. Each is marked where it appears.
+(or confirmation) at the opening of the build. Each is marked where it appears.
 
 | # | Question or assumption | Assumed here |
 |---|---|---|
@@ -1454,8 +1450,8 @@ The owner's recorded requirements are binding and are taken as given. The items 
 | Q16 | **Interchange**: import and export of models in the vendor-neutral semantic YAML, later and small | later |
 | Q17 | **GenUI Ask** keeps its own loop until the benchmark shows the brief path is at least as good, then folds | yes |
 | Q18 | **Licence and distribution** of the standalone product (the repository's licence is the one already copied in) | as the LICENSE file |
-| Q19 | **i10 drills**: two | two |
-| Q20 | **Roadmap renumbering** after i10 absorbs Analytics (later releases move up by one): Fable to confirm | Fable to confirm |
+| Q19 | **Full end-to-end runs**: two | two |
+| Q20 | **Roadmap order** after Analytics is part of this build (later releases move up by one) | to confirm |
 
 ---
 
