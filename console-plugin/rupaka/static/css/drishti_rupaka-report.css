@@ -199,5 +199,8 @@ h3.bi-text { font-size: var(--d-fs-17_6); }
 .bi-sutra .bi-chart { width: 100%; height: calc(var(--dv-rows, 9) * var(--dv-row, 28px)); min-height: 180px; }
 
 /* A painted visual sits in the page's own card: its head carries the title, so the panel inside has no head of its own and little padding (a metric's figure stays inside a card of two grid rows) */
-.bi-sutra .dv-panel:not(.dv-has-title) > .dv-panel-h { display: none; }
+.bi-sutra .dv-panel:not(.dv-has-title) > .dv-panel-h:not(.bi-vis-button *) { display: none; }
+.bi-vis-button .bi-sutra .dv-panel-b { display: none; }   /* the button's label is on its control; the body would repeat it */
+.bi-vis-button .bi-vis-body { padding: 0 8px; }   /* the control and its head fit the card's two grid rows whole */
+.bi-vis-button .bi-sutra .dv-panel-h { padding: 2px 8px; }
 .bi-vis-card .bi-sutra .dv-panel-b { padding: 2px 8px; }
