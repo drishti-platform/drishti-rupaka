@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
- * The setting {@code drishti.rupaka.report.painter} (default {@code old}: a report page is drawn as in 0.9.0): with {@code old} every visual of a report is named
+ * The setting {@code drishti.rupaka.report.painter} (default {@code sutra}; {@code old} draws a report page as in 0.9.0): with {@code old} every visual of a report is named
  * {@code old:<TYPE>}, the answerless ones (text, image, button, entity view, decomposition) on the report itself; with {@code sutra} the panel kinds are named {@code sutra}.
  * Exit condition (i11): see docs/admin/CONFIGURATION.md, the key's row.
  */
@@ -42,12 +42,12 @@ class OldPainterSettingTest {
     }
 
     @Test
-    void theDefaultIsTheOldPainterForATextAndHostVisualsAreSutraInBothModes() {
-        assertThat(BiReportProperties.defaults().painter()).isEqualTo("old");
-        assertThat(BiReportProperties.defaults().sutraPainter()).isFalse();
+    void theDefaultIsTheSutraPainterAndOldKeepsATextOnThePage() {
+        assertThat(BiReportProperties.defaults().painter()).isEqualTo("sutra");
+        assertThat(BiReportProperties.defaults().sutraPainter()).isTrue();
         Report r = ReportParser.parse(REPORT).report();
         assertThat(r).isNotNull();
-        Map<String, Map<String, Object>> v = byId(BiReportService.withStaticViews(r, false));
+        Map<String, Map<String, Object>> v = byId(BiReportService.withStaticViews(r, false));          // the old setting
         assertThat(v.get("t")).containsEntry("paintedBy", "old:TEXT").doesNotContainKey("view");
         for (String host : List.of("e", "d", "i", "b")) {          // a host visual is drawn by the Sutra painter in both modes: its host panel travels with the report
             assertThat(v.get(host)).containsEntry("paintedBy", "sutra").containsKey("view");

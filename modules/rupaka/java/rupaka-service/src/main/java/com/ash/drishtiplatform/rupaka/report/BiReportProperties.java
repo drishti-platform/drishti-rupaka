@@ -33,10 +33,8 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param pythonPackages packages a Python item may list in its manifest; only those config/compute/locks/python.lock pins are offered (PythonRuns)
  * @param pythonMaxSeconds largest timeout a Python manifest may ask for
  * @param pythonMaxMemoryMb largest memory a Python manifest may ask for, in megabytes
- * @param painter who draws the visuals of a report page: {@code old} (default: the painter of the previous release, as in 0.9.0) or {@code sutra} (the Elements views painter, a
- *        preview). The Studio canvas preview and the standalone Sutra host always use the Sutra painter. Exit condition (i11): the ported browser tests
- *        (framework branch wip/i11-on-port) are green under {@code sutra} with the dimming of the selected mark, table-row selection, the phone size, the waterfall total and the
- *        in-place redraw fixed; then this setting and the old page painter go.
+ * @param painter who draws the visuals of a report page: {@code sutra} (default: the Elements views painter) or {@code old} (the 0.9.0 painter, kept for one release;
+ *        removed by D1). The Studio canvas preview and the standalone Sutra host always use the Sutra painter.
  */
 @ConfigurationProperties("drishti.rupaka.report")
 public record BiReportProperties(Integer chartRows, Integer tableRows, Integer slicerValues, Integer showRows, Integer topCandidates, Integer perspectiveRows,
@@ -55,7 +53,7 @@ public record BiReportProperties(Integer chartRows, Integer tableRows, Integer s
         pythonPackages = pythonPackages == null || pythonPackages.isEmpty() ? java.util.List.of("pandas", "numpy", "pyarrow", "scipy") : java.util.List.copyOf(pythonPackages);
         pythonMaxSeconds = pythonMaxSeconds == null || pythonMaxSeconds <= 0 ? 60 : pythonMaxSeconds;
         pythonMaxMemoryMb = pythonMaxMemoryMb == null || pythonMaxMemoryMb <= 0 ? 1024 : pythonMaxMemoryMb;
-        painter = painter == null || painter.isBlank() ? "old" : painter.trim().toLowerCase(java.util.Locale.ROOT);
+        painter = painter == null || painter.isBlank() ? "sutra" : painter.trim().toLowerCase(java.util.Locale.ROOT);
         if (!painter.equals("old") && !painter.equals("sutra")) {
             throw new IllegalArgumentException("drishti.rupaka.report.painter is old or sutra, not '" + painter + "'");
         }
