@@ -114,22 +114,12 @@ public final class SutraViews {
      * Who draws the visual of an answer: {@code sutra} when it carries a ViewModel, else {@code old:<TYPE>} ({@link OldPainter}). A visual that is neither is an error in
      * words, never a quiet fall-back to the old painter.
      */
-    /** As {@link #paintedBy(Report.Visual, Painted)} for the report page's painter setting: with the old painter every type is named from its type. */
-    public static String paintedBy(Report.Visual visual, Painted painted, boolean sutra) {
-        return sutra ? paintedBy(visual, painted) : OldPainter.wordOf(visual.type());
-    }
-
     public static String paintedBy(Report.Visual visual, Painted painted) {
         if (painted != null || VISUAL_ALONE.contains(visual.type())) {
             return OldPainter.SUTRA;                          // a host kind that asks no question is drawn from the visual alone: its view travels in the report's answer ({@link #hostView})
         }
         return OldPainter.of(visual.type()).map(OldPainter::painted).orElseThrow(() -> new IllegalStateException("The visual " + visual.id() + " (type " + visual.type()
                 + ") has no ViewModel panel and is not on the list of types the old painter still draws (OldPainter); it cannot be painted."));
-    }
-
-    /** The format keys (and wells) that made the visual old-painted though its type is a panel kind (empty when the panel carries it whole): the answer's {@code oldBecause}. */
-    public static List<String> oldBecause(Report.Visual visual, Map<String, Object> answer) {
-        return visual == null || !(answer.get("rows") instanceof List<?> rows) ? List.of() : PanelWords.uncarriedUsed(PanelWords.Source.of(visual), rows.size());
     }
 
     /** Whether a chart's figures have formats the panel cannot write: a figure with no format name beside others, or (until Rachana's K8b) a secondary figure of another format; the one thing of {@link ChartWords} that keeps a chart with whole wells old-painted. */
@@ -187,9 +177,6 @@ public final class SutraViews {
         if (visual.hierarchy() != null && ChartWords.TYPES.contains(visual.type()) && axis.size() == 1 && !cols.isEmpty()
                 && !columnNames(cols).contains(axis.get(0))) {
             source = source.withAxis(columnNames(cols).get(0));      // a drilled hierarchy: the answer's first column is the level drilled to, the axis of the chart now
-        }
-        if (!PanelWords.uncarriedUsed(source, rows.size()).isEmpty()) {
-            return null;                                      // a key the panel cannot carry yet: the old painter draws it (paintedBy old:<TYPE>), nothing is lost quietly
         }
         PanelWords.Mapped m = PanelWords.of(source, cols, rows, answer.get("levels") instanceof List<?> l ? l : List.of(), formats(source, cols, dataset),
                 dataset == null || dataset.measures() == null ? Set.of() : dataset.measures().keySet(), totals(answer),

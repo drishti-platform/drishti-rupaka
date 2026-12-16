@@ -63,7 +63,6 @@ class ConvertedBarCauseTest {
         Panel chart = converted("fold-fp-statement.report.yaml", "overview-chart");
         Report.Visual visual = StudioPreview.visualOf(chart);
         assertThat(visual.wells().get("axis").get(0)).as("visualOf turns {param: ...} into its text").contains("param");
-        assertThat(SutraViews.oldBecause(visual, ANSWER)).as("no word of the format is uncarried: not that cause").isEmpty();
         assertThat(SutraViews.panel(visual, ANSWER, List.of(), formats("signed0", "signed0"))).as("4-argument panel(): the wells do not name answer columns").isNull();
         Map<String, Object> out = StudioPreview.undrawn(chart, StudioPreview.notDrawnBecause(visual, chart, Map.of(), ANSWER, formats("signed0", "signed0")));
         assertThat(out.get("error").toString()).startsWith("not drawn here yet: the wells or the format shape");
@@ -83,7 +82,6 @@ class ConvertedBarCauseTest {
         Report.Visual v = bar(Map.of("axis", List.of("trade.DESK"), "values", List.of("MTM", "NOTIONAL")));
         assertThat(SutraViews.panel(v, ANSWER, List.of(), formats("signed0", "amount0"))).as("Rachana 1.8 (K8): each figure carries its own format").isNotNull();
         assertThat(SutraViews.panel(v, ANSWER, List.of(), formats("signed0", "signed0"))).as("the same wells with one format are drawn").isNotNull();
-        assertThat(SutraViews.oldBecause(v, ANSWER)).isEmpty();
         assertThat(String.valueOf(StudioPreview.notDrawnBecause(v, null, Map.of(), ANSWER, formats("signed0", "amount0")))).doesNotContain("figures have different formats");
     }
 

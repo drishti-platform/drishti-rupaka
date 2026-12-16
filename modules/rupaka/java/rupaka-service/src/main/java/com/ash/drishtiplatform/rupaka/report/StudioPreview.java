@@ -88,14 +88,11 @@ final class StudioPreview {
     }
 
     /**
-     * Why a panel with wells has no painted view, in words: the words of its format the panel cannot carry yet ({@link SutraViews#oldBecause}), as {@code not drawn here yet: uses labels,
-     * legend; the report page still draws it}; when it uses none, the shape of its wells or of its figures' formats ({@link ChartWords}).
+     * Why a panel with wells has no painted view, in words: the shape of its wells or of its figures' formats ({@link ChartWords}).
      */
     static String notDrawnBecause(Report.Visual visual, Panel panel, Map<String, String> params, Map<String, Object> answer, Dataset dataset) {
         PanelWords.Source source = PanelWords.Source.of(visual, panel, params);
-        List<String> used = answer.get("rows") instanceof List<?> rows ? PanelWords.uncarriedUsed(source, rows.size()) : List.of();
-        String reason = !used.isEmpty() ? "uses " + String.join(", ", used)
-                : SutraViews.figuresDifferInFormat(source, answer, dataset) ? "its figures have different formats (a chart panel has one format for its figures)"
+        String reason = SutraViews.figuresDifferInFormat(source, answer, dataset) ? "its figures have different formats (a chart panel has one format for its figures)"
                 : "the wells or the format shape of this " + visual.type() + " are not carried by the panel";
         return "not drawn here yet: " + reason + "; the report page still draws it";
     }

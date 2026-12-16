@@ -83,22 +83,13 @@ class PanelWordsKeysTest {
             Set<String> keys = keysOf(type);
             assertThat(keys).as("the analytic-format keys of " + type).isNotEmpty();
             Set<String> known = new HashSet<>(PanelWords.CARRIED.get(type));
-            PanelWords.UNCARRIED.getOrDefault(type, Set.of()).stream().filter(k -> !k.startsWith("well:")).map(PanelWordsKeysTest::base).forEach(known::add);
             known.addAll(PanelWords.LOOK_ONLY);
-            assertThat(keys).as("a key of the " + type + " format that PanelWords neither carries (CARRIED) nor lists (UNCARRIED) nor names as a look").isSubsetOf(known);
+            assertThat(keys).as("a key of the " + type + " format that PanelWords neither carries (CARRIED) nor names as a look").isSubsetOf(known);
         }
     }
 
     @Test
-    void theListIsSpecificAndHasNoStaleKey() throws IOException {
-        for (Map.Entry<String, Set<String>> e : PanelWords.UNCARRIED.entrySet()) {
-            Set<String> keys = keysOf(e.getKey());
-            for (String k : e.getValue()) {
-                if (!k.startsWith("well:")) {
-                    assertThat(keys).as(k + " listed for " + e.getKey() + " is a key of its analytic-format").contains(base(k));
-                }
-            }
-        }
+    void everyPanelTypeIsGuarded() throws IOException {
         assertThat(PanelWords.CARRIED.keySet()).as("every panel type is guarded").containsAll(SutraViews.PANEL_KINDS);
     }
 

@@ -291,7 +291,7 @@ public final class BiReportService implements RunQuestionSource {
      * (the page asks no question for such a visual, so the answer to the report is where its view travels).
      */
     @SuppressWarnings("unchecked")
-    static Map<String, Object> withStaticViews(Report report, boolean sutra) {
+    static Map<String, Object> withStaticViews(Report report) {
         Map<String, Object> m = report.toMap();
         if (!(m.get("pages") instanceof List<?> pages)) {
             return m;
@@ -306,9 +306,7 @@ public final class BiReportService implements RunQuestionSource {
                     continue;
                 }
                 Map<String, Object> visual = (Map<String, Object>) vm;
-                if (!sutra && "text".equals(v.type())) {
-                    visual.put("paintedBy", OldPainter.wordOf(v.type()));            // the painter setting is old: only the answerless non-host visual (a text) is old-painted
-                } else if ("text".equals(v.type())) {
+                if ("text".equals(v.type())) {
                     SutraViews.Painted painted = SutraViews.textView(v);
                     visual.put("view", painted.view());
                     visual.put("paintedBy", OldPainter.SUTRA);
@@ -348,7 +346,7 @@ public final class BiReportService implements RunQuestionSource {
         m.put("valid", ok(all));
         m.put("problems", all.stream().map(ReportParser.Problem::toMap).toList());
         if (l.parsed().report() != null) {
-            m.put("report", withStaticViews(l.parsed().report(), props.sutraPainter()));
+            m.put("report", withStaticViews(l.parsed().report()));
         }
         if (l.datasetItem() != null && l.dataset() != null) {
             m.put("dataset", datasetSummary(p, l.datasetItem()));
@@ -538,7 +536,7 @@ public final class BiReportService implements RunQuestionSource {
         m.put("valid", ok(problems));
         m.put("problems", problems.stream().map(ReportParser.Problem::toMap).toList());
         if (l.parsed().report() != null) {
-            m.put("report", withStaticViews(l.parsed().report(), props.sutraPainter()));
+            m.put("report", withStaticViews(l.parsed().report()));
         }
         return m;
     }
@@ -662,7 +660,7 @@ public final class BiReportService implements RunQuestionSource {
         if (live != null) {
             out.put("live", live);
         }
-        SutraViews.Painted view = sutraFor(pre) ? SutraViews.panel(pre.visual(), out, pre.selected(), pre.dataset()) : null;   // the old builder computes the figures; the painter of the type is the same either way
+        SutraViews.Painted view = SutraViews.panel(pre.visual(), out, pre.selected(), pre.dataset());   // the old builder computes the figures; the painter of the type is the same either way
         if (view != null) {
             out.put("view", view.view());
             out.put("viewFields", view.fields());
@@ -670,10 +668,7 @@ public final class BiReportService implements RunQuestionSource {
                 out.put("viewPlaces", view.places());     // a world map that filters: ISO alpha-3 to the raw location value (not in the ViewModel)
             }
         }
-        out.put("paintedBy", SutraViews.paintedBy(pre.visual(), view, sutraFor(pre)));
-        if (view == null && sutraFor(pre) && !SutraViews.oldBecause(pre.visual(), out).isEmpty()) {
-            out.put("oldBecause", SutraViews.oldBecause(pre.visual(), out));    // the keys of the visual the panel cannot carry yet (PanelWords.UNCARRIED)
-        }
+        out.put("paintedBy", SutraViews.paintedBy(pre.visual(), view));
         return out;
     }
 
@@ -906,13 +901,6 @@ public final class BiReportService implements RunQuestionSource {
     }
 
     /** One visual ready to ask: {@code visual} with any field parameter's choice in place ({@code resolved} when one was), and the dataset item it asks. */
-    /**
-     * Whether this visual is answered for the Sutra painter: the setting {@code drishti.rupaka.report.painter} is {@code sutra}, or the visual is on a tooltip page (the mark card of
-     * the Elements views is drawn from the panels of its answers, whichever painter the report page has).
-     */
-    private boolean sutraFor(Prepared pre) {
-        return props.sutraPainter() || pre.tooltipPage();
-    }
 
     private record Prepared(Report report, Report.Visual visual, ItemStore.Item dsItem, Dataset dataset, VisualQueries.Built built, boolean resolved, Lowered lowered, String servedBy, boolean tooltipPage, List<String> selected) {}
 
@@ -1127,7 +1115,7 @@ public final class BiReportService implements RunQuestionSource {
         if (live != null) {
             out.put("live", live);
         }
-        SutraViews.Painted view = sutraFor(pre) ? SutraViews.panel(pre.visual(), pre.lowered().panel(), pre.lowered().slots().params(), out, pre.selected(), pre.dataset()) : null;
+        SutraViews.Painted view = SutraViews.panel(pre.visual(), pre.lowered().panel(), pre.lowered().slots().params(), out, pre.selected(), pre.dataset());
         if (view != null) {
             out.put("view", view.view());           // the ViewModel Rachana's ViewBuilder bound over the rows above (SutraViews); the answer above is unchanged
             out.put("viewFields", view.fields());   // the field of the view's rows by the answer's column name
@@ -1135,10 +1123,7 @@ public final class BiReportService implements RunQuestionSource {
                 out.put("viewPlaces", view.places());     // a world map that filters: ISO alpha-3 to the raw location value (not in the ViewModel)
             }
         }
-        out.put("paintedBy", SutraViews.paintedBy(pre.visual(), view, sutraFor(pre)));
-        if (view == null && sutraFor(pre) && !SutraViews.oldBecause(pre.visual(), out).isEmpty()) {
-            out.put("oldBecause", SutraViews.oldBecause(pre.visual(), out));    // the keys of the visual the panel cannot carry yet (PanelWords.UNCARRIED)
-        }
+        out.put("paintedBy", SutraViews.paintedBy(pre.visual(), view));
         return out;
     }
 

@@ -79,7 +79,7 @@ class OldPainterFrozenTest {
             for (Path f : files.filter(x -> x.toString().endsWith(".report.yaml")).sorted().toList()) {
                 Report r = ReportParser.parse(Files.readString(f)).report();
                 boolean any = r != null && r.pages().stream().flatMap(p -> p.visuals().stream()).anyMatch(v -> OldPainter.of(v.type()).isPresent()
-                        && (!SutraViews.PANEL_KINDS.contains(v.type()) || !PanelWords.uncarriedUsed(PanelWords.Source.of(v), 2).isEmpty()));
+                        && (!SutraViews.PANEL_KINDS.contains(v.type())));
                 if (any) {
                     old++;
                     which.add(f.getFileName().toString());

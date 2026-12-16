@@ -42,7 +42,7 @@ It writes `<name>.sutra.yaml` and `<name>.item.yaml` into DIR (`--check` writes 
 
 ## What a migrated report shows
 
-The old report builder is retired: a report on a model is served as its Sutra, with the figures computed by the server. The report page draws each visual as Rūpaka 0.9.0 did (the setting `drishti.rupaka.report.painter` is `old`, the default); the Studio canvas and the standalone host draw the Sutra with Drishti Elements' painter (the Sutra painter). A report written in the old YAML is migrated when you open it in the canvas (or with the command above), and its notes say what changed. What the canvas shows is what the Sutra says, with these differences from the report page:
+The old report builder is retired: a report on a model is served as its Sutra, with the figures computed by the server. The report page, the Studio canvas and the standalone host draw each visual with one painter, Drishti Elements' Sutra painter; the slicer is the one visual the page still draws itself, until the page host. A report written in the old YAML is migrated when you open it in the canvas (or with the command above), and its notes say what changed. What the canvas shows is what the Sutra says, with these differences from the report page:
 
 | Old report | Migrated Sutra | Note |
 |---|---|---|

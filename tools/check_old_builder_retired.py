@@ -34,14 +34,9 @@ def painters() -> list[str]:
     return re.findall(r"\b([A-Z][A-Z_]+)\(\"", body)
 
 
-def uncarried() -> list[str]:
-    """What PanelWords.UNCARRIED still lists: the format keys a panel cannot carry yet (a visual that uses one is old-painted)."""
-    text = (MAIN / "report/PanelWords.java").read_text(encoding="utf-8")
-    body = text[text.index("UNCARRIED = Map."):]
-    body = body[:body.index(");\n")]
-    body = re.sub(r"/\*.*?\*/", "", body, flags=re.S)
-    body = re.sub(r"//[^\n]*", "", body)
-    return re.findall(r'"([^"]+)"', body)
+def uncarried_gone() -> bool:
+    """PanelWords.UNCARRIED (the format keys a panel could not carry, old-painted per visual) is deleted: a panel carries every visual whole."""
+    return "UNCARRIED" not in (MAIN / "report/PanelWords.java").read_text(encoding="utf-8")
 
 
 def statement_callers() -> list[str]:
@@ -64,7 +59,7 @@ def second_builder() -> int:
 
 
 def main() -> int:
-    left, callers, old, gaps = reasons(), statement_callers(), painters(), uncarried()
+    left, callers, old = reasons(), statement_callers(), painters()
     ok = second_builder() == 0
     frozen = [l.strip() for l in (Path(__file__).resolve().parent.parent / "modules/rupaka/java/rupaka-service/src/test/resources/old-painter-frozen.txt").read_text(encoding="utf-8").splitlines()
               if l.strip() and not l.startswith("#") and ":" not in l]
@@ -75,6 +70,9 @@ def main() -> int:
     if left:
         ok = False
         print(f"FAIL: {len(left)} reason(s) still served by the old builder: {', '.join(left)}")
+    if not uncarried_gone():
+        ok = False
+        print("FAIL: PanelWords.UNCARRIED is back: a panel carries every visual whole")
     if len(callers) != 1:
         ok = False
         print(f"FAIL: the statement band has {len(callers)} caller(s), expected exactly 1: {callers}")

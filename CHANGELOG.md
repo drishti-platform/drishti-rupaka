@@ -3,6 +3,7 @@
 
 ## Unreleased (i12)
 
+- **The report page has one painter (A3b, parts E, F and D1).** The report page draws every visual with the Elements views painter. The setting `drishti.rupaka.report.painter`, `PanelWords.UNCARRIED`, `SutraViews.oldBecause` and the answer's `oldBecause` are gone (a panel carries every visual whole). A bar-click dims the other marks (the page's selection reaches the panel), a phone resize reaches the painted view, a waterfall closes with its Total bar. The slicer stays the one visual drawn by the page itself.
 - **Tests for the chart looks (A4b).** `PeriodBucketTest` (a bar over a date axis with `format: {period: month}`: the month-bucketed query, the answer's `Fit.period`, a panel with the bucketed rows and no `period` key), `ChartLooksViewTest` (the looks of a bar, a pie, a heatmap and a funnel reach the ViewModel at language 1.8; the same visuals with no look keep the language 1.7 ViewModel byte for byte) and a guard case in `PanelWordsKeysTest` (which type carries which of `colour`, `seriesColours`, `legend`, `labelStyle`; the theme draws them on the other types). No behaviour changes.
 
 ## 0.11.0 (2026-12-15; for Drishti framework i11, `v2.9.11.i_11`)

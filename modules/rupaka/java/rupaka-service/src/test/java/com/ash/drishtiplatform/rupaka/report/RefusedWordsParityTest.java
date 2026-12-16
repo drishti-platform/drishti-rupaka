@@ -65,19 +65,5 @@ class RefusedWordsParityTest {
         assertThat(data).containsEntry("legend", "top").containsEntry("labelDensity", 5).containsKey("valueAxis");
         assertThat(((Number) ((Map<?, ?>) data.get("valueAxis")).get("min")).longValue()).isZero();
         assertThat(SutraViews.paintedBy(v, p)).isEqualTo("sutra");
-        assertThat(SutraViews.oldBecause(v, ANSWER)).isEmpty();
-    }
-
-    @Test
-    void everyWordOfTheFListIsInTheReleaseNotes() throws IOException {
-        String changelog = Files.readString(Path.of("../../../../CHANGELOG.md"));
-        int at = changelog.indexOf("**The F list:");
-        assertThat(at).as("the release notes carry the F list paragraph").isGreaterThanOrEqualTo(0);
-        String paragraph = changelog.substring(at, changelog.indexOf('\n', at));
-        TreeSet<String> words = new TreeSet<>();
-        PanelWords.UNCARRIED.values().forEach(words::addAll);
-        for (String w : words) {
-            assertThat(paragraph).as("the word " + w).contains("`" + w + "`");
-        }
     }
 }
