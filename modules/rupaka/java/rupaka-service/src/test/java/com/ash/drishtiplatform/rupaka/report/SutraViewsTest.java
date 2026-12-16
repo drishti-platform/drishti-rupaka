@@ -103,6 +103,16 @@ class SutraViewsTest {
         assertEquals("scatter", panel(SutraViews.panel(visual("scatter", Map.of("x", List.of("a"), "y", List.of("b"), "legend", List.of("c")), Map.of()), pts, List.of(), null)).get("kind"));
     }
 
+    @Test
+    @SuppressWarnings("unchecked")
+    void aWaterfallEndsInTheTotalBarTheOldPainterDrew() {
+        SutraViews.Painted p = SutraViews.panel(visual("waterfall", Map.of("axis", List.of("trade.DESK"), "values", List.of("MTM")), Map.of()), DESKS, List.of(), null);
+        List<Map<String, Object>> steps = (List<Map<String, Object>>) data(p).get("steps");
+        Map<String, Object> last = steps.get(steps.size() - 1);
+        assertEquals(Boolean.TRUE, last.get("total"));
+        assertEquals("Total", last.get("label"));
+    }
+
     @SuppressWarnings("unchecked")
     private static Map<String, Object> data(SutraViews.Painted p) {
         return (Map<String, Object>) panel(p).get("data");

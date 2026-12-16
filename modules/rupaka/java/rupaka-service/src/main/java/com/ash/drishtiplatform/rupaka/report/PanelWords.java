@@ -724,6 +724,8 @@ final class PanelWords {
             p.put("kind", "waterfall");
             put(p, "label", label);
             put(p, "value", value);
+            // the old painter always closed a waterfall with a bar named Total at the running sum
+            p.put("sum", "Total");
             fmt(p, "fmt", value);
             return p;
         }
