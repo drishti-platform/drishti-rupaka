@@ -414,6 +414,22 @@ class SutraViewsTest {
         assertTrue(String.valueOf(both.view()).contains("level"), "the scaled figure carries its level: " + both.view());
     }
 
+    @Test
+    void aSteppedMatrixKeepsAGroupsFiguresOnItsOwnLine() {
+        Report.Visual v = visual("matrix", Map.of("rows", List.of("trade.BOOK"), "columns", List.of("trade.CCY"), "values", List.of("MTM", "DV01")), Map.of("subtotals", true, "stepped", true));
+        Map<String, Object> d = data(SutraViews.panel(v, MATRIX, List.of(), null));
+        assertFalse(d.containsKey("subtotalsAt"), "stepped: the figures stay on the group's own line, as the old page did");
+        assertEquals(Boolean.TRUE, d.get("stepped"));
+    }
+
+    @Test
+    void aCardsToneRuleReadsTheFigureOfTheFirstRow() {
+        Map<String, Object> card = data(SutraViews.panel(visual("card", Map.of("values", List.of("MTM")),
+                Map.of("conditional", List.of(Map.of("measure", "MTM", "op", "gt", "value", 0, "colour", "#2e7d32")))), DESKS, List.of(), null));
+        String tone = String.valueOf(card);
+        assertTrue(tone.contains("tone=ok") && tone.contains("path=$.rows[0].MTM"), "the rule is scoped to the first row's figure: " + tone);
+    }
+
     @SuppressWarnings("unchecked")
     @Test
     void aTabularMatrixPutsAGroupsFiguresUnderItsRows() {
