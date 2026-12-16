@@ -330,11 +330,18 @@
 
   const chartLib = () => window.Drishti && window.Drishti.elements && (window.Drishti.elements.chart_core && Object.assign({}, window.Drishti.elements.chart_core, window.Drishti.elements.chart_vega));
   const chartNote = (host, text) => { B.clear(host).appendChild(h('p', { class: 'bi-vis-empty', role: 'status', text })); return NONE; };
-  /** The handle a frame disposes, for a drishti-chart drawn in host (chart.ready marks the host's data-ready). */
+  /** The handle a frame disposes, for a drishti-chart drawn in host (chart.ready marks the host's data-ready). chartIn answers null while the host is not yet in the page
+   *  (the element mounts its chart when it connects, as a views panel's body does: it is painted before it is attached), so the chart is looked for in the element until it is there. */
   function chartHandle(host, chart, from) {
     host.setAttribute('data-chart-from', from);
-    if (chart && chart.ready) { chart.ready.then(() => host.setAttribute('data-ready', '1')); }
-    return { dispose() { B.clear(host); host.removeAttribute('data-ready'); }, resize() { if (chart && chart.engine) { chart.engine.resize(); } } };
+    const el = () => host.querySelector(':scope > drishti-chart');
+    const now = () => chart || (el() && el().chart) || null;
+    const ready = (c) => { if (c && c.ready) { c.ready.then(() => host.setAttribute('data-ready', '1')); } };
+    if (now()) { ready(now()); } else {
+      let tries = 0;
+      const timer = setInterval(() => { const c = now(); if (c || ++tries > 600 || (tries > 20 && !el())) { clearInterval(timer); ready(c); } }, 50);
+    }
+    return { dispose() { B.clear(host); host.removeAttribute('data-ready'); }, resize() { const c = now(); if (c && c.engine) { c.engine.resize(); } } };
   }
 
   /** A drishti-chart spec (a Python visual's `output: drishti-chart`) drawn by drishti-chart; a spec the library would draw wrong is refused with its problems. */
@@ -353,7 +360,7 @@
     const C = chartLib();
     if (!C) { return chartNote(host, 'drishti-chart did not load.'); }
     const got = C.vegaLiteIn(host, vl, { rows: rows, density: 'compact' });
-    return got.chart ? chartHandle(host, got.chart, 'vega-lite') : NONE;
+    return got.spec ? chartHandle(host, got.chart, 'vega-lite') : NONE;
   };
 
   /** A `type: vega-lite` visual: the specification of `format.spec`, its data the rows of the visual's query (the wells). */
