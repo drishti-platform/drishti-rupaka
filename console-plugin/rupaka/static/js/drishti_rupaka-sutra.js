@@ -118,7 +118,7 @@
     const brushed = () => !!linked && !!box.querySelector('.dl-brush');          // the linked brush owns the marks once it has laid its overlay on the chart; a chart it cannot overlay (a canvas the brush part does not know) keeps the page's own mark and brush handlers
     handle.on('point', (ev) => { const d = ev && ev.detail ? ev.detail : ev; if (!brushed() && ctx.onMark && d && d.panel === String(spec.id)) { const v = pick(cell.places, d.value); if (v !== undefined) { ctx.onMark({ visual: spec.id, field: names[d.field] || d.field, value: v, label: d.label }); } } });
     handle.on('select', (ev) => { const d = ev && ev.detail ? ev.detail : ev; if (!brushed() && ctx.onBrush && d && d.panel === String(spec.id)) { ctx.onBrush({ visual: spec.id, field: names[d.field] || d.field, values: d.values, range: d.range === true }); } });
-    const api = { dispose() { host.__sutra = null; hostIds.forEach((id) => { if (V.hostOf[id] === hostEntry) { delete V.hostOf[id]; } }); if (ctx.owned) { ctx.owned(spec.id, null, false); } if (ctx.quiet) { ctx.quiet(() => handle.dispose()); } else { handle.dispose(); } }, resize() {} };
+    const api = { dispose() { host.__sutra = null; hostIds.forEach((id) => { if (V.hostOf[id] === hostEntry) { delete V.hostOf[id]; } }); if (ctx.owned) { ctx.owned(spec.id, null, false); } if (ctx.quiet) { ctx.quiet(() => handle.dispose()); } else { handle.dispose(); } }, resize() { if (typeof handle.resize === 'function') { handle.resize(); } } };       // the page's resize (a phone turned, a frame re-laid) reaches the painted view; the views painter observes its own root and its charts their elements
     host.__sutra = { box, handle, names, cell, api };
     return api;
   };
