@@ -1,6 +1,10 @@
 <!-- Copyright (c) 2026 Ashutosh Sinha. Proprietary. All rights reserved. -->
 # Changelog
 
+## Unreleased (i12)
+
+- **Tests for the chart looks (A4b).** `PeriodBucketTest` (a bar over a date axis with `format: {period: month}`: the month-bucketed query, the answer's `Fit.period`, a panel with the bucketed rows and no `period` key), `ChartLooksViewTest` (the looks of a bar, a pie, a heatmap and a funnel reach the ViewModel at language 1.8; the same visuals with no look keep the language 1.7 ViewModel byte for byte) and a guard case in `PanelWordsKeysTest` (which type carries which of `colour`, `seriesColours`, `legend`, `labelStyle`; the theme draws them on the other types). No behaviour changes.
+
 ## 0.11.0 (2026-12-15; for Drishti framework i11, `v2.9.11.i_11`)
 
 - **A Vega-Lite or drishti-chart visual drawn in a panel still says when it is ready (last-fix lane).** `chartIn` answers the chart of its element, which is null while the host is not yet in the page (a views panel's body is painted before it is attached; the element mounts its chart when it connects), so a Python visual's strip drew but never carried `data-chart-from` or `data-ready`. The handle now looks for the chart in the element until it mounts, and a specification that the library accepted always gets its stamps.
