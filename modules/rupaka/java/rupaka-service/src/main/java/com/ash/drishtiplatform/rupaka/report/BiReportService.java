@@ -662,7 +662,7 @@ public final class BiReportService implements RunQuestionSource {
         if (live != null) {
             out.put("live", live);
         }
-        SutraViews.Painted view = sutraFor(pre) ? SutraViews.panel(pre.visual(), out, java.util.List.of(), pre.dataset()) : null;   // the old builder computes the figures; the painter of the type is the same either way
+        SutraViews.Painted view = sutraFor(pre) ? SutraViews.panel(pre.visual(), out, pre.selected(), pre.dataset()) : null;   // the old builder computes the figures; the painter of the type is the same either way
         if (view != null) {
             out.put("view", view.view());
             out.put("viewFields", view.fields());
@@ -914,7 +914,23 @@ public final class BiReportService implements RunQuestionSource {
         return props.sutraPainter() || pre.tooltipPage();
     }
 
-    private record Prepared(Report report, Report.Visual visual, ItemStore.Item dsItem, Dataset dataset, VisualQueries.Built built, boolean resolved, Lowered lowered, String servedBy, boolean tooltipPage) {}
+    private record Prepared(Report report, Report.Visual visual, ItemStore.Item dsItem, Dataset dataset, VisualQueries.Built built, boolean resolved, Lowered lowered, String servedBy, boolean tooltipPage, List<String> selected) {}
+
+    /** The values the reader selected on this visual's own marks ({@code selections} of the state that name it): what the painter dims the other marks by (the chart's {@code selected} field). */
+    static List<String> selectedOf(ReportState state, String visualId) {
+        List<String> out = new ArrayList<>();
+        for (ReportState.Selection sel : state.selections()) {
+            if (visualId.equals(sel.visual())) {
+                for (Object v : sel.values()) {
+                    String text = String.valueOf(v);
+                    if (!out.contains(text)) {
+                        out.add(text);
+                    }
+                }
+            }
+        }
+        return List.copyOf(out);
+    }
 
     /** How one visual is to be served: as its Sutra's panel, or as a statement's band by the old builder (the one way left that asks it). */
     private record Route(boolean statement) {
@@ -962,7 +978,7 @@ public final class BiReportService implements RunQuestionSource {
         }
         VisualQueries.Built built = VisualQueries.build(report, page, drawn, state, own.dataset(), props, (field, n, by, desc, context, from, to) -> top(p, dsItem, field, n, by, desc, context, from, to),
                 l.sets());
-        return new Prepared(report, drawn, dsItem, own.dataset(), built, drawn != visual, null, OldBuilder.STATEMENT, page.tooltip());
+        return new Prepared(report, drawn, dsItem, own.dataset(), built, drawn != visual, null, OldBuilder.STATEMENT, page.tooltip(), selectedOf(asked, visual.id()));
     }
 
     /**
@@ -1012,7 +1028,7 @@ public final class BiReportService implements RunQuestionSource {
             throw new DrishtiException(ErrorCode.REPORT_STATE, e.getMessage());
         }
         Lowered lw = new Lowered(query, panel, slots, time, DatasetService.paramsOf(dsItem), dsItem.id(), asked.rows(), asked.since());
-        return new Prepared(report, drawn, dsItem, own.dataset(), new VisualQueries.Built(SutraPlans.describing(filled), null, List.of()), drawn != visual, lw, OldBuilder.SUTRA, page.tooltip());
+        return new Prepared(report, drawn, dsItem, own.dataset(), new VisualQueries.Built(SutraPlans.describing(filled), null, List.of()), drawn != visual, lw, OldBuilder.SUTRA, page.tooltip(), selectedOf(asked, visual.id()));
     }
 
     /** The host's answer for a visual served as a Sutra's panel, as {@code who} (their row rules, their masks). */
@@ -1111,7 +1127,7 @@ public final class BiReportService implements RunQuestionSource {
         if (live != null) {
             out.put("live", live);
         }
-        SutraViews.Painted view = sutraFor(pre) ? SutraViews.panel(pre.visual(), pre.lowered().panel(), pre.lowered().slots().params(), out, java.util.List.of(), pre.dataset()) : null;
+        SutraViews.Painted view = sutraFor(pre) ? SutraViews.panel(pre.visual(), pre.lowered().panel(), pre.lowered().slots().params(), out, pre.selected(), pre.dataset()) : null;
         if (view != null) {
             out.put("view", view.view());           // the ViewModel Rachana's ViewBuilder bound over the rows above (SutraViews); the answer above is unchanged
             out.put("viewFields", view.fields());   // the field of the view's rows by the answer's column name

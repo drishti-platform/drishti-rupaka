@@ -320,6 +320,21 @@ class SutraViewsTest {
         assertEquals(List.of(List.of("FX", 5, 0, true), List.of("Rates", 7, 2, false)).toString().replaceAll("\\s", ""), values.toString().replaceAll("\\s", ""));
     }
 
+    @SuppressWarnings("unchecked")
+    @Test
+    void theMarksSelectedOnABarDimTheOthersWhateverRouteAnswersIt() {
+        ReportState state = new ReportState(Map.of(), List.of(new ReportState.Selection("v1", "trade.CURRENCY", List.of("EUR"), false), new ReportState.Selection("v2", "trade.CURRENCY", List.of("USD"), false)),
+                List.of(), List.of(), null, null, null, null, null);
+        assertEquals(List.of("EUR"), BiReportService.selectedOf(state, "v1"), "the selection of this visual's own marks, not another visual's");
+        assertEquals(List.of(), BiReportService.selectedOf(ReportState.NONE, "v1"));
+        Report.Visual v = visual("bar", Map.of("axis", List.of("trade.CURRENCY"), "values", List.of("MTM")), Map.of());
+        Map<String, Object> ccy = answer(List.of("trade.CURRENCY", "MTM"), List.of(List.of("EUR", 5), List.of("USD", 7)));
+        SutraViews.Painted p = SutraViews.panel(v, ccy, BiReportService.selectedOf(state, "v1"), null);
+        assertEquals("selected", data(p).get("selected"));
+        List<List<Object>> values = (List<List<Object>>) ((Map<String, Object>) ((Map<String, Object>) p.view().get("datasets")).values().iterator().next()).get("values");
+        assertEquals(List.of(List.of("EUR", 5, true), List.of("USD", 7, false)).toString().replaceAll("\\s", ""), values.toString().replaceAll("\\s", ""));
+    }
+
     @Test
     void aKindThePainterDoesNotDrawYetHasNoView() {
         assertNull(SutraViews.panel(visual("matrix", Map.of(), Map.of()), DESKS, List.of(), null));     // a matrix with no row field or value has no panel
