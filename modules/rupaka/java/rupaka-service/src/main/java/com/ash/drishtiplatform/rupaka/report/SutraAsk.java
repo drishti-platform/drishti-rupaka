@@ -310,12 +310,15 @@ public final class SutraAsk {
         List<Object> panels = new ArrayList<>();
         List<Object> marks = new ArrayList<>();
         Map<String, Object> frame = new LinkedHashMap<>();
+        FragmentRows.Result fragments = fragmentRows(who, s, queries.keySet());
+        marks.addAll(fragments.marks());
         for (Panel panel : Lowering.flatten(s.panels())) {
             Map<String, Object> q = queries.get(panel.id());
             Map<String, Object> shown = new LinkedHashMap<>();
             try {
                 if (q == null) {
-                    shown = StudioPreview.undrawn(panel, "a panel of kind " + panel.kind().id() + " has no wells: the canvas draws panels with wells for now");
+                    shown = fragments.panels().containsKey(panel.id()) ? fragments.panels().get(panel.id())
+                            : StudioPreview.undrawn(panel, "a panel of kind " + panel.kind().id() + " has no wells: the canvas draws panels with wells for now");
                 } else {
                     long started = System.nanoTime();
                     Asked a = asked(who, s, q, panel, controls, date);
@@ -338,6 +341,33 @@ public final class SutraAsk {
         body.put("viewModel", view);
         body.put("marks", marks);
         return body;
+    }
+
+    /**
+     * The panels without wells that read a {@code table} entry of the Sutra's {@code data:} (the panels a fragment brings): their rows are read once per entry as the person and the panels painted by the
+     * report page's own builder ({@link FragmentRows}). Nothing when the Sutra has no such panel; when the model cannot be bound the panels say why.
+     */
+    private FragmentRows.Result fragmentRows(Principal who, Sutra s, Set<String> withWells) {
+        List<String> entries = s.data().stream().filter(e -> e.form() == com.ash.drishtiplatform.rachana.model.DataEntry.Form.TABLE).map(com.ash.drishtiplatform.rachana.model.DataEntry::name).toList();
+        List<Panel> wanted = Lowering.flatten(s.panels()).stream().filter(p -> !withWells.contains(p.id()) && entries.stream().anyMatch(e -> FragmentRows.reads(p, e))).toList();
+        if (wanted.isEmpty()) {
+            return new FragmentRows.Result(Map.of(), List.of());
+        }
+        try {
+            Object m = s.extension("model");
+            if (m == null) {
+                throw new DrishtiException(ErrorCode.REPORT_STATE, "the Sutra names no model: the rows of a fragment are read from the model's tables");
+            }
+            MqBound bound = catalog.bind(who, String.valueOf(m));
+            Dataset ds = bound.view().flat();
+            LoweredHost.Time time = new LoweredHost.Time(datasets::currentDate, datasets.calendar(), d -> datasets.alignedDate(ds, d), null, null);
+            return FragmentRows.panels(s, wanted, new ModelRows(mq, bound, String.valueOf(m), props, time), props.distributionRows());
+        } catch (RuntimeException e) {
+            String why = String.valueOf(e.getMessage()).lines().findFirst().orElse(e.getClass().getSimpleName());
+            Map<String, Map<String, Object>> undrawn = new LinkedHashMap<>();
+            wanted.forEach(p -> undrawn.put(p.id(), StudioPreview.undrawn(p, why)));
+            return new FragmentRows.Result(undrawn, List.of());
+        }
     }
 
     /** The problems of a draft text for the Problems dock: what the server's compiler says, in the shape the compiler bundle's check has ({@code {problems: [{code, severity, message, range}]}}). */
