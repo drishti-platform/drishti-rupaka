@@ -36039,113 +36039,6 @@ var yo={},mo={};var xo,_o=function(){function t(t,e,n){var i=this;this._sleepAft
         splitLine: { lineStyle: { color: t.border, opacity: 0.5 } }, nameTextStyle: { color: t.muted, fontSize: 10 } };
     }
     const tip = (t, extra) => Object.assign({ backgroundColor: t.surface, borderColor: t.border, textStyle: { color: t.ink, fontFamily: t.mono, fontSize: 11 } }, extra || {});
-    function line(d0, t, kind) {
-      const d = JSON.parse(JSON.stringify(d0 || {})), area = kind === 'area';
-      d.x = d.x || []; d.series = d.series || [];
-      const pal = palette(t), many = d.series.length > 1;
-      const right = d.series.some((s) => s && s.axis === 'right'), bars = d.series.some((s) => s && s.mark === 'bar');
-      const series = d.series.map((s, si) => {
-        const values = (s.values || []).map((v) => (num(v) ? v : null));
-        const colour = s.tone && t[s.tone] ? t[s.tone] : many && si > 0 ? pal[si % pal.length] : tone(t, s.tone);
-        const o = { type: 'line', name: s.label, data: values, connectNulls: false, smooth: false, symbol: 'circle', symbolSize: 5,
-          lineStyle: { width: 1.6, color: colour }, itemStyle: { color: colour } };
-        if (s.mark === 'bar') { Object.assign(o, { type: 'bar', barMaxWidth: 28, itemStyle: { color: colour, borderRadius: [2, 2, 0, 0] } }); delete o.lineStyle; delete o.symbol; delete o.symbolSize; delete o.smooth; delete o.connectNulls; }
-        if (s.mark === 'point') { Object.assign(o, { type: 'scatter', symbolSize: 7 }); delete o.lineStyle; delete o.smooth; delete o.connectNulls; }
-        if ((area && !s.mark) || s.mark === 'area') { o.areaStyle = { color: colour, opacity: 0.12 }; o.symbol = 'none'; }
-        if (s.axis === 'right') { o.yAxisIndex = 1; }
-        if (d.step && o.type === 'line') { o.step = 'end'; o.symbol = 'none'; }
-        if (d.mark && si === 0) {
-          const i = d.x.indexOf(d.mark);
-          if (i >= 0) { o.markPoint = { symbol: 'circle', symbolSize: 10, itemStyle: { color: t.accent }, label: { show: false }, data: [{ coord: [i, values[i]] }] }; }
-        }
-        return o;
-      });
-      if (d.limit != null && series.length) {
-        series[0].markLine = { symbol: 'none', silent: true, lineStyle: { type: 'dashed', color: t.neg },
-          label: { position: 'insideEndTop', formatter: (d.limitLabel || 'limit') + ' ' + panelLineCompact(d.limit), color: t.neg, fontSize: 10 }, data: [{ yAxis: d.limit }] };
-      }
-      const A = { axisLine: { lineStyle: { color: t.border } }, axisLabel: { color: t.muted, fontFamily: t.mono, fontSize: 10 }, splitLine: { lineStyle: { color: t.border, opacity: 0.5 } } };
-      const yAxis = { type: 'value', scale: !area && !bars, axisLabel: { color: t.muted, fontFamily: t.mono, fontSize: 10, formatter: panelLineCompact }, axisLine: A.axisLine, splitLine: A.splitLine };
-      if (num(d.limit)) {
-        yAxis.max = (v) => { const m = Math.max(v.max, d.limit); return m + Math.abs(m - Math.min(v.min, d.limit)) * 0.05; };
-        yAxis.min = (v) => { const m = Math.min(v.min, d.limit); return area && m >= 0 ? 0 : m - Math.abs(Math.max(v.max, d.limit) - m) * 0.05; };
-      }
-      const yAxes = right ? [yAxis, { type: 'value', scale: true, position: 'right', axisLabel: yAxis.axisLabel, axisLine: A.axisLine, splitLine: { show: false } }] : yAxis;
-      const legend = many ? { legend: { show: false, data: series.map((s) => s.name) } } : {};   // the host draws the legend (no inline styles)
-      return Object.assign({ animationDuration: 500, grid: { left: 44, right: right ? 44 : 12, top: 12, bottom: 22 },
-        tooltip: { trigger: 'axis', backgroundColor: t.surface, borderColor: t.border, textStyle: { color: t.ink, fontFamily: t.mono, fontSize: 11 } },
-        xAxis: Object.assign({ type: 'category', data: d.x, boundaryGap: bars }, A), yAxis: yAxes, series }, legend);
-    }
-    const CHAR_W = 6.4, LINE_H = 12, GRID_LEFT = 52, GRID_RIGHT = 12;
-    function labelFit(steps, size) {
-      const width = (size && size.width) || 800, height = (size && size.height) || 360;
-      const band = Math.max(1, (width - GRID_LEFT - GRID_RIGHT) / Math.max(1, steps.length));
-      const longest = steps.reduce((m, s) => Math.max(m, String(s.text == null ? '' : s.text).length), 0) * CHAR_W;
-      if (band >= longest + 6) { return { mode: 'flat', top: 18 }; }
-      if (band >= LINE_H + 2 && longest + 10 <= height * 0.4) { return { mode: 'up', top: Math.ceil(longest) + 12 }; }
-      return { mode: 'none', top: 18 };
-    }
-    function waterfall(d, t, size) {
-      const steps = d.steps || [], A = axis(t), many = steps.length > 6, range = {}, fit = labelFit(steps, size), ends = [];
-      steps.forEach((s) => { if (s.total) { ends.push(s.value); } else { ends.push(s.from, s.to); } });
-      const lo = Math.min(...(ends.length ? ends : [0])), hi = Math.max(...(ends.length ? ends : [0]));
-      if (lo > 0 && hi - lo < 0.5 * hi) { range.min = Math.max(0, lo - (hi - lo) * 0.6); } else if (hi < 0 && hi - lo < 0.5 * -lo) { range.max = Math.min(0, hi + (hi - lo) * 0.6); }
-      return {
-        animationDuration: 400, grid: { left: GRID_LEFT, right: GRID_RIGHT, top: fit.top, bottom: many ? 58 : 26 },
-        tooltip: tip(t, { formatter: (p) => { const s = p.data && p.data.step; return s ? esc(s.label) + ': <b>' + esc(s.text) + '</b>' + (s.total ? '' : '<br>running total ' + esc(panelCompact(s.to))) : ''; } }),
-        xAxis: { type: 'category', data: steps.map((s) => s.label), axisLine: A.axisLine, axisLabel: Object.assign({}, A.axisLabel, { interval: 0, rotate: many ? 30 : 0 }) },
-        yAxis: Object.assign({ type: 'value', name: d.unit || '', axisLine: A.axisLine, splitLine: A.splitLine, nameTextStyle: A.nameTextStyle, axisLabel: Object.assign({}, A.axisLabel, { formatter: panelCompact }) }, range),
-        series: [{ type: 'custom', clip: true, data: steps.map((s, i) => ({ value: [i, s.from, s.to], step: s })), encode: { x: 0, y: [1, 2] },
-          renderItem: (params, api) => {
-            const s = steps[params.dataIndex], a = api.coord([api.value(0), api.value(1)]), b = api.coord([api.value(0), api.value(2)]);
-            const w = Math.min(46, api.size([1, 0])[0] * 0.6), top = Math.min(a[1], b[1]);
-            const fill = s.tone ? tone(t, s.tone) : s.total ? t.muted : s.value < 0 ? t.bad : t.ok;
-            const kids = [{ type: 'rect', shape: { x: a[0] - w / 2, y: top, width: w, height: Math.max(1, Math.abs(b[1] - a[1])) }, style: { fill } }];
-            if (fit.mode === 'flat') { kids.push({ type: 'text', style: { text: s.text, x: a[0], y: top - 3, textAlign: 'center', textVerticalAlign: 'bottom', fill: t.muted, font: '10px ' + t.mono } }); }
-            else if (fit.mode === 'up') { kids.push({ type: 'text', x: a[0], y: top - 3, rotation: -Math.PI / 2, style: { text: s.text, x: 0, y: 0, textAlign: 'left', textVerticalAlign: 'middle', fill: t.muted, font: '10px ' + t.mono } }); }
-            return { type: 'group', children: kids };
-          } }]
-      };
-    }
-    function histogram(d, t) {
-      const bins = d.bins || [], A = axis(t);
-      const markers = (d.markers || []).filter((m) => num(m.value)).map((m, i) => {
-        const c = tone(t, m.tone || 'accent');
-        return { xAxis: m.value, lineStyle: { color: c, type: 'dashed', width: 1.5 }, label: { formatter: (m.label ? m.label + ' ' : '') + m.text, color: c, fontSize: 10, position: i % 2 ? 'insideEndBottom' : 'insideEndTop' } };
-      });
-      let lo = bins.length ? bins[0].from : 0, hi = bins.length ? bins[bins.length - 1].to : 1;
-      (d.markers || []).forEach((m) => { if (num(m.value)) { lo = Math.min(lo, m.value); hi = Math.max(hi, m.value); } });
-      const pad = (hi - lo) * 0.03 || 1;
-      return {
-        animationDuration: 400, grid: { left: 44, right: 16, top: 18, bottom: 26 },
-        tooltip: tip(t, { formatter: (p) => (p.data && p.data.label ? esc(p.data.label) + ': <b>' + p.data.value[2] + '</b>' : '') }),
-        xAxis: Object.assign({ type: 'value', min: lo - pad, max: hi + pad, name: d.unit || '', nameLocation: 'end' }, A, { axisLabel: Object.assign({}, A.axisLabel, { formatter: panelCompact }), splitLine: { show: false } }),
-        yAxis: Object.assign({ type: 'value', minInterval: 1 }, A),
-        series: [{ type: 'custom', data: bins.map((b) => ({ value: [b.from, b.to, b.count], label: b.label })), encode: { x: [0, 1], y: 2 },
-          renderItem: (params, api) => {
-            const a = api.coord([api.value(0), api.value(2)]), b = api.coord([api.value(1), 0]);
-            return { type: 'rect', shape: { x: a[0] + 0.5, y: a[1], width: Math.max(1, b[0] - a[0] - 1), height: b[1] - a[1] }, style: { fill: t.link, opacity: 0.8 } };
-          }, markLine: { symbol: 'none', silent: true, data: markers } }]
-      };
-    }
-    function scatter(d, t) {
-      const pts = d.points || [], colours = palette(t), A = axis(t);
-      let groups = [];
-      pts.forEach((q) => { if (!groups.includes(q.group || '')) { groups.push(q.group || ''); } });
-      if (!groups.length) { groups = ['']; }
-      const maxSize = pts.reduce((m, q) => (num(q.size) ? Math.max(m, q.size) : m), 0);
-      const size = (v) => (d.sized && num(v[2]) && maxSize ? 6 + 22 * Math.sqrt(v[2] / maxSize) : 9);
-      return {
-        animationDuration: 400, grid: { left: 56, right: 20, top: groups.length > 1 ? 30 : 16, bottom: 36 },
-        legend: groups.length > 1 ? { top: 0, textStyle: { color: t.muted, fontSize: 10 }, itemHeight: 8 } : undefined,
-        tooltip: tip(t, { formatter: (p) => { const q = p.data.point; return (q.label ? '<b>' + esc(q.label) + '</b>' + (q.group ? ' · ' + esc(q.group) : '') + '<br>' : '') + esc(d.xLabel) + ' ' + esc(q.xText) + '<br>' + esc(d.yLabel) + ' ' + esc(q.yText); } }),
-        xAxis: Object.assign({ type: 'value', scale: true, name: d.xLabel, nameLocation: 'middle', nameGap: 22 }, A, { axisLabel: Object.assign({}, A.axisLabel, { formatter: panelCompact }) }),
-        yAxis: Object.assign({ type: 'value', scale: true, name: d.yLabel, nameLocation: 'middle', nameGap: 42 }, A, { axisLabel: Object.assign({}, A.axisLabel, { formatter: panelCompact }) }),
-        series: groups.map((g, i) => ({ type: 'scatter', name: g || (d.yLabel || ''), symbolSize: size, itemStyle: { color: colours[i % colours.length], opacity: 0.85 },
-          emphasis: { focus: 'series' }, cursor: 'pointer', data: pts.filter((q) => (q.group || '') === g).map((q) => ({ value: [q.x, q.y, q.size], point: q })),
-          label: { show: pts.length <= 24, position: 'right', color: t.muted, fontSize: 9, formatter: (p) => p.data.point.label || '' } }))
-      };
-    }
     function candlestick(d, t) {
       const cs = d.candles || [], A = axis(t), vol = !!d.volume, x = cs.map((c) => c.x);
       const grids = vol ? [{ left: 56, right: 14, top: 12, height: '62%' }, { left: 56, right: 14, top: '80%', bottom: 22 }] : [{ left: 56, right: 14, top: 12, bottom: 26 }];
@@ -36164,14 +36057,6 @@ var yo={},mo={};var xo,_o=function(){function t(t,e,n){var i=this;this._sleepAft
           const c = cs[ps[0].dataIndex];
           return c ? esc(c.x) + '<br>O ' + esc(c.open) + '  H ' + esc(c.high) + '<br>L ' + esc(c.low) + '  C <b>' + esc(c.close) + '</b>' + (num(c.volume) ? '<br>Vol ' + panelCompact(c.volume) : '') : '';
         } }) };
-    }
-    function donut(d, t) {
-      const bars = (d.bars || []).filter((b) => num(b.value)), colours = palette(t);
-      return { animationDuration: 400,
-        tooltip: tip(t, { trigger: 'item', formatter: (p) => esc(p.name) + ': <b>' + esc(p.data.text) + '</b> (' + p.percent + '%)' }),
-        title: { text: d.total || '', left: 'center', top: 'middle', textStyle: { color: t.ink, fontSize: 13, fontWeight: 600 } },
-        series: [{ type: 'pie', radius: ['52%', '78%'], avoidLabelOverlap: true, label: { show: false }, itemStyle: { borderColor: t.surface, borderWidth: 1 },
-          data: bars.map((b, i) => ({ name: b.label, value: Math.abs(b.value), text: b.text, bar: b, itemStyle: { color: colours[i % colours.length] } })) }] };
     }
     function surfaceOption(d, t, view) {
       const x = d.x || [], y = d.y || [], z = d.z || [], cells = [];
@@ -36195,25 +36080,7 @@ var yo={},mo={};var xo,_o=function(){function t(t,e,n){var i=this;this._sleepAft
         visualMap: visual,
         series: [{ type: 'heatmap', data: cells, label: { show: x.length * y.length <= 72, color: t.ink, fontFamily: t.mono, fontSize: 10, formatter: (p) => Math.round(p.value[2] * 100) / 100 } }] };
     }
-    function treemap(d, t) {
-      const cells = (d && d.cells) || [], pal = palette(t), groups = new Map();
-      const item = (c) => ({ name: String(c.label), value: c.value, text: c.text, cell: c,   // the ViewModel's own cell: its ev, set and on (a click finds the mark by it)
-        itemStyle: c.tone ? { color: tone(t, c.tone === 'pos' ? 'ok' : 'neg') } : undefined });
-      const top = [];
-      cells.forEach((c) => {
-        if (c.group === undefined || c.group === null) { top.push(item(c)); return; }
-        let g = groups.get(c.group);
-        if (!g) { g = { name: String(c.group), children: [], itemStyle: { color: pal[groups.size % pal.length] } }; groups.set(c.group, g); top.push(g); }
-        g.children.push(item(c));
-      });
-      return { tooltip: { formatter: (p) => esc(p.name) + (p.data && p.data.text ? ': ' + esc(p.data.text) : '') },
-        series: [{ type: 'treemap', data: top, roam: false, nodeClick: false, breadcrumb: { show: false }, width: '100%', height: '100%', top: 0, left: 0,
-          label: { show: true, color: t.ink, fontFamily: t.mono, fontSize: 10, formatter: (p) => p.name + (p.data && p.data.text ? '\n' + p.data.text : '') },
-          upperLabel: { show: groups.size > 0, height: 16, color: t.muted, fontFamily: t.mono, fontSize: 10 },
-          itemStyle: { borderColor: t.surface, borderWidth: 1, gapWidth: 1 },
-          levels: [{ itemStyle: { borderColor: t.border, borderWidth: 1, gapWidth: 2 } }, { itemStyle: { gapWidth: 1 }, colorSaturation: [0.35, 0.6] }] }] };
-    }
-    const BUILD = { line: (d, t) => line(d, t, 'line'), area: (d, t) => line(d, t, 'area'), waterfall, histogram, scatter, candlestick, donut, treemap,
+    const BUILD = { candlestick,
       surface: (d, t, s, view) => surfaceOption(d, t, view || 'heatmap') };
     function panelOption(kind, data, tokens, size, view) {
       const b = BUILD[kind];
@@ -36258,24 +36125,100 @@ var yo={},mo={};var xo,_o=function(){function t(t,e,n){var i=this;this._sleepAft
       if (option) { fix(option.tooltip); (Array.isArray(option.series) ? option.series : []).forEach((s) => fix(s && s.tooltip)); }
       return option;
     }
-    return { "PANEL_KINDS": PANEL_KINDS, "escapeTip": escapeTip, "panelCompact": panelCompact, "panelLineCompact": panelLineCompact, "panelTokens": panelTokens, "labelFit": labelFit, "panelOption": panelOption, "elementTooltips": elementTooltips };
+    return { "PANEL_KINDS": PANEL_KINDS, "escapeTip": escapeTip, "panelCompact": panelCompact, "panelLineCompact": panelLineCompact, "panelTokens": panelTokens, "panelOption": panelOption, "elementTooltips": elementTooltips };
+  })();
+  /* ---- src/drishti_chart-panels-visual.js ---- */
+  __m["src/drishti_chart-panels-visual.js"] = (function () {
+    var panelCompact = __m["src/drishti_chart-panels.js"].panelCompact, panelLineCompact = __m["src/drishti_chart-panels.js"].panelLineCompact;
+    const num = (v) => typeof v === 'number' && isFinite(v);
+    const table = (names, rows) => ({ columns: names.map((name) => ({ name })), rows, meta: {} });
+    const ev = (r) => (r && r.ev !== undefined && r.ev !== null ? { ev: String(r.ev) } : {});
+    const lineOf = (type) => (d) => {
+      const x = d.x || [], src = d.series || [], names = [];
+      src.forEach((q, i) => { let n = String(q.label === undefined || q.label === null ? 'series ' + (i + 1) : q.label); while (names.includes(n)) { n += ' '; } names.push(n); });
+      const looks = {}, tones = {};
+      src.forEach((q, i) => { if (q.mark || q.axis === 'right') { looks[names[i]] = { mark: q.mark, axis: q.axis }; } if (q.tone) { tones[names[i]] = q.tone; } });
+      const bars = src.some((q) => q.mark === 'bar'), evs = [];
+      src.forEach((q, si) => x.forEach((_, i) => {
+        const e = Array.isArray(q.ev) ? q.ev[i] : Array.isArray(d.ev) ? d.ev[i] : null;
+        if (e !== null && e !== undefined) { evs.push(Object.assign({ name: String(x[i]), at: i, s: si, i, ev: String(e), series: q.label }, Array.isArray(d.set) && d.set[i] ? { set: d.set[i] } : {})); }
+      }));
+      return { spec: { type, wells: { axis: ['x'], values: names }, format: { legend: 'none', series: looks, tones, step: d.step ? true : undefined, markAt: d.mark, valueAxis: { scale: type !== 'area' && !bars },
+          limit: num(d.limit) ? { value: d.limit, label: d.limitLabel } : undefined } },
+        res: table(['x'].concat(names), x.map((v, i) => [v].concat(src.map((q) => { const y = (q.values || [])[i]; return num(y) ? y : null; })))), evs };
+    };
+    function labelFit(steps, size) {
+      const w = (size && size.width) || 800, h = (size && size.height) || 360, band = Math.max(1, (w - 64) / Math.max(1, steps.length));
+      const long = steps.reduce((m, s) => Math.max(m, String(s.text == null ? '' : s.text).length), 0) * 6.4;
+      return band >= long + 6 ? { mode: 'flat', top: 18 } : band >= 14 && long + 10 <= h * 0.4 ? { mode: 'up', top: Math.ceil(long) + 12 } : { mode: 'none', top: 18 };
+    }
+    const ADAPT = {
+      line: lineOf('line'),
+      area: lineOf('area'),
+      donut(d) {
+        const bars = (d.bars || []).filter((b) => num(b.value));
+        return { spec: { type: 'donut', wells: { axis: ['label'], values: ['value'] }, format: { legend: 'none', total: d.total || '', texts: Object.fromEntries(bars.map((b) => [b.label, b.text])) } },
+          res: table(['label', 'value'], bars.map((b) => [b.label, Math.abs(b.value)])), evs: bars.map((b) => ({ name: b.label, at: d.bars.indexOf(b) })) };
+      },
+      waterfall(d, env) {
+        const src = d.steps || [], t = env.t || {}, fit = labelFit(src, env.size), ends = src.flatMap((x) => (x.total ? [x.value] : [x.from, x.to])), lo = Math.min(...ends), hi = Math.max(...ends), range = {};
+        if (lo > 0 && hi - lo < 0.5 * hi) { range.min = Math.max(0, lo - (hi - lo) * 0.6); } else if (hi < 0 && hi - lo < 0.5 * -lo) { range.max = Math.min(0, hi + (hi - lo) * 0.6); }
+        const steps = src.map((x) => ({ label: x.label, from: x.from, to: x.to, delta: x.value, total: !!x.total, text: x.text, colour: (x.tone && env.toneColour(x.tone)) || (x.tone ? t.link : x.total ? t.muted : x.value < 0 ? t.bad : t.ok) }));
+        return { spec: { type: 'waterfall', wells: { axis: ['label'], values: ['value'] }, format: { axisTitles: { x: '', y: d.unit || '' }, steps, fit: Object.assign({ many: src.length > 6 }, fit), range } },
+          res: table(['label', 'value'], src.map((x) => [x.label, x.value])), evs: src.map((x, i) => Object.assign({ name: x.label, at: i, s: 0, i }, ev(x), x.set ? { set: x.set } : {})) };
+      },
+      histogram(d) {
+        const bins = d.bins || [], n = bins.length;
+        const at = (v) => { const k = Math.max(0, bins.findIndex((b, i) => v < b.to || i === n - 1)), b = bins[k] || {}, w = b.to - b.from; return Math.max(-0.5, Math.min(n - 0.5, k - 0.5 + (w ? (v - b.from) / w : 0.5))); };   // a marker's place on the bins' category axis
+        const markers = n ? (d.markers || []).filter((m) => num(m.value)).map((m) => ({ at: at(m.value), tone: m.tone, text: (m.label ? m.label + ' ' : '') + m.text })) : [];
+        return { spec: { type: 'histogram', wells: { axis: [], values: [] }, format: { axisTitles: { x: d.unit || '', y: '' }, markers: markers.length ? markers : undefined } },
+          res: table(['bin', 'count', 'from', 'to'], bins.map((b) => [b.label || String(b.from), b.count, b.from, b.to])), evs: [] };
+      },
+      scatter(d) {
+        const pts = d.points || [], X = d.xLabel || 'x', Y = d.yLabel && d.yLabel !== X ? d.yLabel : (d.yLabel || 'y') + ' ', groups = [];
+        pts.forEach((q) => { if (!groups.includes(q.group || '')) { groups.push(q.group || ''); } });
+        const multi = groups.length > 1, name = (q, n) => q.label || q.group || String(n + 1), rows = pts.map((q, n) => [q.x, q.y, num(q.size) ? q.size : 0, name(q, n), q.group || '']);
+        return { spec: { type: d.sized ? 'bubble' : 'scatter', wells: { x: [X], y: [Y], size: d.sized ? ['size'] : [], details: ['name'], legend: multi ? ['group'] : [] },
+          format: { texts: pts.map((q) => [q.xText, q.yText]), labels: pts.length <= 24 } },
+          res: table([X, Y, 'size', 'name', 'group'], rows), evs: pts.map((q, n) => { const g = multi ? groups.indexOf(q.group || '') : 0;
+            return Object.assign({ name: name(q, n), at: n, s: g, i: pts.slice(0, n).filter((o) => !multi || (o.group || '') === (q.group || '')).length }, ev(q), q.set ? { set: q.set } : {}, q.link ? { link: q.link } : {}); }) };
+      },
+      treemap(d) {
+        const cells = d.cells || [], grouped = cells.some((c) => c.group !== undefined && c.group !== null);
+        const rows = cells.map((c) => [grouped ? (c.group === undefined || c.group === null ? c.label : c.group) : c.label, c.label, Math.max(0, c.value), c.tone ? (c.tone === 'pos' ? 'ok' : 'neg') : null]);
+        return { spec: { type: 'treemap', wells: { axis: grouped ? ['group', 'label'] : ['label'], values: ['value'] }, tone: 'tone', format: { texts: Object.fromEntries(cells.map((c) => [c.label, c.text])) } },
+          res: table(['group', 'label', 'value', 'tone'], rows), evs: cells.map((c, i) => Object.assign({ name: c.label, at: i }, ev(c), c.set ? { set: c.set } : {})) };
+      }
+    };
+    const VIA_REPORT = Object.freeze(Object.keys(ADAPT));
+    function panelVisualOf(kind, data, env) {
+      const a = ADAPT[kind];
+      if (!a) { throw new Error('no report visual for panel kind ' + kind + ' (' + VIA_REPORT.join(', ') + ')'); }
+      const out = a(data || {}, env || {});
+      out.spec = Object.assign({ id: 'panel', title: '' }, out.spec);
+      return out;
+    }
+    function panelReportEnv(t, size, kind) {
+      const tokens = Object.assign({ 'surface-2': t['bg-2'] }, t);
+      const tones = { ok: t.ok, bad: t.bad, pos: t.pos, neg: t.neg, warn: t.warn, accent: t.accent, link: t.link };
+      return { size, t: tokens, palette: [t.link, t.accent, t.ok, t.neg, t.warn, t.bad, t.muted, t.ink], numFmt: () => null, label: (f) => f,
+        compact: kind === 'line' || kind === 'area' ? panelLineCompact : panelCompact, fmt: (v) => (v === null || v === undefined ? '–' : num(v) ? panelCompact(v) : String(v)), toneColour: (w) => tones[w] || null };
+    }
+    return { "labelFit": labelFit, "VIA_REPORT": VIA_REPORT, "panelVisualOf": panelVisualOf, "panelReportEnv": panelReportEnv };
   })();
   /* ---- src/drishti_chart-panel-draw.js ---- */
   __m["src/drishti_chart-panel-draw.js"] = (function () {
     var need = __lib("drishti-kernel").need;
     var panelOption = __m["src/drishti_chart-panels.js"].panelOption, panelTokens = __m["src/drishti_chart-panels.js"].panelTokens;
+    var VIA_REPORT = __m["src/drishti_chart-panels-visual.js"].VIA_REPORT, panelVisualOf = __m["src/drishti_chart-panels-visual.js"].panelVisualOf, panelReportEnv = __m["src/drishti_chart-panels-visual.js"].panelReportEnv;
     const panelOf = (el) => { const p = el.closest('.pnl'); return p ? p.getAttribute('data-panel') : null; };
+    function markOf(evs, p) {
+      const all = evs || [], named = all.filter((x) => x.name === p.name);
+      return named.find((x) => x.s === p.seriesIndex && x.i === p.dataIndex) || named[0] || all.find((x) => x.s === (p.seriesIndex || 0) && x.i === p.dataIndex) || null;     // a custom series' mark has no name: its place is its series and position
+    }
     function pointOf(kind, d, p) {
       if (!d || !p) { return null; }
       const i = p.dataIndex;
-      if (kind === 'line' || kind === 'area') {
-        const s = (d.series || [])[p.seriesIndex] || {};
-        const ev = Array.isArray(s.ev) ? s.ev[i] : Array.isArray(d.ev) ? d.ev[i] : null;
-        if (ev === null || ev === undefined) { return null; }
-        const out = { ev: String(ev), series: s.label };
-        if (Array.isArray(d.set) && d.set[i]) { out.set = d.set[i]; }
-        return out;
-      }
       if (kind === 'surface') {                                           // a heatmap cell: the engine's datum is [column, row, value]
         const v = Array.isArray(p.data) ? p.data : p.data && p.data.value, row = Array.isArray(v) && Array.isArray(d.ev) ? d.ev[v[1]] : null;
         const ev = Array.isArray(row) ? row[v[0]] : null;
@@ -36332,6 +36275,7 @@ var yo={},mo={};var xo,_o=function(){function t(t,e,n){var i=this;this._sleepAft
         }
         if (kind === 'surface') { await this.surface(E, el, t, el.getAttribute('data-view') || 'heatmap'); return; }
         if (kind === 'graph') { await this.graph(el, data || {}); return; }
+        if (VIA_REPORT.includes(kind)) { await this.viaReport(E, el, t, kind, data || {}); return; }
         try {
           const c = E.getInstanceByDom(el) || E.init(el, null, { renderer: 'svg' });
           c.setOption(panelOption(kind, data || {}, t, { width: el.clientWidth || 800, height: el.clientHeight || 360 }), true);
@@ -36346,6 +36290,26 @@ var yo={},mo={};var xo,_o=function(){function t(t,e,n){var i=this;this._sleepAft
             });
           }
         } catch (e) { this.broken(E, el); }
+      }
+      async viaReport(E, el, t, kind, data) {
+        try {
+          if (!this.o.report) { throw new Error('no report part'); }
+          const R = await this.o.report(), env = panelReportEnv(t, { width: el.clientWidth || 800, height: el.clientHeight || 360 }, kind), v = panelVisualOf(kind, data, env), built = R.reportOption(v.spec, v.res, env);
+          if (!built || !built.option) { this.broken(E, el); return; }
+          const c = E.getInstanceByDom(el) || E.init(el, null, { renderer: 'svg' });
+          c.setOption(built.option, true);
+          el.__evs = v.evs;
+          el.__markAt = (p) => { const m = markOf(el.__evs, p); return m ? m.at : -1; };     // where the mark is in the panel's own list (bars, points, steps, cells): a views painter fires the mark's effects by it
+          if (!this.all.includes(c)) { this.all.push(c); }
+          if (!el.__clicksR) {
+            el.__clicksR = true;
+            c.on('click', (p) => {
+              const m = markOf(el.__evs, p) || {};
+              if (m.link && m.link.kind && m.link.id) { this.link(m.link, el); }
+              if (m.ev !== undefined && this.o.onPoint) { this.o.onPoint(Object.assign({ ev: m.ev }, m.series !== undefined ? { series: m.series } : {}, m.set ? { set: m.set } : {}), el); }
+            });
+          }
+        } catch (e) { this.broken(E, el, e && /no report part/.test(e.message) ? 'The chart did not load' : undefined); }
       }
       async graph(el, data) {
         if (el.__drishtiGraph && el.__drishtiGraphData === data) { return; }
@@ -36419,6 +36383,7 @@ var yo={},mo={};var xo,_o=function(){function t(t,e,n){var i=this;this._sleepAft
         if (!spec || spec.kind === 'map' || spec.kind === 'surface' || spec.kind === 'graph') { return this.draw(el.parentNode || this.root); }
         const E = await this.o.engine(), c = E.getInstanceByDom(el);
         if (!c) { return this.draw(el.parentNode || this.root); }
+        if (VIA_REPORT.includes(spec.kind)) { return this.viaReport(E, el, this.tokens(), spec.kind, spec.data || {}); }
         c.setOption(panelOption(spec.kind, spec.data || {}, this.tokens(), { width: el.clientWidth || 800, height: el.clientHeight || 360 }), false);
       }
       instances() { return this.live().slice(); }
@@ -36445,7 +36410,7 @@ var yo={},mo={};var xo,_o=function(){function t(t,e,n){var i=this;this._sleepAft
   /* ---- src/drishti_index.js ---- */
   __m["src/drishti_index.js"] = (function () {
 
-    return { "PANEL_KINDS": __m["src/drishti_chart-panels.js"].PANEL_KINDS, "elementTooltips": __m["src/drishti_chart-panels.js"].elementTooltips, "escapeTip": __m["src/drishti_chart-panels.js"].escapeTip, "panelCompact": __m["src/drishti_chart-panels.js"].panelCompact, "panelLineCompact": __m["src/drishti_chart-panels.js"].panelLineCompact, "panelTokens": __m["src/drishti_chart-panels.js"].panelTokens, "labelFit": __m["src/drishti_chart-panels.js"].labelFit, "panelOption": __m["src/drishti_chart-panels.js"].panelOption, "PanelCharts": __m["src/drishti_chart-panel-draw.js"].PanelCharts, "pointOf": __m["src/drishti_chart-panel-draw.js"].pointOf };
+    return { "PANEL_KINDS": __m["src/drishti_chart-panels.js"].PANEL_KINDS, "elementTooltips": __m["src/drishti_chart-panels.js"].elementTooltips, "escapeTip": __m["src/drishti_chart-panels.js"].escapeTip, "panelCompact": __m["src/drishti_chart-panels.js"].panelCompact, "panelLineCompact": __m["src/drishti_chart-panels.js"].panelLineCompact, "panelTokens": __m["src/drishti_chart-panels.js"].panelTokens, "panelOption": __m["src/drishti_chart-panels.js"].panelOption, "PanelCharts": __m["src/drishti_chart-panel-draw.js"].PanelCharts, "pointOf": __m["src/drishti_chart-panel-draw.js"].pointOf, "VIA_REPORT": __m["src/drishti_chart-panels-visual.js"].VIA_REPORT, "labelFit": __m["src/drishti_chart-panels-visual.js"].labelFit, "panelVisualOf": __m["src/drishti_chart-panels-visual.js"].panelVisualOf, "panelReportEnv": __m["src/drishti_chart-panels-visual.js"].panelReportEnv };
   })();
   return Object.freeze(Object.assign({ library: "drishti-chart-panels", version: "4.2.0" }, __m["src/drishti_index.js"]));
 });
@@ -38023,7 +37988,7 @@ var yo={},mo={};var xo,_o=function(){function t(t,e,n){var i=this;this._sleepAft
     function reportTable(res) {
       const names = res.columns.map((c) => c.name);
       const masked = new Set((res.meta && res.meta.masked) || []);
-      const reasons = (res.meta && res.meta.maskReasons) || {};            // column name to the reason word the host registered
+      const reasons = (res.meta && res.meta.maskReasons) || {};
       return { names, rows: res.rows, masked, at: (n) => names.indexOf(n), isMasked: (n) => masked.has(n),
         restricted: (n) => maskText(restrictedValue(reasons[n])) };       // "Restricted (<word>)": what a tooltip and the text alternative say
     }
@@ -38035,6 +38000,7 @@ var yo={},mo={};var xo,_o=function(){function t(t,e,n){var i=this;this._sleepAft
       if (va.gridlines === false) { axis.splitLine = Object.assign({}, axis.splitLine, { show: false }); }
       if (va.gridlines === true) { axis.splitLine = Object.assign({}, axis.splitLine, { show: true }); }
       if (va.show === false) { axis.show = false; }
+      if (va.scale) { axis.scale = true; }                                   // not forced to zero (a rate's line)
       return axis;
     }
     function categoryAxisFormat(axis, f) {
@@ -38172,7 +38138,8 @@ var yo={},mo={};var xo,_o=function(){function t(t,e,n){var i=this;this._sleepAft
       const every = labelEvery(f, s.cats.length);
       const series = [];
       s.series.forEach((sr, si) => {
-        const isLine = type === 'line' || type === 'area' || secondary.has(sr.measure);
+        const sf = (f.series || {})[sr.name] || {}, right = sf.axis === 'right' || secondary.has(sr.measure);       // a panel's own look of one series (format.series): bars, points or an area, on the right axis
+        const isLine = (type === 'line' || type === 'area' || secondary.has(sr.measure)) && sf.mark !== 'bar' && sf.mark !== 'point';
         const own = env.numFmt(sr.measure);
         const base = seriesColour(f, sr.name, sr.measure, env) || (fixed && count === 1 ? fixed : env.palette[si % env.palette.length]);
         const rows = s.tb.rows;
@@ -38183,13 +38150,22 @@ var yo={},mo={};var xo,_o=function(){function t(t,e,n){var i=this;this._sleepAft
           return { value: v, itemStyle: { color: cond || base, opacity: faded ? 0.35 : 1 } };
         });
         series.push({
-          name: sr.name, type: isLine ? 'line' : 'bar', data, yAxisIndex: secondary.has(sr.measure) ? 1 : 0, smooth: !!f.smooth, symbol: 'circle', symbolSize: 5,
-          areaStyle: type === 'area' ? { opacity: hl ? 0.1 : 0.25 } : undefined, stack: (f.stacked || percent) && !isLine || percent && type === 'area' ? 'total' : undefined,
+          name: sr.name, type: sf.mark === 'point' ? 'scatter' : isLine ? 'line' : 'bar', data, yAxisIndex: right ? 1 : 0, smooth: !!f.smooth, symbol: 'circle', symbolSize: sf.mark === 'point' ? 7 : 5,
+          areaStyle: isLine && (type === 'area' && !sf.mark || sf.mark === 'area') ? { opacity: hl ? 0.1 : 0.25 } : undefined, stack: (f.stacked || percent) && !isLine || percent && type === 'area' ? 'total' : undefined,
           lineStyle: { color: base, width: 2, opacity: hl && isLine ? 0.35 : 1 }, emphasis: { focus: 'none' },
           label: { show: !!f.labels, position: labelPosition(f, horizontal), color: t.ink, fontSize: 10, formatter: (p) => (p.dataIndex % every ? '' : percent ? Math.round(p.value * 100) + '%' : own ? env.fmt(p.value, own) : env.compact(p.value)) },   // a label speaks its series' own format
           barMaxWidth: 36
         });
-        if (hl) {                                                                       // the highlighted part over the faded whole
+        const top = series[series.length - 1];
+        if (f.step && isLine) { Object.assign(top, { step: 'end', symbol: 'none' }); }
+        if (f.markAt !== undefined && f.markAt !== null && si === 0 && s.cats.findIndex((c) => String(c) === String(f.markAt)) >= 0) {       // a mark at one x (a panel's `mark`)
+          const mi = s.cats.findIndex((c) => String(c) === String(f.markAt));
+          top.markPoint = { symbol: 'circle', symbolSize: 10, itemStyle: { color: (env.toneColour && env.toneColour('accent')) || t.link }, label: { show: false }, data: [{ coord: [mi, sr.values[mi]] }] };
+        }
+        if (f.limit && typeof f.limit.value === 'number' && si === 0) {                                           // a limit line (a panel's `limit`), dashed in the loss colour, with its words
+          top.markLine = { symbol: 'none', silent: true, lineStyle: { type: 'dashed', color: t.neg }, label: { position: 'insideEndTop', formatter: (f.limit.label || 'limit') + ' ' + env.compact(f.limit.value), color: t.neg, fontSize: 10 }, data: [{ yAxis: f.limit.value }] };
+        }
+        if (hl) {
           const hs = hl.series[si] || { values: [] };
           const vals = s.cats.map((c) => { const i = hl.seen.get(String(c)); return i == null || !hs.values ? null : hs.values[i]; });
           series.push(isLine ? { name: '__highlight', type: 'line', data: vals, smooth: !!f.smooth, symbol: 'circle', symbolSize: 6, lineStyle: { color: base, width: 3 }, itemStyle: { color: base },
@@ -38200,7 +38176,13 @@ var yo={},mo={};var xo,_o=function(){function t(t,e,n){var i=this;this._sleepAft
       const cat = categoryAxisFormat(Object.assign({ type: 'category', data: s.labels, inverse: horizontal, name: (f.axisTitles && f.axisTitles.x) || '' }, reportAxis(t)), f);
       const val = valueAxisFormat(valueAxis(spec, env, s.series[0].measure), f);
       if (percent) { val.max = 1; val.axisLabel = Object.assign({}, val.axisLabel, { formatter: (v) => Math.round(v * 100) + '%' }); }
-      const axes = horizontal ? { xAxis: val, yAxis: cat } : { xAxis: cat, yAxis: type === 'combo' && secondary.size ? [val, valueAxisFormat(valueAxis(spec, env, [...secondary][0]), {})] : val };
+      if (f.limit && typeof f.limit.value === 'number' && !percent) {
+        const L = f.limit.value;
+        val.max = (v) => { const m = Math.max(v.max, L); return m + Math.abs(m - Math.min(v.min, L)) * 0.05; };
+        val.min = (v) => { const m = Math.min(v.min, L); return type === 'area' && m >= 0 ? 0 : m - Math.abs(Math.max(v.max, L) - m) * 0.05; };
+      }
+      const right = type === 'combo' && secondary.size ? valueAxisFormat(valueAxis(spec, env, [...secondary][0]), {}) : series.some((x) => x.yAxisIndex === 1) ? Object.assign({}, val, { scale: true, position: 'right', splitLine: { show: false }, min: undefined, max: undefined }) : null;
+      const axes = horizontal ? { xAxis: val, yAxis: cat } : { xAxis: cat, yAxis: right ? [val, right] : val };
       const legendShown = !!(count > 1 || (spec.wells.legend || []).length) && f.legend !== 'none' && f.legend !== false;
       const option = reportBase(spec, env, { horizontal, legend: legendShown, extra: Object.assign(axes, { series, tooltip: Object.assign(tipOf(spec, env), { trigger: 'axis', axisPointer: { type: 'shadow' }, formatter: tip(env, s) }) }) });
       if (legendShown) { legendAt(option, f); }
@@ -38256,7 +38238,7 @@ var yo={},mo={};var xo,_o=function(){function t(t,e,n){var i=this;this._sleepAft
         tooltip: Object.assign(tipOf(spec, env), { trigger: 'axis', axisPointer: { type: 'shadow' } }) } });
       if (legendShown) { legendAt(option, f); }
       const first = parts[0];
-      const rawOf = new Map();                                              // the marks are the categories of every small chart
+      const rawOf = new Map();
       parts.forEach((s) => s.labels.forEach((l, j) => { if (!rawOf.has(l)) { rawOf.set(l, s.cats[j]); } }));
       const marks = reportMarks(first.axis, { tb, axis: first.axis, cats: allCats.map((l) => rawOf.get(l)), labels: allCats, series: [] }, env);
       const words = env.label ? env.label(split) : split;
@@ -38276,43 +38258,49 @@ var yo={},mo={};var xo,_o=function(){function t(t,e,n){var i=this;this._sleepAft
       const lab = LABEL_STYLE(env)[f.labelStyle || 'name-percent'];
       const option = reportBase(spec, env, {
         legend: f.legend !== 'none', extra: {
-          tooltip: Object.assign(tipOf(spec, env), { trigger: 'item', formatter: (p) => p.name + ': ' + fmtOf(env, s.tb, sr.measure)(p.value) + ' (' + (total ? Math.round(100 * p.value / total) : 0) + '%)' }),
+          tooltip: Object.assign(tipOf(spec, env), { trigger: 'item', formatter: (p) => p.name + ': ' + (f.texts && f.texts[p.name] !== undefined ? f.texts[p.name] : fmtOf(env, s.tb, sr.measure)(p.value)) + ' (' + (total ? Math.round(100 * p.value / total) : 0) + '%)' }),
           series: [{ type: 'pie', radius: spec.type === 'donut' ? ['45%', '70%'] : [0, '70%'], center: ['50%', '45%'], data, label: { show: !!f.labels, color: env.t.ink, fontSize: 10, formatter: lab }, itemStyle: { borderColor: env.t.surface, borderWidth: 1 } }]
         }
       });
       if (f.legend !== 'none') { legendAt(option, f); }
+      if (f.total) { option.title = { text: f.total, left: 'center', top: '40%', textStyle: { color: env.t.ink, fontSize: 13, fontWeight: 600 } }; }   // a donut's figure in its hole (a panel's: the server's words)
       return { option, marks: reportMarks(s.axis, s, env) };
     }
     function waterfall(spec, res, env) {
-      const f = spec.format || {};
-      const t = env.t;
-      const s = reportSeries(spec, res, []);
+      const f = spec.format || {}, t = env.t, s = reportSeries(spec, res, []), fit = f.fit;
       if (!s.cats.length) { return empty(); }
       const sr = s.series[0];
-      const steps = [];
-      let run = 0;
-      sr.values.forEach((v, i) => { const d = typeof v === 'number' ? v : 0; steps.push({ label: s.labels[i], from: run, to: run + d, delta: d }); run += d; });
-      steps.push({ label: 'Total', from: 0, to: run, delta: run, total: true });
+      let steps = f.steps, run = 0;
+      if (!steps) {
+        steps = [];
+        sr.values.forEach((v, i) => { const d = typeof v === 'number' ? v : 0; steps.push({ label: s.labels[i], from: run, to: run + d, delta: d }); run += d; });
+        steps.push({ label: 'Total', from: 0, to: run, delta: run, total: true });
+      }
+      const pick = (x) => x.colour || (x.total ? t.link : x.delta >= 0 ? t.pos : t.neg), mode = fit ? fit.mode : 'none';
       const item = (params, api) => {
-        const i = api.value(0), a = api.coord([i, api.value(1)]), b = api.coord([i, api.value(2)]);
-        const w = api.size([1, 0])[0] * 0.6;
-        return { type: 'rect', shape: { x: a[0] - w / 2, y: Math.min(a[1], b[1]), width: w, height: Math.max(1, Math.abs(a[1] - b[1])) }, style: api.style({ fill: steps[i].total ? t.link : steps[i].delta >= 0 ? t.pos : t.neg }) };
+        const i = api.value(0), x = steps[i], a = api.coord([i, api.value(1)]), b = api.coord([i, api.value(2)]), top = Math.min(a[1], b[1]), w = Math.min(fit ? 46 : 1e9, api.size([1, 0])[0] * 0.6), up = mode === 'up';
+        const kids = [{ type: 'rect', shape: { x: a[0] - w / 2, y: top, width: w, height: Math.max(1, Math.abs(a[1] - b[1])) }, style: api.style({ fill: pick(x) }) }];
+        if (mode !== 'none') { kids.push(Object.assign({ type: 'text', style: { text: x.text, x: up ? 0 : a[0], y: up ? 0 : top - 3, textAlign: up ? 'left' : 'center', textVerticalAlign: up ? 'middle' : 'bottom', fill: t.muted, font: '10px ' + t.mono } }, up ? { x: a[0], y: top - 3, rotation: -Math.PI / 2 } : {})); }
+        return { type: 'group', children: kids };
       };
-      const option = reportBase(spec, env, {
+      const ax = reportAxis(t), option = reportBase(spec, env, {
         legend: false, extra: {
-          xAxis: Object.assign({ type: 'category', data: steps.map((x) => x.label) }, reportAxis(t)), yAxis: valueAxis(spec, env, sr.measure),
-          tooltip: Object.assign(tipOf(spec, env), { trigger: 'item', formatter: (p) => { const x = steps[p.value[0]]; return x.label + '\n' + (x.total ? 'Total ' : 'Change ') + fmtOf(env, s.tb, sr.measure)(x.delta); } }),
-          series: [{ type: 'custom', renderItem: item, data: steps.map((x, i) => [i, x.from, x.to]), encode: { x: 0, y: [1, 2] }, label: { show: !!f.labels, position: 'top' } }]
+          xAxis: Object.assign({ type: 'category', data: steps.map((x) => x.label) }, ax, { axisLabel: Object.assign({}, ax.axisLabel, fit ? { interval: 0, rotate: fit.many ? 30 : 0 } : {}) }),
+          yAxis: Object.assign(valueAxis(spec, env, sr.measure), f.range),
+          tooltip: Object.assign(tipOf(spec, env), { trigger: 'item', formatter: (p) => { const x = steps[p.value[0]]; return x.label + '\n' + (x.total ? 'Total ' : 'Change ') + (x.text !== undefined ? x.text : fmtOf(env, s.tb, sr.measure)(x.delta)) + (fit && !x.total ? '\nrunning total ' + env.compact(x.to) : ''); } }),
+          series: [Object.assign({ type: 'custom', renderItem: item, data: steps.map((x, i) => [i, x.from, x.to]), encode: { x: 0, y: [1, 2] }, label: { show: !!f.labels, position: 'top' } }, fit ? { clip: true } : {})]
         }
       });
+      if (fit) { option.grid = Object.assign({}, option.grid, { top: fit.top, bottom: fit.many ? 58 : 30 }); }
       return { option, marks: reportMarks(s.axis, s, env) };
     }
     function treemap(spec, res, env) {
-      const tb = reportTable(res);
+      const tb = reportTable(res), f0 = spec.format || {};
       const axes = spec.wells.axis || [];
       const m = spec.wells.values[0], mi = tb.at(m);
       const cols = axes.map((a) => tb.at(a));
       if (!tb.rows.length) { return empty(); }
+      const tone = toneOf(spec, env, tb), colour = (r) => (tone(r) ? { itemStyle: { color: tone(r) } } : {});
       const roots = new Map();
       tb.rows.forEach((r) => {
         const v = typeof r[mi] === 'number' ? Math.max(r[mi], 0) : 0;
@@ -38320,17 +38308,18 @@ var yo={},mo={};var xo,_o=function(){function t(t,e,n){var i=this;this._sleepAft
         if (!roots.has(k0)) { roots.set(k0, { name: k0, raw: r[cols[0]], value: 0, children: [] }); }
         const node = roots.get(k0);
         node.value += v;
-        if (cols.length > 1) { node.children.push({ name: String(r[cols[1]]), raw: r[cols[1]], value: v }); }
+        if (cols.length > 1) { node.children.push(Object.assign({ name: String(r[cols[1]]), raw: r[cols[1]], value: v }, colour(r))); } else { Object.assign(node, colour(r)); }
       });
-      const data = [...roots.values()].map((n) => (cols.length > 1 ? n : { name: n.name, value: n.value, raw: n.raw }));
-      const f = fmtOf(env, tb, m);
+      const data = [...roots.values()].map((n) => (cols.length > 1 ? n : { name: n.name, value: n.value, raw: n.raw, itemStyle: n.itemStyle }));
+      const f = fmtOf(env, tb, m), say = (n, v) => (f0.texts && f0.texts[n] !== undefined ? f0.texts[n] : f(v));       // a panel's own words of a figure (format.texts, by name)
       const items = data.map((n) => ({ value: n.raw !== undefined ? n.raw : n.name, label: n.name, text: n.name + ': ' + f(n.value) }));
       const option = reportBase(spec, env, {
         legend: false, extra: {
-          tooltip: Object.assign(tipOf(spec, env), { formatter: (p) => p.name + ': ' + f(p.value) }),
+          tooltip: Object.assign(tipOf(spec, env), { formatter: (p) => p.name + ': ' + say(p.name, p.value) }),
           series: [{ type: 'treemap', data, roam: false, nodeClick: false, breadcrumb: { show: false }, label: { color: env.t.ink, fontSize: 11 }, itemStyle: { borderColor: env.t.surface, borderWidth: 1 }, levels: [{ itemStyle: { borderWidth: 2, borderColor: env.t.surface, gapWidth: 2 } }] }]
         }
       });
+      if (f0.texts) { option.series[0].label.formatter = (p) => p.name + '\n' + say(p.name, p.value); }
       return { option, marks: { field: axes[0], items, byName: (n) => items.find((x) => x.label === n) } };
     }
     function hue(f, m, env, vm) {
@@ -38346,7 +38335,7 @@ var yo={},mo={};var xo,_o=function(){function t(t,e,n){var i=this;this._sleepAft
       const xf = spec.wells.axis[0], yf = spec.wells.legend[0], m = spec.wells.values[0];
       const xi = tb.at(xf), yi = tb.at(yf), mi = tb.at(m);
       if (!tb.rows.length) { return empty(); }
-      const xs = [], ys = [], rowOf = (r) => (yi >= 0 ? String(r[yi]) : '');            // without a second field the grid is one row
+      const xs = [], ys = [], rowOf = (r) => (yi >= 0 ? String(r[yi]) : '');
       tb.rows.forEach((r) => { if (xs.indexOf(String(r[xi])) < 0) { xs.push(String(r[xi])); } if (ys.indexOf(rowOf(r)) < 0) { ys.push(rowOf(r)); } });
       const vals = tb.rows.map((r) => [xs.indexOf(String(r[xi])), ys.indexOf(rowOf(r)), r[mi]]);
       const nums = vals.map((v) => v[2]).filter((v) => typeof v === 'number');
@@ -38375,16 +38364,19 @@ var yo={},mo={};var xo,_o=function(){function t(t,e,n){var i=this;this._sleepAft
       const nameOf = (r, n) => (di >= 0 ? String(r[di]) : gi >= 0 ? String(r[gi]) : String(n + 1));
       const groups = [];                                                  // `by`: one series, one palette colour per member, in the order they come
       if (gi >= 0) { tb.rows.forEach((r) => { if (groups.indexOf(String(r[gi])) < 0) { groups.push(String(r[gi])); } }); }
-      const point = (r, n) => ({ name: nameOf(r, n), value: [r[xi], r[yi]], symbolSize: si >= 0 ? 8 + 28 * Math.sqrt(Math.abs(Number(r[si]) || 0) / maxS) : 10 });
+      const f0 = spec.format || {}, tx = f0.texts || [];                    // a panel's own words of each point's two figures (format.texts, by row)
+      const point = (r, n) => ({ name: nameOf(r, n), value: [r[xi], r[yi]], tx: tx[n], symbolSize: si >= 0 ? 8 + 28 * Math.sqrt(Math.abs(Number(r[si]) || 0) / maxS) : 10 });
       const lab = { formatter: (v) => env.compact(v), color: t.muted, fontSize: 10 };
-      const series = gi < 0 ? [{ type: 'scatter', data: tb.rows.map(point), itemStyle: { color: env.palette[0], opacity: 0.8 } }]
-        : groups.map((g, k) => ({ type: 'scatter', name: g, data: tb.rows.filter((r) => String(r[gi]) === g).map(point), itemStyle: { color: env.palette[k % env.palette.length], opacity: 0.8 } }));
+      const pl = f0.labels ? { label: { show: true, position: 'right', color: t.muted, fontSize: 9, formatter: (p) => p.name } } : {};
+      const of = (g) => tb.rows.map((r, n) => [r, n]).filter(([r]) => gi < 0 || String(r[gi]) === g).map(([r, n]) => point(r, n));
+      const series = gi < 0 ? [Object.assign({ type: 'scatter', data: of(), itemStyle: { color: env.palette[0], opacity: 0.8 } }, pl)]
+        : groups.map((g, k) => Object.assign({ type: 'scatter', name: g, data: of(g), itemStyle: { color: env.palette[k % env.palette.length], opacity: 0.8 } }, pl));
       const option = reportBase(spec, env, {
         legend: groups.length > 1, extra: {
           xAxis: Object.assign({ type: 'value', name: xm, nameLocation: 'middle', nameGap: 26 }, reportAxis(t), { axisLabel: lab }),
           yAxis: Object.assign({ type: 'value', name: ym }, reportAxis(t), { axisLabel: lab }),
           grid: { left: 8, right: 16, top: 24, bottom: groups.length > 1 ? 56 : 34, containLabel: true },
-          tooltip: Object.assign(tipOf(spec, env), { formatter: (p) => p.name + '\n' + xm + ': ' + fx(p.value[0]) + '\n' + ym + ': ' + fy(p.value[1]) }),
+          tooltip: Object.assign(tipOf(spec, env), { formatter: (p) => p.name + '\n' + xm + ': ' + (p.data.tx ? p.data.tx[0] : fx(p.value[0])) + '\n' + ym + ': ' + (p.data.tx ? p.data.tx[1] : fy(p.value[1])) }),
           series: series
         }
       });
@@ -38474,7 +38466,7 @@ var yo={},mo={};var xo,_o=function(){function t(t,e,n){var i=this;this._sleepAft
       const f = spec.format || {};
       const fi = tb.at('from');
       const bands = tb.rows.map((r) => String(r[bi]));
-      const labels = tb.rows.map((r) => (fi >= 0 && typeof r[fi] === 'number' ? env.compact(r[fi]) : String(r[bi])));          // the axis names where a bar starts; the tip says the whole band
+      const labels = tb.rows.map((r) => (fi >= 0 && typeof r[fi] === 'number' ? env.compact(r[fi]) : String(r[bi])));
       const lab = { color: t.muted, fontFamily: t.mono, fontSize: 10, hideOverlap: true };
       const option = reportBase(spec, env, {
         legend: false, extra: {
@@ -38485,6 +38477,10 @@ var yo={},mo={};var xo,_o=function(){function t(t,e,n){var i=this;this._sleepAft
           series: [{ type: 'bar', data: tb.rows.map((r) => r[ci]), barCategoryGap: '4%', itemStyle: { color: env.palette[0] }, label: { show: !!f.labels, position: 'top', color: t.ink, fontSize: 10 } }]
         }
       });
+      if (f.markers) {
+        option.series[0].markLine = { symbol: 'none', silent: true, data: f.markers.map((m, i) => { const c = (env.toneColour && env.toneColour(m.tone || 'accent')) || t.link;
+          return { xAxis: m.at, lineStyle: { color: c, type: 'dashed', width: 1.5 }, label: { formatter: m.text, color: c, fontSize: 10, position: i % 2 ? 'insideEndBottom' : 'insideEndTop' } }; }) };
+      }
       return { option, marks: noMarks() };
     }
     function outlierValues(v) {
@@ -38668,7 +38664,7 @@ var yo={},mo={};var xo,_o=function(){function t(t,e,n){var i=this;this._sleepAft
       host.appendChild(live);
       const openMark = (m, x, y) => { if (env.interactive && env.onMark && m) { env.onMark({ visual: spec.id, field: state.marks.field, value: m.value, label: m.label }, { x, y, el: box }); } };
       const markOf = (p) => (p.name ? state.marks.byName(p.name) : null) || state.marks.items[p.seriesType === 'heatmap' || p.seriesType === 'custom' ? (p.value || [])[0] : p.dataIndex];
-      if (env.onHover) {                                                                // a tooltip page: the hovered mark, after a short pause
+      if (env.onHover) {
         chart.on('mouseover', (p) => {
           const m = markOf(p), ev = p.event && p.event.event;
           if (m) { env.onHover({ visual: spec.id, field: state.marks.field, value: m.value, label: m.label }, { x: ev ? ev.clientX : 0, y: ev ? ev.clientY : 0, el: box }); }
@@ -38729,7 +38725,7 @@ var yo={},mo={};var xo,_o=function(){function t(t,e,n){var i=this;this._sleepAft
       return { dispose() { c.dispose(); }, resize() { c.resize(); } };
     }
     const ISO_REGION = /^([A-Za-z]{2})-[A-Za-z0-9]{1,3}$/;
-    const mapLevel = {};                                    // visual id -> the iso3 of the country its map has opened; null: the world
+    const mapLevel = {};
     function place(G, w, raw) {
       if (raw == null) { return null; }
       const s = String(raw).trim();
@@ -38759,7 +38755,7 @@ var yo={},mo={};var xo,_o=function(){function t(t,e,n){var i=this;this._sleepAft
       const nameOf = (r) => (di >= 0 ? String(r[di]) : r[lat] + ', ' + r[lon]);
       const g = env.geo.option({ level: 'world', geo: w, t: env.t, items: [], numText: (v) => env.compact(v),
         bubbles: pts.map((r) => ({ lon: r[lon], lat: r[lat], value: Math.abs(Number(r[o.mi]) || 0), name: nameOf(r), text: o.text(r[o.mi]) })) });
-      g.series = g.series.filter((x) => x.name !== 'places');                      // the shapes alone under the points: no country is a mark here
+      g.series = g.series.filter((x) => x.name !== 'places');
       g.geo.silent = true;
       const bub = g.series.find((x) => x.name === 'bubbles');
       if (bub) { bub.itemStyle = { color: env.palette[0], opacity: 0.8 }; }
@@ -38774,7 +38770,7 @@ var yo={},mo={};var xo,_o=function(){function t(t,e,n){var i=this;this._sleepAft
       const li = tb.at(loc);
       const drill = f.drill !== false;
       if (!(spec.id in mapLevel)) { mapLevel[spec.id] = startLevel(G, w, spec); }
-      const level = mapLevel[spec.id];                       // an iso3, or null for the world
+      const level = mapLevel[spec.id];
       const parsed = tb.rows.map((r) => ({ raw: r[li], p: place(G, w, r[li]), v: typeof r[mi] === 'number' ? r[mi] : null })).filter((x) => x.raw != null);
       const missing = parsed.filter((x) => !x.p).map((x) => String(x.raw));
       const sel = selectedOf(env, spec);
@@ -38818,7 +38814,7 @@ var yo={},mo={};var xo,_o=function(){function t(t,e,n){var i=this;this._sleepAft
         marks.pick = (mark) => {
           if (!drill || !mark) { return false; }
           mapLevel[spec.id] = mark.iso;
-          const selects = mark.value != null && env.interactive && env.onMark;          // a selection redraws the visual itself; otherwise redraw here
+          const selects = mark.value != null && env.interactive && env.onMark;
           if (!selects) { redraw(); }
           return !selects;
         };
@@ -38850,7 +38846,7 @@ var yo={},mo={};var xo,_o=function(){function t(t,e,n){var i=this;this._sleepAft
         if (!items.length) { host.appendChild(make(doc, 'p', clsOf(env, 'note'), { 'data-map-noregions': level }, 'No figures at region level for ' + (country ? country.name : level) + ': the location field holds countries, not their regions.')); }
       }).catch(() => {
         if (dead) { return; }
-        mapLevel[spec.id] = null;                             // a country with no region file: back to the world, and say so
+        mapLevel[spec.id] = null;
         redraw();
         host.appendChild(make(doc, 'p', clsOf(env, 'note'), { 'data-map-noregions': level }, 'No regions are available for ' + (country ? country.name : level) + '.'));
       });
@@ -39059,12 +39055,12 @@ var yo={},mo={};var xo,_o=function(){function t(t,e,n){var i=this;this._sleepAft
       if (held.length) { masked.add(y[0]); if (held[0].reason) { reasons[y[0]] = held[0].reason; } }
       const meta = masked.size ? { masked: Array.from(masked), maskReasons: reasons } : {};
       const res = { columns: names.map((n) => ({ name: n })), rows: table, meta };
-      if (d.highlight && at(d.highlight) >= 0 && values.length) {              // the part of the first figure that belongs to the linked selection, over the faded whole
+      if (d.highlight && at(d.highlight) >= 0 && values.length) {
         const hi = at(d.highlight), mi = at(values[0]);
         res.highlight = { columns: res.columns, rows: table.map((r) => names.map((n, i) => (i === mi ? r[hi] : wells.secondary.indexOf(n) >= 0 || values.indexOf(n) >= 0 ? null : r[i]))), meta };
       }
       const format = { stacked: d.stack === 'sum', percent: d.stack === 'percent', axisTitles: { x: d.xLabel || '', y: d.yLabel || '' }, sort: type === 'funnel' ? 'none' : undefined, labels: type === 'funnel' || d.labels === true ? true : undefined, smooth: d.smooth === true ? true : undefined };
-      LOOKS.forEach((k) => { if (d[k] !== undefined && d[k] !== null) { format[k] = d[k]; } });         // Rachana 1.8 (SPEC 2.16.7): the looks, named as the format names them
+      LOOKS.forEach((k) => { if (d[k] !== undefined && d[k] !== null) { format[k] = d[k]; } });
       const spec = { id: o.id || 'chart', type: reportType(d), title: o.title || '', wells, format, tone: d.toneBy || undefined };
       let selected = null;
       if (d.selected && at(d.selected) >= 0 && d.x && at(d.x) >= 0) {
@@ -51169,7 +51165,7 @@ var yo={},mo={};var xo,_o=function(){function t(t,e,n){var i=this;this._sleepAft
             this.panelCharts = new C.PanelCharts(this.host, { engine: () => this.engine(),
               tokensFrom: () => this.root, onLink: (l) => this.openLink(l), onPlaces: (el, places, note) => { if (typeof el.__dvPlaces === 'function') { el.__dvPlaces(places, note); } },
               interactOf: (el) => { const pn = el.closest('[data-panel]'), p = pn && this.panelOf(pn.getAttribute('data-panel')); return p ? p.interact : null; },
-              onPoint: (m, el) => { const pn = el.closest('[data-panel]'); this.emit('point', Object.assign({ panel: pn ? pn.getAttribute('data-panel') : null }, m)); }, geo: typeof o.geo === 'function' ? o.geo : () => this.geoHelper(), gl: typeof o.gl === 'function' ? o.gl : () => this.gl3d(), graph: () => this.library('drishti-graph-core') });
+              onPoint: (m, el) => { const pn = el.closest('[data-panel]'); this.emit('point', Object.assign({ panel: pn ? pn.getAttribute('data-panel') : null }, m)); }, geo: typeof o.geo === 'function' ? o.geo : () => this.geoHelper(), gl: typeof o.gl === 'function' ? o.gl : () => this.gl3d(), graph: () => this.library('drishti-graph-core'), report: () => this.library('drishti-chart-report') });
             return this.panelCharts;
           });
         }
@@ -51889,9 +51885,8 @@ var yo={},mo={};var xo,_o=function(){function t(t,e,n){var i=this;this._sleepAft
               const marks = marksOf(cur);
               if (!marks.some(hasEffects)) { return; }
               const d = e && e.data ? e.data : null;
-              const find = (m) => { let i = marks.indexOf(m); if (i < 0 && m) { const t = JSON.stringify(m); i = marks.findIndex((x) => JSON.stringify(x) === t); } return i; };   // the engine may hold a copy
               const trig = kind === 'hbar' ? 'bar-click' : 'point-click';                // the donut's slices are the bars (contract 1.2)
-              let ix = kind === 'hbar' ? find(d && d.bar) : kind === 'scatter' ? find(d && d.point) : kind === 'waterfall' ? find(d && d.step) : kind === 'treemap' ? find(d && d.cell) : kind === 'surface' ? surfaceIndex(d, cur.data) : e.dataIndex;
+              let ix = el.__markAt ? el.__markAt(e) : kind === 'surface' ? surfaceIndex(d, cur.data) : e.dataIndex;
               if (kind === 'candlestick' && e.seriesIndex > 0) { ix = -1; }
               if (Number.isInteger(ix) && ix >= 0) { ctx.fire(String(cur.id), trig, ix); }
             });

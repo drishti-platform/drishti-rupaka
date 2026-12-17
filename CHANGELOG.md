@@ -3,6 +3,7 @@
 
 ## Unreleased (i12)
 
+- **The standalone host's Elements 4.2.0 carries the one chart path (A9a):** the tree and the one-file pack are rebuilt from the Elements working tree; the panel kinds donut, treemap, scatter, histogram, waterfall, line and area are drawn by the report part's one option builder.
 - **`B.live.coalesce` is named for what it does: the re-ask round limiter.** Its comments now say it limits the server rounds (never two in flight, at most one per `rupaka.live.min_interval_ms`) and draws nothing; draws go through `Drishti.pace`. No behaviour change.
 - **Elements 4.2.0 is vendored** into the standalone host (`standalone/vendor/drishti-elements/4.2.0/`, replacing 4.1.0; the one-file pack rebuilt): the live redraw rule `Drishti.pace`, the paint option `liveMinMs`, the in-place repaint and the map note. Built from the branch `i12/live-data` of drishti-elements until the tag exists. The studio pins the same version (`STUDIO_ELEMENTS`).
 - **The live redraw rule.** A report's visual and a wall tile follow their query through the console's `consume.follow`, which draws the newest pushed answer at most once per `data-live-min` (`rupaka.live.min_interval_ms`, 250 ms) and drops the older ones; the page passes `minMs` to it. The standalone Elements vendor follows.
