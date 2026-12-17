@@ -50,6 +50,13 @@ public class ThemeController {
         return themes.validate(p, String.valueOf(body.getOrDefault("yaml", "")));
     }
 
+    @PostMapping("/sample")
+    public List<Map<String, Object>> sample(@RequestBody Map<String, Object> body, @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> visuals = body.get("visuals") instanceof List<?> l ? (List<Map<String, Object>>) l : List.of();
+        return themes.sample(p, visuals);
+    }
+
     @GetMapping("/{ref}")
     public Map<String, Object> get(@PathVariable String ref, @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
         return themes.get(p, ref);

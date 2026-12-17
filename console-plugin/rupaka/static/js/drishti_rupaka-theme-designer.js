@@ -128,20 +128,24 @@
     B.theme.apply(box, model);
     const pal = (model.palette || []).length ? model.palette : B.palette('default');
     box.appendChild(h('div', { class: 'bi-swatches', 'aria-label': 'The series colours' }, pal.map((c) => { const s = h('span', { class: 'bi-swatch', title: c }); s.style.background = c; return s; })));
-    const cats = ['North', 'South', 'East', 'West'];
-    const res = { columns: [{ name: 'sample.REGION' }, { name: 'Sales' }, { name: 'Margin' }], rows: cats.map((c, i) => [c, [42, 31, 27, 19][i] * 1e6, [12, -4, 7, 3][i] * 1e5]) };          // no meta: a sample has no query line
     const ctx = { index: { measures: { Sales: { name: 'Sales', expr: 'sum(x)' }, Margin: { name: 'Margin', expr: 'sum(y)' } }, columns: { 'sample.REGION': { type: 'string' } }, hierarchies: {} },
       palette: pal, t: B.tokens(), interactive: false, theme: model };
     const fams = { column: 'chart', table: 'table', card: 'card' };
-    [['column', { axis: ['sample.REGION'], values: ['Sales', 'Margin'] }, 'Sample: sales and margin by region', 6], ['table', { columns: ['sample.REGION', 'Sales', 'Margin'] }, 'Sample table', 6], ['card', { values: ['Sales'] }, 'Sample card', 3]]
-      .forEach(([type, wells, title, w]) => {
+    const frames = [['column', { axis: ['sample.REGION'], values: ['Sales', 'Margin'] }, 'Sample: sales and margin by region', 6], ['table', { columns: ['sample.REGION', 'Sales', 'Margin'] }, 'Sample table', 6], ['card', { values: ['Sales'] }, 'Sample card', 3]]
+      .map(([type, wells, title, w]) => {
         const spec = B.theme.spec({ id: 'sample-' + type, type, title, wells, at: { x: 0, y: 0, w, h: 4 } }, model, fams);
         const frame = B.frame(spec, {});
         frame.el.classList.add('bi-theme-sample');
         frame.el.setAttribute('data-theme-sample', type);
         box.appendChild(frame.el);
-        frame.result(Object.assign({ rowCount: res.rows.length }, type === 'card' ? { columns: [{ name: 'Sales' }], rows: [[119e6]] } : res), (host, r) => B.visuals.draw(host, spec, ctx, r));
+        frame.busy();
+        return { spec, frame };
       });
+    const token = drawPreview.token = (drawPreview.token || 0) + 1;
+    B.api('POST', '/themes/sample', { visuals: frames.map((f) => ({ id: f.spec.id, type: f.spec.type, title: f.spec.title, wells: f.spec.wells, format: f.spec.format || {} })) }).then((answers) => {      // the server binds the sample rows to the views; the page paints them
+      if (token !== drawPreview.token) { return; }
+      frames.forEach((f, i) => { const r = answers[i]; f.frame.result(r, (host) => B.visuals.draw(host, f.spec, ctx, r)); });
+    }, (e) => frames.forEach((f) => f.frame.error(e)));
   }
 
   function draw() {

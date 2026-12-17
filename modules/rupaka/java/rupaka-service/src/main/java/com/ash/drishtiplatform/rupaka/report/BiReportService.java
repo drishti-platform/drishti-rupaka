@@ -306,23 +306,54 @@ public final class BiReportService implements RunQuestionSource {
                     continue;
                 }
                 Map<String, Object> visual = (Map<String, Object>) vm;
-                if ("text".equals(v.type())) {
-                    SutraViews.Painted painted = SutraViews.textView(v);
-                    visual.put("view", painted.view());
-                    visual.put("paintedBy", OldPainter.SUTRA);
-                } else if (SutraViews.VISUAL_ALONE.contains(v.type())) {            // a host visual that asks no question (image, button, entity view, tile, python, decomposition): its host panel travels here
-                    try {
-                        visual.put("view", SutraViews.hostView(v).view());
-                        visual.put("paintedBy", OldPainter.SUTRA);
-                    } catch (IllegalStateException e) {
-                        visual.put("viewError", e.getMessage());                    // said in words on the visual by the page; one bad visual never blanks the report
-                    }
-                } else if (OldPainter.of(v.type()).isPresent() && VisualCatalogue.type(v.type()) != null && "static".equals(VisualCatalogue.type(v.type()).group())) {
-                    visual.put("paintedBy", OldPainter.of(v.type()).get().painted());   // a static visual still old-painted: the server names the painter, the page obeys
-                }
+                visual.putAll(staticView(v));
             }
         }
         return m;
+    }
+
+    /**
+     * What the painter draws a visual of the static group from, with no question: {@code view} and {@code paintedBy: sutra} for a text and a host visual that asks none (image, button,
+     * entity view, tile, python, decomposition); {@code viewError} in words for one whose host panel cannot be made; {@code paintedBy: old:<TYPE>} for a static visual still old-painted;
+     * empty for a visual that asks a question.
+     */
+    static Map<String, Object> staticView(Report.Visual v) {
+        Map<String, Object> out = new LinkedHashMap<>();
+        if ("text".equals(v.type())) {
+            out.put("view", SutraViews.textView(v).view());
+            out.put("paintedBy", OldPainter.SUTRA);
+        } else if (SutraViews.VISUAL_ALONE.contains(v.type())) {
+            try {
+                out.put("view", SutraViews.hostView(v).view());
+                out.put("paintedBy", OldPainter.SUTRA);
+            } catch (IllegalStateException e) {
+                out.put("viewError", e.getMessage());                    // said in words on the visual by the page; one bad visual never blanks the report
+            }
+        } else if (OldPainter.of(v.type()).isPresent() && VisualCatalogue.type(v.type()) != null && "static".equals(VisualCatalogue.type(v.type()).group())) {
+            out.put("paintedBy", OldPainter.of(v.type()).get().painted());   // a static visual still old-painted: the server names the painter, the page obeys
+        }
+        return out;
+    }
+
+    /** The answer of a draft's or a stored report's visual that asks no question: its view (see {@link #staticView}), or null when the visual asks one. */
+    private Map<String, Object> staticAnswer(Principal p, String id, String yaml, String pageId, String visualId) {
+        Loaded l;
+        if (yaml != null) {
+            bi.requirePower(p, com.ash.drishtiplatform.rupaka.RupakaPermissions.AUTHOR);
+            l = load(p, null, yaml, false);
+        } else {
+            l = loadItem(p, id);
+        }
+        Report report = l.parsed().report();
+        Report.Page page = report == null ? null : report.page(pageId);
+        Report.Visual v = page == null ? null : page.visual(visualId);
+        Map<String, Object> view = v == null ? Map.of() : staticView(v);
+        if (view.isEmpty()) {
+            return null;
+        }
+        Map<String, Object> out = new LinkedHashMap<>(view);
+        out.put("visual", v.id());
+        return out;
     }
 
     /** One report: its model, its problems and its dataset's model (tables, columns, measures, hierarchies) as this caller sees them. */
@@ -619,6 +650,12 @@ public final class BiReportService implements RunQuestionSource {
     }
 
     private Map<String, Object> query(Principal p, String id, String yaml, String pageId, String visualId, JsonNode stateJson, boolean explain, Route route) {
+        if (yaml != null && !route.statement()) {
+            Map<String, Object> alone = staticAnswer(p, id, yaml, pageId, visualId);          // the designer asks a draft's text or host visual for its view: it asks no question
+            if (alone != null) {
+                return alone;
+            }
+        }
         Prepared pre = prepare(p, id, yaml, pageId, visualId, stateJson, route);
         servedCount.computeIfAbsent(pre.servedBy(), k -> new java.util.concurrent.atomic.LongAdder()).increment();
         boolean author = bi.mayAuthor(p);
