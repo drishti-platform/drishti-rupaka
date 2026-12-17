@@ -40749,9 +40749,11 @@ var yo={},mo={};var xo,_o=function(){function t(t,e,n){var i=this;this._sleepAft
         if (tick !== el.__tick) { return null; }
         const link = drilled ? null : d.link, shade = drilled ? Z.regionShade(d.shade, geo) : d.shade, notes = [];       // zoomed in: the country's regions, with their own shading, and the links of the world left behind
         const codeFor = (raw) => { if (isRegion) { return upper(raw); } const f = G.find(w, raw); return f ? f.iso3 : null; };
-        const items = ((shade && shade.items) || []).map((i) => { const k = codeFor(i.code); return k ? { code: k, value: i.value, text: i.text } : null; }).filter(Boolean);
+        const lost = [], items = ((shade && shade.items) || []).map((i) => { const k = codeFor(i.code); if (!k) { lost.push(String(i.code)); } return k ? { code: k, value: i.value, text: i.text } : null; }).filter(Boolean);
         const highlight = d.highlight == null || drilled ? [] : [codeFor(d.highlight)].filter(Boolean);
         if (d.highlight != null && !drilled && !highlight.length) { notes.push('Not on the map: ' + d.highlight); }
+        if (drilled && !shade) { notes.push(Z.noRegions(G.find(w, drilled) || { name: drilled })); }
+        if (lost.length) { notes.push('Not on the map: ' + [...new Set(lost)].join(', ')); }
         if (shade && shade.note) { notes.push('Not shaded: ' + shade.note); }
         if (items.length) { notes.push('Shaded by ' + ((shade && shade.label) || 'value') + (d.unit ? ' (' + d.unit + ')' : '')); }
         let clickable = null, make = null;
@@ -41829,8 +41831,9 @@ var yo={},mo={};var xo,_o=function(){function t(t,e,n){var i=this;this._sleepAft
       const ia = pl.pick && pl.pick.ia, by = ia && ia.as !== 'none' && ia.by != null ? [].concat(ia.by)[0] : null;
       if (by && code && pl.shaded.includes(code)) { pl.pick.emit({ field: by, value: code, label: pl.nameOf(code) }); }
     }
-    provide('chart.map', 'zoom', Object.freeze({ mapCrumb, regionShade, pickPlace }));
-    return { "mapCrumb": mapCrumb, "regionShade": regionShade, "pickPlace": pickPlace };
+    function noRegions(country) { return 'No figures at region level for ' + country.name + ': the location field holds countries, not their regions.'; }
+    provide('chart.map', 'zoom', Object.freeze({ mapCrumb, regionShade, pickPlace, noRegions }));
+    return { "mapCrumb": mapCrumb, "regionShade": regionShade, "pickPlace": pickPlace, "noRegions": noRegions };
   })();
   /* ---- src/drishti_index.js ---- */
   __m["src/drishti_index.js"] = (function () {
@@ -50686,9 +50689,10 @@ var yo={},mo={};var xo,_o=function(){function t(t,e,n){var i=this;this._sleepAft
         const old = this.vm;
         if (!old || !this.layout || !this.screen || this.disposed || old.pageState || vm.pageState) { return false; }
         const ids = (v) => (Array.isArray(v.panels) ? v.panels.map((p) => String(p && p.id) + ':' + String(p && p.kind)).join('\u0001') : '');
-        const shape = (v) => JSON.stringify(Object.assign({}, v, { panels: null, strip: null, provenance: null, state: null }));
+        const shape = (v) => JSON.stringify(Object.assign({}, v, { panels: null, strip: null, provenance: null, state: null, datasets: null }));          // the datasets are the panels' content (rows), not its shape
         if (ids(old) !== ids(vm) || shape(old) !== shape(vm)) { return false; }
         this.vm = vm;
+        if (JSON.stringify(old.datasets) !== JSON.stringify(vm.datasets)) { this.datasets = datasetsOf(vm, this.dataEnv); }          // new rows for the same panels: the datasets they read are read again
         this.state.load(vm.state);
         if (vm.maskReasons && typeof vm.maskReasons === 'object' && !Array.isArray(vm.maskReasons)) { registerMaskReasons(vm.maskReasons); }
         (Array.isArray(vm.strip) ? vm.strip : []).forEach((c, i) => this.screen.setCell(i, c));

@@ -87,21 +87,13 @@
     "vendor/echarts/echarts.min.js"
   ],
   "files": {
-    "data/formats.yaml": {
-      "bytes": 2415,
-      "integrity": "sha384-heDY2SQ/+8CZkGbSmzQD9jixmXPR7T6DBe8l35ENKS74OIOOMBeQ+mKkhtL9siVK"
-    },
-    "data/world-regions.yaml": {
-      "bytes": 4304,
-      "integrity": "sha384-kpZwpA7EaAwT79FkrPeAXmakxie1lecbdFtAoqBOEGKmp8hIqNMiaPfQJj3mPts5"
-    },
     "drishti-elements.css": {
       "bytes": 376628,
       "integrity": "sha384-QGsDHUHX8EwMqXBfT7O1UGE/z3+Jvf/pRHFZlzicf+q72Y3z0iq5vFUkpPMsZflo"
     },
     "drishti-elements.js": {
-      "bytes": 5188545,
-      "integrity": "sha384-Wd6lgQiCrtNfFNnvHIytNZT53GaxZbnYkVZjTYHGxKFVIi0xVSLMQuMXvCVRBOTi"
+      "bytes": 5189269,
+      "integrity": "sha384-O6Snd07aqjt0Dfbzsg8Q3ULalizbn9Va1vQEuQHCjV1UOlF4DtayuqIHzXEQnFfS"
     },
     "elements/drishti-data-core/drishti_data-worker.js": {
       "bytes": 5226,
