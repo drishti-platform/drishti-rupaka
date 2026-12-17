@@ -247,9 +247,9 @@ def matrix_header(page, chk: Check) -> None:
 
 
 def map_shapes(page, chk: Check) -> None:
-    """The map visual's helper, as the page makes it (Drishti.bi.visuals.env): present, and its world shapes (the vendored map files) load: the panel says "The map data did not load." when either fails."""
-    got = page.evaluate("""async () => { const env = window.Drishti.bi.visuals.env(document.body, { type: 'map' }, {}); if (!env.geo) { return 'no map helper (the maps library is not where the page looks)'; }
-      try { const w = await env.geo.world(); return w && w.shapes ? 'ok' : 'world shapes empty'; } catch (e) { return 'world did not load: ' + e; } }""")
+    """The map helper of drishti-maps, as the Sutra painter's map reads it (Drishti.elements.maps.geoHelper over the vendored shapes): present, and its world shapes (the vendored map files) load: the panel says "The map data did not load." when either fails."""
+    got = page.evaluate("""async () => { const E = window.Drishti.elements, P = E && E.maps, geo = P ? P.geoHelper({ base: window.Drishti.bi.mapsBase || E.kernel.staticUrl('vendor/echarts/maps/') }) : null; if (!geo) { return 'no map helper (the maps library is not where the page looks)'; }
+      try { const w = await geo.world(); return w && w.shapes ? 'ok' : 'world shapes empty'; } catch (e) { return 'world did not load: ' + e; } }""")
     chk.step("the map helper loads the world shapes", got == "ok", got)
 
 

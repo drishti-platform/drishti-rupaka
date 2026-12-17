@@ -14,12 +14,10 @@
  * See the LICENSE file in the root of this repository for the full terms.
  */
 (function (g) { g.Drishti = g.Drishti || {}; })(typeof window !== 'undefined' ? window : globalThis); /* one namespace for everything the console puts on window (tools/dev/asset_prefix.py) */
-/* Rupaka phase 3 (ARCHITECTURE.md §28 › Rūpaka: the original design and every phase as built, section 8): the table, the matrix, the slicers and the static visuals (text, image, button) of a report, plus the generic
-   data table every visual can be shown as. A table sorts by a column header and can open a row's entity in the terminal; a matrix groups its rows by the row
-   fields, spreads one field across its columns, and adds subtotals (collapsible) and totals. A total of a measure that adds up (sum, count) is the sum of the
-   figures shown; a total of one that does not (ratio, average, distinct count, percentile, min, max) is the engine's own, worked out over the rows of the whole
-   group and sent with the answer (`totals`); a table with `format.totals` ends with such a row too. Slicers: a list, a dropdown (the shared multi-select), a range, or tiles.
-   The matrix itself is in drishti_rupaka-matrix.js. A table is drawn by drishti-grid (Drishti Elements), every figure the engine's as it came. */
+/* Rupaka phase 3 (ARCHITECTURE.md §28 › Rūpaka: the original design and every phase as built, section 8): what the page itself draws of the tables of a report: the generic data table every visual can be shown as
+   ("show the rows", "show as table"), the slicers, and the static, entity, decomposition and Vega-Lite visuals the host kinds (drishti_rupaka-hostkinds.js) hand their source to. The matrix, the Perspective
+   grids, the charts and the cards are drawn by the Sutra painter (drishti_rupaka-sutra.js) from the server's view. A table is drawn by drishti-grid (Drishti Elements), every figure the engine's as it came. A
+   total of a measure that adds up is the sum of the figures shown; a total of one that does not is the engine's own, sent with the answer (`totals`). */
 (function () {
   'use strict';
   function drishti_url(p) { var f = globalThis.drishti_url; return typeof f === 'function' && f !== drishti_url ? f(p) : p; }   // drishti-core's base helper when the page has it; a page without it (the renderer, an embed) keeps the URL as it is
@@ -167,8 +165,6 @@
     if (!count) { host.appendChild(h('p', { class: 'bi-vis-empty', role: 'status', text: 'No rows for this selection.' })); }
   }
 
-  // the matrix is drishti_rupaka-matrix.js (2.4.0: every level of the rows, stepped or tabular, values on rows, Expand all and Collapse all)
-
   // ---- slicer --------------------------------------------------------------------------------------------------------
 
   /** The names a relative-date slicer offers when the report lists none (the server works each out: business-day aware). */
@@ -291,13 +287,6 @@
     return NONE;
   };
 
-  /** A visual of the 2.1 Perspective types (perspective-grid, -pivot, -chart): wave B draws no WebAssembly on BI pages (ARCHITECTURE.md §28 P3), so it is Drishti's own
-   *  grid of the server's answer, every column the answer has (the server grouped it: nothing is pivoted or added up here). */
-  V.perspectiveGrid = function (host, spec, ctx, res) {
-    if (!res) { B.clear(host).appendChild(h('p', { class: 'bi-vis-empty', role: 'status', text: 'No rows.' })); return NONE; }
-    return V.dataTable(host, spec, ctx, res, true);
-  };
-
   /**
    * An entity view (ARCHITECTURE.md §28 › Rūpaka: the original design and every phase as built, section 20.3): the Drishti view of the entity whose key is selected on the page, inline. The key well names a field (a table's
    * id column); a click on a mark of another visual that selects one value of it shows that entity's view here. The view is the console's own page in its
@@ -370,17 +359,10 @@
     return V.vegaLite(host, vl, spec, V.records(res));
   };
 
-  /** Draws any visual: a chart or a card (drishti_rupaka-visuals.js), else the table, the matrix, the slicer or a static one; `res` is null for static visuals. */
+  /** What the page draws itself: the slicer (the one visual not yet drawn by the Sutra painter, drishti_rupaka-sutra.js); `res` is null for static visuals. */
   V.draw = function (host, spec, ctx, res) {
     if (res && res.wells) { spec = Object.assign({}, spec, { wells: res.wells }); }       // a field parameter (param.<name>) drawn as the field or measure chosen (2.6.0)
-    if (spec.type === 'entity-view') { return V.entityView(host, spec, ctx); }
-    if (spec.type === 'decomposition') { return V.decomposition(host, spec, ctx); }
-    if (['text', 'image', 'button'].indexOf(spec.type) >= 0) { return V.staticVisual(host, spec, ctx); }
-    if (spec.type === 'table') { return V.dataTable(host, spec, ctx, res, false); }
-    if (spec.type === 'matrix') { return V.matrix(host, spec, ctx, res); }
     if (spec.type === 'slicer') { return V.slicer(host, spec, ctx, res); }
-    if (spec.type.indexOf('perspective-') === 0) { return V.perspectiveGrid(host, spec, ctx, res); }
-    if (spec.type === 'vega-lite') { return V.vegaLiteVisual(host, spec, ctx, res); }
-    return V.drawChartOrCard(host, spec, ctx, res) || NONE;
+    return NONE;
   };
 })();

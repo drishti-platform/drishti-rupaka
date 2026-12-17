@@ -36,7 +36,6 @@ assets:
   - js/drishti_rupaka-grids.js
   - js/drishti_rupaka-linked.js
   - js/drishti_rupaka-live.js
-  - js/drishti_rupaka-matrix.js
   - js/drishti_rupaka-sutra.js
   - js/drishti_rupaka-hostkinds.js
   - js/drishti_rupaka-phone.js

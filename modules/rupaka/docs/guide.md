@@ -171,7 +171,7 @@ A published report is a page of panels painted by Elements from the server's ans
 - **First N of M.** When a visual's row limit left rows out, the answer says so and the panel shows *only the first N of M rows are shown* with the reason (the row cap); nothing is cut quietly. The server computes it, the page only shows it. A masked, partial or stale panel says so the same way.
 - **Live.** A report on a live table is refreshed as the table changes (a badge shows a panel being asked again); it needs no reload.
 - **Tooltip cards and bookmarks.** A tap or Enter on a mark whose visual names a tooltip page opens one card with that page's visuals asked with the mark carried; **Drill through** opens the target page with the mark's field. The report's bookmarks are one star menu in its header.
-- **The matrix.** A matrix visual (rows, columns, values, subtotals and totals) is drawn by the page's matrix painter from the server's figures. A Sutra written by hand may also use the pivot panel's matrix words (`values`, `across`, `agg: none` with `totalsFrom`, `stepped`, `valuesOn`, `rowSubtotals`, `columnSubtotals`; the Rachana key reference), where the server works every figure out.
+- **The matrix.** A matrix visual (rows, columns, values, subtotals and totals) is drawn by the Sutra painter's pivot panel from the server's figures. A Sutra written by hand may also use the pivot panel's matrix words (`values`, `across`, `agg: none` with `totalsFrom`, `stepped`, `valuesOn`, `rowSubtotals`, `columnSubtotals`; the Rachana key reference), where the server works every figure out.
 
 ![A report page after a click on a bar: the chip trade.DESK DESK-RATES and the cards re-asked](img/report-cross-filter.jpg)
 

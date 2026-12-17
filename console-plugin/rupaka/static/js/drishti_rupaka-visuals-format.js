@@ -16,7 +16,7 @@
 /* Report schema v2 (R6, 2.4.0) in the browser: what a visual's typed format and its report's theme do to the picture. The theme's colours and visual defaults
    (a visual's own format wins), conditional formatting (a rule on the measure or on another one, a 2- or 3-stop colour scale, icons, a colour per value of a
    field) and the frame (subtitle, border, shadow, background, padding). What a format does to a chart (axes, label density, 100% stacking, series colours) is
-   drishti-chart's report part. Used by drishti_rupaka-visuals.js, drishti_rupaka-grids.js and drishti_rupaka-matrix.js. Colours are set through the CSS object model
+   drishti-chart's report part. Used by drishti_rupaka-visuals.js and drishti_rupaka-grids.js. Colours are set through the CSS object model
    (element.style), never a style attribute, so the pages' strict policy holds. */
 (function () {
   'use strict';
