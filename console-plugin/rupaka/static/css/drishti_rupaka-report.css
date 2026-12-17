@@ -134,8 +134,9 @@ h3.bi-text { font-size: var(--d-fs-17_6); }
   .bi-rgrid { grid-template-columns: minmax(0, 1fr); grid-auto-rows: auto; }
   .bi-rgrid .bi-vis { grid-column: 1 / -1 !important; grid-row: auto !important; min-height: 7rem; }
   .bi-rgrid .bi-vis-column, .bi-rgrid .bi-vis-bar, .bi-rgrid .bi-vis-line, .bi-rgrid .bi-vis-area, .bi-rgrid .bi-vis-combo, .bi-rgrid .bi-vis-pie, .bi-rgrid .bi-vis-donut,
-  .bi-rgrid .bi-vis-waterfall, .bi-rgrid .bi-vis-treemap, .bi-rgrid .bi-vis-heatmap, .bi-rgrid .bi-vis-scatter, .bi-rgrid .bi-vis-gauge,
-  .bi-rgrid .bi-vis-bubble, .bi-rgrid .bi-vis-funnel, .bi-rgrid .bi-vis-histogram, .bi-rgrid .bi-vis-box, .bi-rgrid .bi-vis-map { height: auto; }   /* the painted chart has the height of its own (its rows), the card grows to it */
+  .bi-rgrid .bi-vis-waterfall { height: auto; }   /* the painted chart has the height of its own (its rows): the card grows to it, no mark under the card's foot */
+  .bi-rgrid .bi-vis-treemap, .bi-rgrid .bi-vis-heatmap, .bi-rgrid .bi-vis-scatter, .bi-rgrid .bi-vis-gauge,
+  .bi-rgrid .bi-vis-bubble, .bi-rgrid .bi-vis-funnel, .bi-rgrid .bi-vis-histogram, .bi-rgrid .bi-vis-box, .bi-rgrid .bi-vis-map { height: 18rem; }
   .bi-rgrid .bi-vis-table, .bi-rgrid .bi-vis-matrix { height: 20rem; }
   .bi-rgrid .bi-vis-slicer { height: 12rem; }
   .bi-rgrid .bi-vis-card, .bi-rgrid .bi-vis-kpi { height: 7.5rem; }
