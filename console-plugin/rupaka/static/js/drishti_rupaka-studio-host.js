@@ -17,7 +17,7 @@
 /* The StudioHost (port 1) of Rūpaka for Rachana Studio's canvas (Drishti.rachanaStudio.startStudio(root, host)). It holds no logic of the data: the server computes. It speaks
    - the item API for open and save: GET /bi/api/items/{id} (the body and its etag), PUT /bi/api/items/{id} with `baseEtag` (the version token: a stale one is the server's own
      refusal in words) and POST /bi/api/workspaces/{ws}/items for a NEW item;
-   - GET /bi/api/studio/visuals and /studio/format-schemas (the Properties' picker and Format pane);
+   - GET /bi/api/studio/libraries (the fragment libraries offered to the person: the catalogue), /studio/visuals and /studio/format-schemas (the Properties' picker and Format pane);
    - POST /bi/api/studio/open (an item's body for the canvas: a Sutra as the same bytes, an old report converted by the report migrator in block style: a LOAD, never a write),
      /studio/check (the server's compiler on the posted text) and /studio/preview (the posted draft text, never stored, answered as the published path answers: a ViewModel with its marks);
    - GET /bi/model-api/fields?ref= for the Fields pane (the model as the person sees it: masked fields marked, personal tables marked);
@@ -92,7 +92,7 @@
     var st = { id: o.item, workspace: null, title: '', description: '', text: '', latest: '', migrated: false, origin: null };
     var host = {
       kind: 'rupaka', port: PORT, previewDelay: 600,
-      libraries: function () { return Promise.resolve({ libraries: [], problems: [] }); },
+      libraries: function () { return api('GET', '/studio/libraries'); },                   // the fragment libraries the person is offered (manifest, fragments, base goldens): the canvas's catalogue
       list: function () { return Promise.resolve({ documents: [{ path: st.id, label: st.title || st.id }] }); },
       open: function (path) {
         return api('GET', itemPath(path)).then(function (it) {

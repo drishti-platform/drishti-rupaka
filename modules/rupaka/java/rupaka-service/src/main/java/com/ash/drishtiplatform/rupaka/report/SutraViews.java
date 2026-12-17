@@ -91,7 +91,7 @@ public final class SutraViews {
             BusinessDays.of(LocalDate.of(2000, 1, 3), BusinessCalendar.of("WEEKENDS")), Duration.ofSeconds(2));
 
     /** The language level a document is written at when a chart figure carries its own format (K8, SPEC 2.16.1); every other document stays at {@link ReportMigrator#LEVEL}. */
-    private static final String LEVEL_18 = "1.8";
+    private static final String LEVEL_18 = SutraAsk.HOST_LEVEL;
     private static final Rachana RACHANA_18 = Rachana.at(LEVEL_18, RachanaOptions.DEFAULTS, Profile.core());
     private static final ViewBuilder BUILDER_18 = new ViewBuilder(RACHANA_18.compiler(), RACHANA_18.formats(), new Binder(RACHANA_18.compiler(), RACHANA_18.formats()), TableProvider.NONE,
             BusinessDays.of(LocalDate.of(2000, 1, 3), BusinessCalendar.of("WEEKENDS")), Duration.ofSeconds(2));

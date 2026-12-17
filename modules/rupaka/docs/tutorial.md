@@ -48,6 +48,19 @@ Ten minutes, with the board from Part 1 (or the Banking desk board) and `rupaka:
 10. Select the card, open **Properties**, and in **Top N and sort** type a limit, or in **Visual** choose another visual. *You should see* the page redraw and, in Advanced, only that panel's own keys changed; a visual that drops wells asks first. **Ctrl+Z** takes it back.
 11. In **Passage** write `- bar: <a measure> by <a field>` (use the names Fields shows) and press **Compose**. *You should see* a Plan with the line marked bound, a bar panel on the page, and, if a name was ambiguous, a Question with up to three candidates to choose from. Change the new bar on the page (step 5) and compose again: the Passage asks **keep mine** or **take the passage**. **Ctrl+Z** takes a whole composition back as one step.
 12. Press **Save**. For an old report *you should see* a new item in the same workspace named from the report, and the canvas carries on with it; the old report is unchanged. For a Sutra item the save is in place, and if a colleague saved it since you opened it the canvas says so and does not overwrite.
+13. Insert a fragment from a library. In **Fields**, under the tables, search `data table` and choose **data-table** (core). *You should see* its card at the top of **Properties** with a preview. Under **Parameters** choose the table in **Rows from**, optionally press **+ Add a filter** (column, condition, value), then press **Insert data-table**. *You should see* the line "Inserted core/data-table: no problem found" and the new panel on the page, drawn with your rows. The text now holds (a filter is written as its own data entry):
+
+   ```yaml
+   libraries: [core@1]
+   data:
+     trades_2: { table: trades, where: "@.desk == 'FX'" }
+   panels:
+     - use: core/data-table@1
+       with:
+         rows: $.trades_2
+   ```
+
+   A library your Drishti does not offer you is refused in the Problems dock (`RCH-2110`).
 
 The command line has no canvas command. The conversion of a file without the UI is the migrator's, which prints the Sutra and its notes:
 

@@ -20,6 +20,7 @@ import com.ash.drishtiplatform.api.error.ErrorCode;
 import com.ash.drishtiplatform.api.kernel.security.Principal;
 import com.ash.drishtiplatform.framework.server.analytics.host.mq.MqService;
 import com.ash.drishtiplatform.framework.server.analytics.host.query.DatasetService;
+import com.ash.drishtiplatform.framework.server.api.LibraryOffer;
 import com.ash.drishtiplatform.framework.server.model.dataset.Dataset;
 import com.ash.drishtiplatform.framework.server.model.layer.ModelDef;
 import com.ash.drishtiplatform.framework.server.model.mq.ModelCatalog;
@@ -29,11 +30,11 @@ import com.ash.drishtiplatform.rachana.RachanaOptions;
 import com.ash.drishtiplatform.rachana.SutraException;
 import com.ash.drishtiplatform.rachana.analytic.AnalyticProfile;
 import com.ash.drishtiplatform.rachana.analytic.Lowering;
+import com.ash.drishtiplatform.rachana.lib.LibrarySet;
 import com.ash.drishtiplatform.rachana.model.HostKind;
 import com.ash.drishtiplatform.rachana.model.Panel;
 import com.ash.drishtiplatform.rachana.model.Sutra;
 import com.ash.drishtiplatform.rachana.profile.Profile;
-import com.ash.drishtiplatform.rupaka.report.migrate.ReportMigrator;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import java.io.IOException;
@@ -56,30 +57,62 @@ public final class SutraAsk {
     private final MqService mq;
     private final DatasetService datasets;
     private final BiReportProperties props;
+    private final LibraryOffer offer;
+
+    /** The language level every Sutra the host compiles is read at: Studio drafts, fragments of the libraries and the views the host builds (the one constant; {@code SutraViews.LEVEL_18} is this). */
+    public static final String HOST_LEVEL = "1.8";
+
+    /** The offer the compiler reads its library set from (the framework re-resolves the set when a module is installed or removed); null where no offer is wired (the host kinds only). */
+    private static volatile LibraryOffer shared;
+    /** The compiler for the library set it was built with: rebuilt when the framework hands out a new set. */
+    private static volatile Built built;
+
+    private record Built(LibrarySet set, Rachana rachana) {}
 
     public SutraAsk(ModelCatalog catalog, MqService mq, DatasetService datasets, BiReportProperties props) {
+        this(catalog, mq, datasets, props, null);
+    }
+
+    /** @param offer the libraries a person is offered (the Studio's fragment catalogue and the gate of {@link #check}); null: no libraries, no gate */
+    public SutraAsk(ModelCatalog catalog, MqService mq, DatasetService datasets, BiReportProperties props, LibraryOffer offer) {
         this.catalog = catalog;
         this.mq = mq;
         this.datasets = datasets;
         this.props = props;
-    }
-
-    /** The compiler, built on first use (the host kinds are read from this module's jar). */
-    private static final class Compiler {
-        static final Rachana RACHANA = build();
+        this.offer = offer;
+        if (offer != null) {
+            shared = offer;
+        }
     }
 
     private static Rachana rachana() {
-        return Compiler.RACHANA;
+        return compiler();
     }
 
-    /** The one compiler a draft is checked and asked with: the server's (Core, the analytic profile, this module's host kinds). */
+    /** The one compiler a draft is checked and asked with: the server's (Core, the analytic profile, this module's host kinds) at {@link #HOST_LEVEL}, with the libraries the framework resolves now. */
     static Rachana compiler() {
-        return Compiler.RACHANA;
+        LibraryOffer o = shared;
+        LibrarySet set = o == null ? LibrarySet.none() : o.set();
+        Built b = built;
+        if (b == null || b.set() != set) {
+            b = new Built(set, host(set));
+            built = b;
+        }
+        return b.rachana();
+    }
+
+    /** The host's compiler over a library set: the same profiles for every set (what a library resolves to is the only difference). */
+    static Rachana host(LibrarySet set) {
+        return Rachana.at(HOST_LEVEL, RachanaOptions.DEFAULTS, Profile.core(), AnalyticProfile.profile(), HostProfile.PROFILE).libraries(set);
+    }
+
+    /** The module's own host kinds, read once from this module's jar. */
+    private static final class HostProfile {
+        static final Profile PROFILE = hostProfile();
     }
 
     @SuppressWarnings("unchecked")
-    private static Rachana build() {
+    private static Profile hostProfile() {
         Profile.Builder host = Profile.named("rupaka");
         try (InputStream in = SutraAsk.class.getClassLoader().getResourceAsStream("META-INF/drishti/host-kinds.yaml")) {
             Map<String, Object> doc = new ObjectMapper(new YAMLFactory()).readValue(in, Map.class);
@@ -89,7 +122,7 @@ public final class SutraAsk {
         } catch (IOException e) {
             throw new IllegalStateException(e);
         }
-        return Rachana.at(ReportMigrator.LEVEL, RachanaOptions.DEFAULTS, Profile.core(), AnalyticProfile.profile(), host.build());
+        return host.build();
     }
 
     /**
@@ -266,6 +299,10 @@ public final class SutraAsk {
      */
     public Map<String, Object> preview(Principal who, String sutra, Map<String, List<Object>> controls, String date) {
         Sutra s = compile(sutra);
+        List<Map<String, Object>> refused = notOffered(who, s, sutra);
+        if (!refused.isEmpty()) {
+            throw new DrishtiException(ErrorCode.REPORT_STATE, "the Sutra does not compile: " + refused.get(0).get("code") + " " + refused.get(0).get("message"));
+        }
         Map<String, Map<String, Object>> queries = new LinkedHashMap<>();
         for (Map<String, Object> q : Lowering.queries(s)) {
             queries.put(String.valueOf(q.get("panel")), q);
@@ -305,9 +342,15 @@ public final class SutraAsk {
 
     /** The problems of a draft text for the Problems dock: what the server's compiler says, in the shape the compiler bundle's check has ({@code {problems: [{code, severity, message, range}]}}). */
     public Map<String, Object> check(String sutra) {
+        return check(null, sutra);
+    }
+
+    /** As {@link #check(String)}, and a library the person is not offered is one {@code RCH-2110} problem at the {@code libraries:} line (the person gate; none when there is no offer or no person). */
+    public Map<String, Object> check(Principal who, String sutra) {
         List<Object> out = new ArrayList<>();
         try {
-            compiler().parser().parse(sutra, "studio.sutra.yaml", "host");
+            Sutra s = compiler().parser().parse(sutra, "studio.sutra.yaml", "host");
+            out.addAll(notOffered(who, s, sutra));
         } catch (SutraException e) {
             for (var p : e.problems()) {
                 Map<String, Object> m = new LinkedHashMap<>();
@@ -321,5 +364,35 @@ public final class SutraAsk {
             }
         }
         return Map.of("problems", out);
+    }
+
+    /**
+     * The libraries a draft uses that the person is not offered, as problems (D6): {@code RCH-2110}, an error, at the first {@code libraries:} line (else line 1). Only {@link #check} and {@link #preview} ask:
+     * a saved report is read whatever the reader's offer.
+     */
+    private List<Map<String, Object>> notOffered(Principal who, Sutra s, String text) {
+        List<Map<String, Object>> out = new ArrayList<>();
+        if (who == null || offer == null) {
+            return out;
+        }
+        int line = 1;
+        String[] lines = text.split("\\R", -1);
+        for (int i = 0; i < lines.length; i++) {
+            if (lines[i].startsWith("libraries:")) {
+                line = i + 1;
+                break;
+            }
+        }
+        for (var used : s.libraries()) {
+            if (!offer.sees(who, used.name())) {
+                Map<String, Object> m = new LinkedHashMap<>();
+                m.put("code", "RCH-2110");
+                m.put("severity", "error");
+                m.put("message", "the library " + used.name() + " is not offered to you: no module of yours names it");
+                m.put("range", Map.of("start", Map.of("line", line, "column", 1)));
+                out.add(m);
+            }
+        }
+        return out;
     }
 }

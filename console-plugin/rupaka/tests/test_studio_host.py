@@ -136,6 +136,30 @@ def test_the_host_opens_converts_saves_as_a_new_item_and_keeps_the_bytes_of_a_su
     assert o["offer"] == [["trade", ["desk/false/dimension", "cpty/true/dimension", "mtm/false/measure"]], ["Measures", ["MTM/false/measure"]]]
 
 
+LIBRARIES_SCRIPT = r"""
+global.window = global; global.drishti_url = (p) => p;
+const calls = [];
+global.fetch = async (u, o) => {
+  calls.push([(o && o.method) || 'GET', u]);
+  return { ok: true, status: 200, statusText: 'x', json: async () => ({ libraries: [{ name: 'core', version: '1.0.0', source: 'bundled', files: { 'core.rachana-lib.yaml': 'name: core\n' } }], problems: [] }) };
+};
+require(%(host)s);
+(async () => {
+  const r = await window.Drishti.rupakaStudioHost.make({ item: 'x' }).libraries();
+  console.log(JSON.stringify({ calls, names: r.libraries.map((l) => l.name), problems: r.problems }));
+})();
+"""
+
+
+@needs_node
+def test_the_host_reads_the_fragment_libraries_from_the_server_not_an_empty_list():
+    r = subprocess.run([node, "-e", LIBRARIES_SCRIPT % {"host": json.dumps(str(PLUGIN / "static/js/drishti_rupaka-studio-host.js"))}], capture_output=True, text=True, timeout=60)
+    assert r.returncode == 0, r.stderr
+    o = json.loads(r.stdout.strip().splitlines()[-1])
+    assert o["calls"] == [["GET", "/bi/api/studio/libraries"]] and o["names"] == ["core"] and o["problems"] == []
+    assert "Promise.resolve({ libraries: [], problems: [] })" not in (PLUGIN / "static/js/drishti_rupaka-studio-host.js").read_text(encoding="utf-8")
+
+
 def test_the_page_the_route_and_the_plugin_files_agree():
     plugin = (PLUGIN / "plugin.yaml").read_text(encoding="utf-8")
     assert "rupaka/studio_canvas.html" in plugin and "/bi/studio/" in plugin and "js/drishti_rupaka-studio-*.js" in plugin and "studio/*" in plugin
