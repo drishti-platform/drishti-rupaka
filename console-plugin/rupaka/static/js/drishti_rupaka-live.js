@@ -21,7 +21,7 @@
 
    Three things are here:
      B.live.watch(ids, handlers)   follows the streams of some reports and keeps one state: live, stale, disconnected, paused or hidden, and the time of the last update;
-     B.live.coalesce(job, minMs)   runs a redraw at most every minMs and never two at once: a burst of ticks becomes one redraw, a slow server is not queued behind;
+     B.live.coalesce(job, minMs)   the re-ask round limiter, not a redraw limiter (draws go through Drishti.pace): runs a round at most every minMs and never two at once, so a burst of ticks becomes one round and a slow server is not queued behind;
      B.live.indicator(el, watch)   the words, the dot and the time a person reads ("Live", "Last update 12:03:04"), and the Pause / Resume button. */
 (function () {
   'use strict';
@@ -95,7 +95,7 @@
   };
 
   /**
-   * A redraw that never runs twice at once nor oftener than minMs. `request()` asks for one: if one is running or too recent, a single further run is
+   * The re-ask round limiter (it draws nothing; draws go through Drishti.pace): a round that never runs twice at once nor oftener than minMs. `request()` asks for one: if one is running or too recent, a single further run is
    * remembered however many requests come. The job returns a promise; its failure does not stop the next run.
    */
   L.coalesce = function (job, minMs) {
