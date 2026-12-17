@@ -3,6 +3,7 @@
 
 ## Unreleased (i12)
 
+- **Elements 4.2.0 is vendored** into the standalone host (`standalone/vendor/drishti-elements/4.2.0/`, replacing 4.1.0; the one-file pack rebuilt): the live redraw rule `Drishti.pace`, the paint option `liveMinMs`, the in-place repaint and the map note. Built from the branch `i12/live-data` of drishti-elements until the tag exists. The studio pins the same version (`STUDIO_ELEMENTS`).
 - **The live redraw rule.** A report's visual and a wall tile follow their query through the console's `consume.follow`, which draws the newest pushed answer at most once per `data-live-min` (`rupaka.live.min_interval_ms`, 250 ms) and drops the older ones; the page passes `minMs` to it. The standalone Elements vendor follows.
 
 - **The report page has one painter (A3b, parts E, F and D1).** The report page draws every visual with the Elements views painter. The setting `drishti.rupaka.report.painter`, `PanelWords.UNCARRIED`, `SutraViews.oldBecause` and the answer's `oldBecause` are gone (a panel carries every visual whole). A bar-click dims the other marks (the page's selection reaches the panel), a phone resize reaches the painted view, a waterfall closes with its Total bar. The slicer stays the one visual drawn by the page itself.
