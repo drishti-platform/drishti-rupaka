@@ -135,7 +135,7 @@
       if (!B.consume.followable(at)) { chip.set('asof', 'A past day never changes: it was asked once.', at); return; }
       chip.set('connecting');
       entry.follow = B.consume.follow(entry.mq, {
-        throttle: Math.max(250, Number(o.canvas.getAttribute('data-live-min')) || 250) + 'ms', deliver: 'rows', staleSeconds: Number(o.canvas.getAttribute('data-live-stale')) || 30,
+        throttle: Math.max(250, Number(o.canvas.getAttribute('data-live-min')) || 250) + 'ms', minMs: Number(o.canvas.getAttribute('data-live-min')) || 250, deliver: 'rows', staleSeconds: Number(o.canvas.getAttribute('data-live-stale')) || 30,
         onAnswer: (d) => {
           if (o.watchPaused()) { return; }
           o.canvas.setAttribute('data-pushed', String((Number(o.canvas.getAttribute('data-pushed')) || 0) + 1));

@@ -278,7 +278,7 @@
     if (following >= MAX_FOLLOW) { chip.set('once', 'This page follows ' + MAX_FOLLOW + ' visuals already; this one was asked once.'); return; }
     chip.set('connecting');
     entry.follow = B.consume.follow(mq, {
-      throttle: Math.max(250, Number(canvas.getAttribute('data-live-min')) || 250) + 'ms', deliver: 'rows', staleSeconds: Number(canvas.getAttribute('data-live-stale')) || 30,
+      throttle: Math.max(250, Number(canvas.getAttribute('data-live-min')) || 250) + 'ms', minMs: Number(canvas.getAttribute('data-live-min')) || 250, deliver: 'rows', staleSeconds: Number(canvas.getAttribute('data-live-stale')) || 30,
       onAnswer: (d) => pushed(spec, entry, d),
       onState: (s, why, info) => { chip.set(state.time.mode === 'window' && (s === 'live' || s === 'quiet') ? 'window' : s, why, Object.assign({}, info, state.time)); B.live.markStale(entry.frame, s === 'stale' || s === 'failed', why); }
     });
