@@ -194,6 +194,11 @@ public final class SutraViews {
             interact.put("by", List.of(panel.get("x")));
             panel.put("interact", interact);
         }
+        if (visual.interacts() && "table".equals(visual.type()) && panel.get("columns") instanceof List<?> tableColumns && !tableColumns.isEmpty()
+                && tableColumns.get(0) instanceof Map<?, ?> first && first.get("bind") instanceof String bind && bind.startsWith("@.")) {
+            String key = bind.substring(2);              // a row of a table is the report's selection by its first column (the old page's mark): the page's host action rupaka.select
+            panel.put("on", Map.of("row-click", List.of(Map.of("host", "rupaka.select", "with", Map.of("field", "'" + key + "'", "value", bind)))));
+        }
         Map<String, String> fields = m.fields();
         Map<String, Object> hostFill = "map".equals(visual.type()) ? MapWords.fill(source, fields, formats(source, cols, dataset), m.rows(), (f, x) -> RACHANA.formats().format(f, x)) : null;
         String binned = "histogram".equals(visual.type()) && visual.interacts() && !visual.well("values").isEmpty() && isRowField(visual.well("values").get(0), dataset) ? visual.well("values").get(0) : null;
@@ -371,7 +376,9 @@ public final class SutraViews {
         Map<String, Object> panel = new LinkedHashMap<>();
         panel.put("id", visual.id());
         panel.put("kind", "markdown");
-        panel.put("text", visual.text() == null ? "" : visual.text());
+        String words = visual.text() == null ? "" : visual.text();
+        boolean heading = visual.format() != null && "heading".equals(visual.format().get("size"));
+        panel.put("text", heading ? java.util.Arrays.stream(words.split("\\n+")).map(l -> "### " + l).collect(java.util.stream.Collectors.joining("\n\n")) : words);          // a text of size heading is a heading of its lines
         Map<String, Object> doc = new LinkedHashMap<>();
         doc.put("rachana", Double.valueOf(ReportMigrator.LEVEL));
         doc.put("sutra", "visual");

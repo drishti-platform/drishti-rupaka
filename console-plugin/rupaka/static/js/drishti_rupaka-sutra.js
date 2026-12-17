@@ -32,10 +32,14 @@
   const views = () => window.Drishti && window.Drishti.elements && window.Drishti.elements.views_core;
   V.hostOf = V.hostOf || {};            // visual id -> { spec, ctx, res, draw }: what a host kind's painter draws from (set while the visual's view is painted)
 
-  /** The host effects of a button's action (the two the report page owns), as the page's own navigation: goto-page { page }, apply-bookmark { name }. */
-  function hostRun(ctx) {
+  /**
+   * The host effects of a visual's action (the three the report page owns): goto-page { page } and apply-bookmark { name } as the page's own navigation, and rupaka.select { field, value }
+   * (a row of a table), the report's selection by that row's first column, as a mark of the visual is.
+   */
+  function hostRun(ctx, spec, names) {
     return (e) => {
       const action = String((e && e.action) || ''), w = (e && e.with) || {};
+      if (action === 'rupaka.select' && ctx.onMark && w.field && w.value !== undefined && w.value !== null) { ctx.onMark({ visual: spec.id, field: names[w.field] || w.field, value: w.value, label: String(w.value) }); return; }
       if (!ctx.navigate) { return; }
       if (/goto-page$/.test(action) && w.page) { ctx.navigate({ navigate: String(w.page) }); }
       if (/apply-bookmark$/.test(action) && (w.name || w.bookmark)) { ctx.navigate({ bookmark: String(w.name || w.bookmark) }); }
@@ -114,7 +118,7 @@
     const names = fill({});                // the visual's own head already carries the title: a second one inside the card pushed a metric's figure out of its box (the blank card)
     const linked = ctx.linked && panels.some((p) => p && p.interact) ? ctx.linked : null;       // a panel with `interact`: the linked brush owns its marks
     if (ctx.owned) { ctx.owned(spec.id, names, !!linked); }
-    const handle = E.paint(box, res.view, { complete: true, header: 'none', controls: false, shadow: false, validate: 'off', density: 'compact', linked: linked || undefined, host: { run: hostRun(ctx) } });
+    const handle = E.paint(box, res.view, { complete: true, header: 'none', controls: false, shadow: false, validate: 'off', density: 'compact', linked: linked || undefined, host: { run: hostRun(ctx, spec, names) } });
     const brushed = () => !!linked && !!box.querySelector('.dl-brush');          // the linked brush owns the marks once it has laid its overlay on the chart; a chart it cannot overlay (a canvas the brush part does not know) keeps the page's own mark and brush handlers
     handle.on('point', (ev) => { const d = ev && ev.detail ? ev.detail : ev; if (!brushed() && ctx.onMark && d && d.panel === String(spec.id)) { const v = pick(cell.places, d.value); if (v !== undefined) { ctx.onMark({ visual: spec.id, field: names[d.field] || d.field, value: v, label: d.label }); } } });
     handle.on('select', (ev) => { const d = ev && ev.detail ? ev.detail : ev; if (!brushed() && ctx.onBrush && d && d.panel === String(spec.id)) { ctx.onBrush({ visual: spec.id, field: names[d.field] || d.field, values: d.values, range: d.range === true }); } });

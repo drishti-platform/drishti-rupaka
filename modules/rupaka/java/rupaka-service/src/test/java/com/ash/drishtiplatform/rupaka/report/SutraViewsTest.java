@@ -573,6 +573,24 @@ class SutraViewsTest {
         assertFalse(SutraViews.figuresDifferInFormat(PanelWords.Source.of(v), two, ds));
     }
 
+    @Test
+    void aTextOfSizeHeadingIsAHeading() {
+        Report.Visual text = new Report.Visual("t", "text", null, null, Map.of(), List.of(), null, null, null, null, Map.of("size", "heading"), "A text visual", null, null, true, null, null);
+        assertEquals("### A text visual", data(SutraViews.textView(text)).get("text"));
+    }
+
+    @SuppressWarnings("unchecked")
+    @Test
+    void aComboOfAmountAndSignedFiguresIsAPanel() {
+        com.ash.drishtiplatform.framework.server.model.dataset.Dataset.Measure n = new com.ash.drishtiplatform.framework.server.model.dataset.Dataset.Measure("Notional", "sum(x)", "amount0", null, null, List.of(), List.of());
+        com.ash.drishtiplatform.framework.server.model.dataset.Dataset.Measure m = new com.ash.drishtiplatform.framework.server.model.dataset.Dataset.Measure("MTM", "sum(m)", "signed0", null, null, List.of(), List.of());
+        com.ash.drishtiplatform.framework.server.model.dataset.Dataset ds = new com.ash.drishtiplatform.framework.server.model.dataset.Dataset("d", 1, "d", null, false, "duckdb", Map.of(), List.of(),
+                Map.of("Notional", n, "MTM", m), Map.of(), null, List.of(), null, null, null, List.of(), null);
+        Map<String, Object> two = answer(List.of("trade.DESK", "Notional", "MTM"), List.of(List.of("FX", 10, 5), List.of("Rates", 20, -5)));
+        Report.Visual combo = visual("combo", Map.of("axis", List.of("trade.DESK"), "values", List.of("Notional"), "secondary", List.of("MTM")), Map.of());
+        assertNotNull(SutraViews.panel(combo, two, List.of(), ds));
+    }
+
     @SuppressWarnings("unchecked")
     @Test
     void aDecompositionTreeIsAHostPanelOfItsKind() {
