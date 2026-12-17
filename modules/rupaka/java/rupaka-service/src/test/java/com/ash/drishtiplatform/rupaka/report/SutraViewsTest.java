@@ -565,8 +565,11 @@ class SutraViewsTest {
         assertEquals("signed0", y.get(0).get("fmt"));
         assertEquals("pct2", y.get(1).get("fmt"), "the second figure's own format, not the panel's");
         Report.Visual combo = visual("combo", Map.of("axis", List.of("trade.DESK"), "values", List.of("MTM"), "secondary", List.of("MARGIN")), Map.of());
-        assertNull(SutraViews.panel(combo, two, List.of(), ds), "until the secondary figure may carry its own format (K8b) a combo of two formats stays old-painted");
-        assertTrue(SutraViews.figuresDifferInFormat(PanelWords.Source.of(combo), two, ds));
+        Map<String, Object> cd = data(SutraViews.panel(combo, two, List.of(), ds));
+        assertEquals("combo", cd.get("type"), "a combo of two formats is a panel (Rachana 1.9, K8b)");
+        assertEquals("pct2", ((List<Map<String, Object>>) cd.get("secondary")).get(0).get("fmt"), "the secondary figure's own format");
+        assertTrue(ChartWords.ownFormats(cd));
+        assertFalse(SutraViews.figuresDifferInFormat(PanelWords.Source.of(combo), two, ds));
         assertFalse(SutraViews.figuresDifferInFormat(PanelWords.Source.of(v), two, ds));
     }
 

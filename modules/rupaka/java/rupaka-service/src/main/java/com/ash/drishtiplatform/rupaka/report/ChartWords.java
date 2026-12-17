@@ -163,8 +163,8 @@ final class ChartWords {
         figures.addAll(secondary);
         String fmt = formats.get(figures.get(0));
         for (String f : figures) {
-            if (!java.util.Objects.equals(fmt, formats.get(f)) && (formats.get(f) == null || fmt == null || (secondary.contains(f) && !SECONDARY_OWN_FMT))) {
-                return null;                                 // a figure with no format name beside others, or (until K8b) a secondary figure of another format: the old painter
+            if (!java.util.Objects.equals(fmt, formats.get(f)) && (formats.get(f) == null || fmt == null)) {
+                return null;                                 // a figure with no format name beside others: the old painter
             }
         }
         Map<String, Object> p = new LinkedHashMap<>();
@@ -381,12 +381,6 @@ final class ChartWords {
         return LOOKS.stream().anyMatch(panel::containsKey) || panel.get("split") instanceof Map<?, ?> || "box".equals(panel.get("type")) && panel.containsKey("outliers")
                 || "map".equals(panel.get("kind")) && panel.containsKey("drill");
     }
-
-    /**
-     * Whether a secondary figure may carry its own format ({@code secondary: [{ field, fmt }]}, Rachana 1.8 K8b). False until that form is in the pinned Rachana: a combo whose secondary
-     * figure differs in format from the panel's stays old-painted ({@link SutraViews#figuresDifferInFormat}).
-     */
-    static final boolean SECONDARY_OWN_FMT = false;
 
     /** The figure as the panel writes it: its field, or {@code { field, fmt }} when its own format is not the panel's (Rachana 1.8, SPEC 2.16.1). */
     private static Object figure(Map<String, String> field, Map<String, String> formats, String column, String panelFmt) {

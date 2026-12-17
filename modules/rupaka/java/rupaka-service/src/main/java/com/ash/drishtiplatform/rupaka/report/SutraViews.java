@@ -122,7 +122,7 @@ public final class SutraViews {
                 + ") has no ViewModel panel and is not on the list of types the old painter still draws (OldPainter); it cannot be painted."));
     }
 
-    /** Whether a chart's figures have formats the panel cannot write: a figure with no format name beside others, or (until Rachana's K8b) a secondary figure of another format; the one thing of {@link ChartWords} that keeps a chart with whole wells old-painted. */
+    /** Whether a chart's figures have formats the panel cannot write: a figure with no format name beside others; the one thing of {@link ChartWords} that keeps a chart with whole wells old-painted. */
     static boolean figuresDifferInFormat(PanelWords.Source source, Map<String, Object> answer, Dataset dataset) {
         if (!ChartWords.TYPES.contains(source.type()) || !(answer.get("columns") instanceof List<?> cols)) {
             return false;
@@ -133,7 +133,7 @@ public final class SutraViews {
         figures.addAll(secondary);
         String first = figures.isEmpty() ? null : formats.get(figures.get(0));
         return figures.stream().anyMatch(f -> !java.util.Objects.equals(first, formats.get(f))
-                && (formats.get(f) == null || first == null || (secondary.contains(f) && !ChartWords.SECONDARY_OWN_FMT)));
+                && (formats.get(f) == null || first == null));
     }
 
     /** The tone word nearest to a hex colour of a rule ({@code ToneWords.nearest}; owner-approved 2026-12-12), or null when the text is not a hex colour or the nearest has no ViewModel tone. */
