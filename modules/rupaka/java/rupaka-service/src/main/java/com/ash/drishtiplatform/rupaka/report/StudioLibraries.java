@@ -36,6 +36,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class StudioLibraries {
 
     /** The files of a library kept by {@code name@version#sha384}: immutable, shared by every person, never per person. */
+    @com.ash.drishtiplatform.api.kernel.module.EngineWide("a library's text by name, version and sha384: immutable and the same for every person (only the list of names is the person's)")
     private static final Map<String, Map<String, String>> CONTENT = new ConcurrentHashMap<>();
 
     private final LibraryOffer offer;

@@ -63,8 +63,10 @@ public final class SutraAsk {
     public static final String HOST_LEVEL = "1.8";
 
     /** The offer the compiler reads its library set from (the framework re-resolves the set when a module is installed or removed); null where no offer is wired (the host kinds only). */
+    @com.ash.drishtiplatform.api.kernel.module.EngineWide("the framework's one library offer, written when the module's bean is made: the same for every person (what a person sees is decided per call)")
     private static volatile LibraryOffer shared;
     /** The compiler for the library set it was built with: rebuilt when the framework hands out a new set. */
+    @com.ash.drishtiplatform.api.kernel.module.EngineWide("the host compiler for the framework's current library set: the same for every person, rebuilt when the framework resolves a new set")
     private static volatile Built built;
 
     private record Built(LibrarySet set, Rachana rachana) {}
