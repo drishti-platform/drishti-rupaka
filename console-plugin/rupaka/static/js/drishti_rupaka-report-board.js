@@ -139,7 +139,8 @@
         onAnswer: (d) => {
           if (o.watchPaused()) { return; }
           o.canvas.setAttribute('data-pushed', String((Number(o.canvas.getAttribute('data-pushed')) || 0) + 1));
-          if (!d.rows || !entry.res || entry.res.totals || (d.rows.length && entry.res.columns && d.rows[0].length !== entry.res.columns.length)) { load(entry, pageId, tile, true); return; }
+          o.canvas.setAttribute('data-live-round', String((Number(o.canvas.getAttribute('data-live-round')) || 0) + 1));          // a pushed redraw is a round of the live page too (as on a report page)
+          if (!d.rows || !entry.res || entry.res.paintedBy === 'sutra' || entry.res.totals || (d.rows.length && entry.res.columns && d.rows[0].length !== entry.res.columns.length)) { load(entry, pageId, tile, true); return; }
           entry.res = Object.assign({}, entry.res, { rows: d.rows, rowCount: d.rows.length });
           const c = ctxFor(info(pageId, tile), pageId + '/' + tile.id);
           c.update = true;
