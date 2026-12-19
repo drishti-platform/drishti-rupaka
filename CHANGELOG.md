@@ -3,6 +3,7 @@
 
 ## Unreleased (i12)
 
+- Java 25 only: the build level is 25 (`maven.compiler.release`, enforcer `[25,26)`, compiler plugin 3.14.1); every mention of Java 21 in guides, scripts and comments is now Java 25; `--enable-native-access=ALL-UNNAMED` in the test JVMs.
 - **Freshness through the kernel API's preview package (API 1.0, Fable ruling 2).** `RupakaConfiguration` reads a kind's staleness
   with `api.kernel.preview.Freshness.of(kernel).staleSince(kind)`; the frozen `Kernel` no longer has `freshness()`. Merges together with
   drishti-api's and drishti's `i12/api-1-0`.

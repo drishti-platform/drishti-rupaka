@@ -3,7 +3,7 @@
 // Drishti Rupaka in VS Code: File, Open Workspace from File. The tasks and launch entries carry the SAME names as the JetBrains run
 // configurations in run-configs/ (the platform's launcher standard: <Product>: <verb> [<what>]). The framework folder, the Maven repository and the
 // Drishti Risk home come from the environment (DRISHTI_FRAMEWORK, DRISHTI_LOCAL_MAVEN_REPO); no machine path is written here.
-// Python is py -3.13 on Windows and python3 elsewhere; Java is the JDK 21 of JAVA_HOME. Guide: docs/IDE_GUIDE.md.
+// Python is py -3.13 on Windows and python3 elsewhere; Java is the JDK 25 of JAVA_HOME. Guide: docs/IDE_GUIDE.md.
 {
   "folders": [
     {

@@ -29,7 +29,7 @@
   <properties>
     <!-- the framework checkout the module is built against: the folder `drishti` beside this repository unless -Ddrishti.framework says another (tools/app.py does) -->
     <drishti.framework>${project.basedir}/../../../../../drishti</drishti.framework>
-    <argLine>--add-opens=java.base/java.nio=ALL-UNNAMED</argLine>   <!-- Arrow reads direct buffers (the Python runs' frames) -->
+    <argLine>--add-opens=java.base/java.nio=ALL-UNNAMED --enable-native-access=ALL-UNNAMED</argLine>   <!-- Arrow reads direct buffers (the Python runs' frames) -->
   </properties>
   <dependencies>
     <dependency><groupId>com.ash.drishtiplatform.api</groupId><artifactId>drishti-kernel-api</artifactId></dependency>
