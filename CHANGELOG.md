@@ -3,6 +3,11 @@
 
 ## Unreleased (i12)
 
+- **Freshness through the kernel API's preview package (API 1.0, Fable ruling 2).** `RupakaConfiguration` reads a kind's staleness
+  with `api.kernel.preview.Freshness.of(kernel).staleSince(kind)`; the frozen `Kernel` no longer has `freshness()`. Merges together with
+  drishti-api's and drishti's `i12/api-1-0`.
+- **`tools/app.py` reads the layered settings with the Drishti API's SDK** (`drishti_sdk.settings`, from the framework's pinned wheel
+  through its `tools/sdkwheel.py`): the framework's `tools/settings_layers.py` is gone. Merges together with drishti's `i12/api-1-0`.
 - **The Studio's fragment catalogue (A13): `GET /api/v1/bi/studio/libraries`.** The canvas's host reads the fragment libraries offered to the person (manifest, fragments, base goldens; `ETag` and `304`), kept once per library version; a draft that uses a library the person is not offered is one `RCH-2110` problem at its `libraries:` line, in Check and Preview only (a saved report opens whatever the reader's offer). The server's one compiler (`SutraAsk.compiler()`, also used for the served reports) reads at the host level 1.8 with the libraries the framework resolves now (`SutraAsk.HOST_LEVEL`, the one constant; the second host-kind reading in `SutraPlans` is gone).
 - **The canvas draws a fragment's panels with the person's rows (A13, D).** A panel a library fragment brings (a `core/data-table`, for example) reads a `table` entry of the Sutra's `data:` and has no wells; the Page now reads each such entry once, as the person (the model layer's own path: their row rules and masks, the plan's columns and a pushed-down `where`, capped at the distribution rows with the "first N of M" mark), puts the rows under their entry name with the Sutra's own record and paints the panel with the report page's builder (`FragmentRows`, `ModelRows`). A table the person is not offered is said in words on the panel.
 - **The standalone host's Elements 4.2.0 carries the one chart path (A9a):** the tree and the one-file pack are rebuilt from the Elements working tree; the panel kinds donut, treemap, scatter, histogram, waterfall, line and area are drawn by the report part's one option builder.
