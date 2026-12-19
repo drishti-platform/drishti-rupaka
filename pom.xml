@@ -30,8 +30,49 @@
   <packaging>pom</packaging>
   <name>drishti-rupaka-app</name>
   <description>Drishti Rupaka: BI and GenBI as the module rupaka on the Drishti framework.</description>
+  <properties>
+    <maven.compiler.release>25</maven.compiler.release>
+    <java.version>25</java.version>
+  </properties>
   <modules>
     <module>modules/rupaka</module>
     <module>tests/it</module>
   </modules>
+  <build>
+    <pluginManagement>
+      <plugins>
+        <plugin><artifactId>maven-compiler-plugin</artifactId><version>3.14.1</version></plugin>
+      </plugins>
+    </pluginManagement>
+    <plugins>
+      <!-- Java 25 only: the framework parent's rules (the Java 21 era) are restated for 25 until the pin moves to a Java 25 framework revision -->
+      <plugin>
+        <artifactId>maven-enforcer-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>enforce-java</id>
+            <goals><goal>enforce</goal></goals>
+            <configuration>
+              <rules>
+                <requireJavaVersion>
+                  <version>[25,26)</version>
+                  <message>Drishti needs Java 25. Maven is running on Java ${java.specification.version} from ${java.home}: set JAVA_HOME to a JDK 25 and check with ./mvnw -v.</message>
+                </requireJavaVersion>
+              </rules>
+            </configuration>
+          </execution>
+          <execution>
+            <id>enforce-bytecode-21</id>
+            <configuration>
+              <rules>
+                <enforceBytecodeVersion>
+                  <maxJdkVersion>25</maxJdkVersion>
+                </enforceBytecodeVersion>
+              </rules>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
 </project>

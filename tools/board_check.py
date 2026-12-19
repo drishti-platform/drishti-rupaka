@@ -88,7 +88,7 @@ class Stack:
         for name in ("lib", "modules"):                   # the install folder is the scratch server: the kernel jars and the stock modules beside its config, as the framework's own live stacks lay it out
             (server / name).symlink_to(self.fw / name, target_is_directory=True)
         jars = server_jars()
-        java = os.environ.get("JAVA_HOME", "/usr/lib/jvm/java-21-openjdk-amd64") + "/bin/java"
+        java = os.environ.get("JAVA_HOME", "/usr/lib/jvm/java-25-openjdk-amd64") + "/bin/java"
         senv = testenv.clean_env(DRISHTI_PACKS="core,market_data", DRISHTI_SECURITY_ENABLED="true", DRISHTI_TOKEN_SECRET=SECRET,
                                  DRISHTI_ITEMS_DIR=str(server / "config" / "rupaka"), DRISHTI_DATA_DIR=str(server / "data"), DRISHTI_HOME=str(server))
         args = ["-Xmx768m", "-jar", jars[0], f"--server.port={SERVER_PORT}", "--drishti.security.registered-users-only=false", "--drishti.sources.plugins.demo.settings.tick-ms=200",

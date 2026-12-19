@@ -42,7 +42,7 @@ In IntelliJ and PyCharm set them under **Run, Edit Configurations, Edit configur
 
 ## 2. IntelliJ IDEA (Java)
 
-1. **Open** the root `pom.xml` as a project; the JDK is Java 21.
+1. **Open** the root `pom.xml` as a project; the JDK is Java 25.
 2. **Maven settings, once:** **Settings, Build Tools, Maven**: *User settings file* `<framework>/sdk/settings.xml` (override ticked), *Local repository* your Maven repository folder. The framework revision is the line `-Drevision=` of `.mvn/maven.config`, which Maven reads by itself.
 3. Reload the Maven project; the folder **IntelliJ-rupaka** lists the Maven and Remote launchers. Run `Drishti Rupaka: build module`. A packed, installable result comes from `pack` and `install` (PyCharm or the command line).
 4. **Debug in a running server:** add `-agentlibjdwp=transport=dt_socket,server=y,suspend=n,address=localhost:5005` to the server's JVM options file (`<settings>/jvm-<profile>.args`), restart, run `Drishti Rupaka: attach to server (port 5005)`. Remove the line afterwards.
@@ -58,7 +58,7 @@ In IntelliJ and PyCharm set them under **Run, Edit Configurations, Edit configur
 
 1. Install the recommended extensions (Python, Python Debugger, Extension Pack for Java, YAML).
 2. **File, Open Workspace from File:** `drishti-rupaka.code-workspace`.
-3. Set `JAVA_HOME` (JDK 21) and the variables of section 1 before starting VS Code; **Python: Select Interpreter**.
+3. Set `JAVA_HOME` (JDK 25) and the variables of section 1 before starting VS Code; **Python: Select Interpreter**.
 4. **Terminal, Run Task** lists the tasks under the launcher names (`build` is the default build task, `test` the default test task); **Run and Debug** lists the launch entries and the Java attach. Python is `python3`, or `py -3.13` on Windows.
 
 ## 5. When it does not work

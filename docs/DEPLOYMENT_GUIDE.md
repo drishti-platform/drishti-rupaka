@@ -22,7 +22,7 @@ The framework's guide owns everything about the framework itself (Java, Python, 
 | Need | Detail |
 |---|---|
 | The framework install it pins | the release named by the line `-Drevision=` of `.mvn/maven.config`: `lib/drishti-server-<revision>-exec.jar`, `sdk/settings.xml`, built with the framework's `python3 tools/drishti.py build jar` and `build sdk --framework` (Windows `py -3.13 tools\drishti.py ...`). `check` refuses any other revision |
-| Java 21 and Maven | the JDK the framework names (`JAVA_HOME`), and `mvn` on the `PATH` (the Maven ZIP unpacked: Windows needs no installer) |
+| Java 25 and Maven | the JDK the framework names (`JAVA_HOME`), and `mvn` on the `PATH` (the Maven ZIP unpacked: Windows needs no installer) |
 | Python 3.11 or newer (tested on 3.13) | runs `tools/app.py`; `test` also needs `pytest` in that Python. Drishti makes no virtual environment and installs no library |
 | A Maven repository folder | `--maven-repo <maven-repo>` or `DRISHTI_LOCAL_MAVEN_REPO`; the tool never uses Maven's default repository unless you name it |
 

@@ -14,8 +14,8 @@ Do not repeat them here. Folders below: the framework `C:\drishti-platform\drish
 ## 1. This window
 
 ```powershell
-$env:JAVA_HOME = "C:\jdk-21"
-$env:DRISHTI_JAVA_HOME = "C:\jdk-21"
+$env:JAVA_HOME = "C:\jdk-25"
+$env:DRISHTI_JAVA_HOME = "C:\jdk-25"
 $env:Path = "$env:JAVA_HOME\bin;$env:Path"
 ```
 
@@ -29,7 +29,7 @@ $env:Path = "$m;$env:Path"
 mvn -version
 ```
 
-*You should see* `Apache Maven 3.9…` running on Java 21. (Without the wrapper's copy: unpack Maven's ZIP anywhere and put its `bin` folder in the same way.)
+*You should see* `Apache Maven 3.9…` running on Java 25. (Without the wrapper's copy: unpack Maven's ZIP anywhere and put its `bin` folder in the same way.)
 
 ## 3. The source
 
