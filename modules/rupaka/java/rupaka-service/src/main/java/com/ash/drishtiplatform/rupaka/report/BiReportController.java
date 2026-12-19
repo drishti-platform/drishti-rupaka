@@ -154,6 +154,17 @@ public class BiReportController {
     }
 
     /**
+     * Body {@code {state, controls, visuals}}: ONE ViewModel of a page of the report (A9b, the page host): every visual answered by the same builder as {@code /query}, the page's
+     * slicers as the view's controls row. {@code controls} is what the painter's bind sends (the reader's control values by control id); {@code visuals} the per-visual part of the
+     * state (drill path, rows, limit) by visual id. {@code {report, page, view, answers, errors, slicers, controlIds}}.
+     */
+    @PostMapping("/{id}/pages/{page}/view")
+    public ResponseEntity<Map<String, Object>> pageView(@PathVariable String id, @PathVariable String page, @RequestBody(required = false) JsonNode body,
+            @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
+        return noStore(reports.pageView(p, id, page, body));
+    }
+
+    /**
      * Body {@code {page, visual}}: what the compute pool python runs for one python visual (ARCHITECTURE.md §28 › Rūpaka: the original design and every phase as built, section 20.8): the Python item, the measure it shows,
      * its parameters and where it may run. The rows come from {@code /query?format=arrow}.
      */

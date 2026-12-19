@@ -227,6 +227,7 @@
         (D.lastMq = D.lastMq || new Map()).set(id, res.mq || null);                       // what the Studio's Query pane shows for the selected visual
         D.emit('query', id);                                                                 // the Query pane redraws: the answer may come after the visual was selected
         e.frame.result(res, (host) => B.visuals.draw(host, spec, ctxFor(v), res));
+        if (v.type === 'slicer') { e.frame.foot.appendChild(h('span', { class: 'text-muted-d', 'data-slicer-row-note': '', text: ' On the page this slicer is in the controls row.' })); }          // A9b: the reader's page draws it in the controls row
       }, (err) => { if (token === e.token) { e.frame.error(err); } });
     }
 

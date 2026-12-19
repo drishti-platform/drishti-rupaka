@@ -638,7 +638,7 @@ public final class BiReportService implements RunQuestionSource {
     }
 
     public Map<String, Object> query(Principal p, String id, String yaml, String pageId, String visualId, JsonNode stateJson, boolean explain) {
-        return query(p, id, yaml, pageId, visualId, stateJson, explain, Route.SUTRA);
+        return answer(p, id, yaml, pageId, visualId, stateJson, explain, Route.SUTRA);
     }
 
     /**
@@ -646,10 +646,81 @@ public final class BiReportService implements RunQuestionSource {
      * choice; every other way in is served as the Sutra.
      */
     public Map<String, Object> queryStatementBand(Principal p, String id, String yaml, String pageId, String visualId, JsonNode stateJson) {
-        return query(p, id, yaml, pageId, visualId, stateJson, false, Route.STATEMENT);
+        return answer(p, id, yaml, pageId, visualId, stateJson, false, Route.STATEMENT);
     }
 
-    private Map<String, Object> query(Principal p, String id, String yaml, String pageId, String visualId, JsonNode stateJson, boolean explain, Route route) {
+    /**
+     * One page of a stored report as ONE ViewModel (A9b, the page host): every visual of the page answered by {@link #answer} (the one answer builder; the per-visual
+     * {@code /query} route calls it too), its panel put into the page's view, and the page's slicers as the view's controls row ({@link PageViews}). Body {@code {state, controls,
+     * visuals, panels}}: {@code state} is the report state every visual shares, {@code panels} the visuals to answer ({@code []}: the controls row only, {@link PageViews#panels}), {@code controls} the reader's control values by control id as the painter's bind sends them
+     * ({@code ctl.<id>} text), {@code visuals} the per-visual part of the state by visual id ({@code drill}, {@code rows}, {@code limit}). A visual that cannot be answered is said in
+     * words in {@code errors} and its panel says so; it never blanks the page. Nothing is kept between calls: the state is the request's (session isolation).
+     */
+    public Map<String, Object> pageView(Principal p, String id, String pageId, JsonNode body) {
+        Loaded l = loadItem(p, id);
+        Report report = l.parsed().report();
+        if (report == null) {
+            String why = l.problems().stream().filter(ReportParser.Problem::error).findFirst().map(x -> x.code() + " " + x.path() + ": " + x.message()).orElse("the report cannot be read");
+            throw new DrishtiException(ErrorCode.REPORT_DATASET, "the report has errors, so it cannot be drawn: " + why);
+        }
+        Report.Page page = report.page(pageId);
+        if (page == null) {
+            throw new DrishtiException(ErrorCode.REPORT_STATE, "the report has no page '" + pageId + "'");
+        }
+        JsonNode given = body == null ? null : body.get("state");
+        if (given != null && !given.isNull() && !given.isObject()) {
+            throw new DrishtiException(ErrorCode.REPORT_STATE, "the state is an object: { slicers, selections, drill, carry, dates, rows, limit }");
+        }
+        java.util.Optional<SutraPlans.Plan> plan = l.text() == null ? java.util.Optional.empty() : SutraPlans.of(l.text(), l.tables());
+        java.util.function.BiFunction<String, String, String> controlOf = (pg, slicer) -> plan.map(x -> x.controlOf(pg, slicer)).orElse(null);
+        java.util.Set<String> only = PageViews.panels(body == null ? null : body.get("panels"), page);
+        Map<String, String> ctl = PageViews.controlValues(body == null ? null : body.get("controls"));
+        PageViews.Ids ids = PageViews.ids(report, controlOf);
+        Dataset ds = l.dataset();
+        java.util.function.Function<String, String> types = ds == null ? null : column -> PageViews.columnType(ds, column);
+        Map<String, Map<String, Object>> slicerAnswers = new LinkedHashMap<>();
+        Map<String, String> errors = new LinkedHashMap<>();
+        com.fasterxml.jackson.databind.node.ObjectNode common = given != null && given.isObject() ? ((com.fasterxml.jackson.databind.node.ObjectNode) given).deepCopy() : JSON.createObjectNode();
+        common.remove(List.of("drill", "rows", "limit", "since"));                       // the per-visual part comes from `visuals`
+        for (Report.Visual v : page.visuals()) {
+            if ("slicer".equals(v.type())) {                                          // the list a slicer's control offers: its values under the other choices, never its own
+                try {
+                    slicerAnswers.put(v.id(), answer(p, id, null, pageId, v.id(), PageViews.stateFor(common, PageViews.slicers(report, ids, ctl, common.path("slicers"), Map.of(), types), null), false, Route.SUTRA));
+                } catch (RuntimeException e) {
+                    errors.put(v.id(), PageViews.words(e));
+                }
+            }
+        }
+        Map<String, JsonNode> slicers = PageViews.slicers(report, ids, ctl, common.path("slicers"), slicerAnswers, types);
+        List<PageViews.Asked> asked = new ArrayList<>();
+        for (Report.Visual v : page.visuals()) {
+            if (!PageViews.answered(v, only)) {
+                continue;                                                             // not asked for (panels: [] is the controls row only): no answer, and no control reads it
+            }
+            if ("slicer".equals(v.type())) {
+                asked.add(new PageViews.Asked(v, slicerAnswers.get(v.id()), errors.get(v.id())));
+                continue;
+            }
+            Map<String, Object> alone = staticView(v);
+            if (!alone.isEmpty()) {
+                asked.add(new PageViews.Asked(v, alone, null));                       // a text, an image, a button: drawn from the visual alone
+                continue;
+            }
+            try {
+                JsonNode own = body == null ? null : body.path("visuals").get(v.id());
+                asked.add(new PageViews.Asked(v, answer(p, id, null, pageId, v.id(), PageViews.stateFor(common, slicers, own), false, Route.SUTRA), null));
+            } catch (RuntimeException e) {
+                asked.add(new PageViews.Asked(v, null, PageViews.words(e)));
+            }
+        }
+        return PageViews.page(l.item().id(), report, page, asked, ids, slicers, types);
+    }
+
+    /**
+     * The one answer builder of a visual (A9b: the per-visual {@code /query} route, the page view, runs, exports and subscriptions all ask through it): the visual served as its
+     * Sutra's panel (or, for a statement's band, by the old builder), with the view the painter draws.
+     */
+    private Map<String, Object> answer(Principal p, String id, String yaml, String pageId, String visualId, JsonNode stateJson, boolean explain, Route route) {
         if (yaml != null && !route.statement()) {
             Map<String, Object> alone = staticAnswer(p, id, yaml, pageId, visualId);          // the designer asks a draft's text or host visual for its view: it asks no question
             if (alone != null) {
