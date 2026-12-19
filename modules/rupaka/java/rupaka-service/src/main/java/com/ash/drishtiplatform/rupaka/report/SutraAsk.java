@@ -51,7 +51,7 @@ import java.util.Set;
  * caller's own (row rules and masks) and the figures are the server's. This is the one path a standalone Rupaka host takes ({@code POST /api/v1/bi/sutra/ask});
  * it is the same function the fold proof runs, never a second query path. One panel that cannot be asked gives an {@code error} entry; the others are answered.
  */
-public final class SutraAsk {
+public final class SutraAsk implements AutoCloseable {
 
     private final ModelCatalog catalog;
     private final MqService mq;
@@ -62,9 +62,13 @@ public final class SutraAsk {
     /** The language level every Sutra the host compiles is read at: Studio drafts, fragments of the libraries and the views the host builds (the one constant; {@code SutraViews.LEVEL_18} is this). */
     public static final String HOST_LEVEL = "1.8";
 
-    /** The offer the compiler reads its library set from (the framework re-resolves the set when a module is installed or removed); null where no offer is wired (the host kinds only). */
-    @com.ash.drishtiplatform.api.kernel.module.EngineWide("the framework's one library offer, written when the module's bean is made: the same for every person (what a person sees is decided per call)")
-    private static volatile LibraryOffer shared;
+    /**
+     * The offers of the contexts that are open, the newest last: the compiler reads its library set from the newest (the framework re-resolves the set when a module is
+     * installed or removed); empty where no offer is wired (the host kinds only). A context's offer leaves when the context closes ({@link #close}): the offer reaches the
+     * context's beans, so a static that kept it would pin the closed context.
+     */
+    @com.ash.drishtiplatform.api.kernel.module.EngineWide("the framework's one library offer per open context, added when the module's bean is made and removed when it closes: the same for every person (what a person sees is decided per call)")
+    private static final java.util.Deque<LibraryOffer> SHARED = new java.util.concurrent.ConcurrentLinkedDeque<>();
     /** The compiler for the library set it was built with: rebuilt when the framework hands out a new set. */
     @com.ash.drishtiplatform.api.kernel.module.EngineWide("the host compiler for the framework's current library set: the same for every person, rebuilt when the framework resolves a new set")
     private static volatile Built built;
@@ -83,7 +87,15 @@ public final class SutraAsk {
         this.props = props;
         this.offer = offer;
         if (offer != null) {
-            shared = offer;
+            SHARED.addLast(offer);
+        }
+    }
+
+    /** The context that made this bean is closing: its offer leaves (another open context's stays), and the compiler is rebuilt at its next use. */
+    @Override
+    public void close() {
+        if (offer != null && SHARED.removeLastOccurrence(offer)) {
+            built = null;
         }
     }
 
@@ -93,7 +105,7 @@ public final class SutraAsk {
 
     /** The one compiler a draft is checked and asked with: the server's (Core, the analytic profile, this module's host kinds) at {@link #HOST_LEVEL}, with the libraries the framework resolves now. */
     static Rachana compiler() {
-        LibraryOffer o = shared;
+        LibraryOffer o = SHARED.peekLast();
         LibrarySet set = o == null ? LibrarySet.none() : o.set();
         Built b = built;
         if (b == null || b.set() != set) {
