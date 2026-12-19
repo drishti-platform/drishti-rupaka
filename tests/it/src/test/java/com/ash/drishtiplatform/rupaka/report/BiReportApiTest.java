@@ -770,7 +770,7 @@ class BiReportApiTest {
             assertThat(r.getStatus()).as(route + ": " + r.getContentAsString()).isBetween(400, 499);
             JsonNode body = json.readTree(r.getContentAsString());
             assertThat(body.path("code").asText()).as(route + ": a code, not a bare error").startsWith("DRS-");
-            assertThat(body.path("message").asText()).as(route).contains("Sutra").contains("canvas");
+            assertThat(body.path("detail").asText()).as(route + ": the refusal's words (a ProblemDetail's detail)").contains("Sutra").contains("canvas");
         }
     }
 
