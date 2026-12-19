@@ -726,6 +726,40 @@ class BiReportApiTest {
         refused(call("POST", "/api/v1/bi/reports/" + REPORT + "/pages/main/view", rita(), "{\"controls\":[1]}"), 422, "DRS-9035");
     }
 
+    /** A9b ruling 1: {@code panels: []} answers the controls row only (no visual is asked; a control reads no panel); a listed visual is the only one answered and read. */
+    @Test @Order(13)
+    void panelsAnswersOnlyTheListedVisualsAndTheEmptyListIsTheControlsRowOnly() throws Exception {
+        String dates = "{\"dates\":{\"from\":\"2026-10-08\",\"to\":\"2026-10-08\"}}";
+        JsonNode row = ok(call("POST", "/api/v1/bi/reports/" + REPORT + "/pages/main/view", rita(), "{\"state\":" + dates + ",\"panels\":[]}"));
+        assertThat(row.path("view").path("panels").size()).as("no visual is answered: the controls row only").isZero();
+        assertThat(row.path("answers").size()).as(row.path("answers").toString()).isZero();
+        assertThat(row.path("errors").size()).as(row.path("errors").toString()).isZero();
+        JsonNode ctl = row.path("view").path("controls").get(0);
+        String id = row.path("controlIds").path("ccy").asText();
+        assertThat(ctl.path("id").asText()).isEqualTo(id);
+        assertThat(ctl.path("reads").size()).as("a control reads only the panels answered").isZero();
+        List<String> options = new ArrayList<>();
+        ctl.path("options").forEach(o -> options.add(o.path("value").asText()));
+        assertThat(options).as("the slicer is still answered: its values are the control's options").containsExactly("EUR", "USD");
+
+        JsonNode usd = ok(call("POST", "/api/v1/bi/reports/" + REPORT + "/pages/main/view", rita(), "{\"state\":" + dates + ",\"panels\":[],\"controls\":{\"" + id + "\":\"USD\"}}"));
+        assertThat(usd.path("slicers").path("ccy").get(0).asText()).as("the resolved slicers the page sends its visuals").isEqualTo("USD");
+        assertThat(usd.path("answers").size()).isZero();
+
+        JsonNode one = ok(call("POST", "/api/v1/bi/reports/" + REPORT + "/pages/main/view", rita(), "{\"state\":" + dates + ",\"panels\":[\"total\"]}"));
+        List<String> panels = new ArrayList<>();
+        one.path("view").path("panels").forEach(p -> panels.add(p.path("id").asText()));
+        assertThat(panels).containsExactly("total");
+        assertThat(one.path("answers").fieldNames()).toIterable().containsExactly("total");
+        List<String> reads = new ArrayList<>();
+        one.path("view").path("controls").get(0).path("reads").forEach(r -> reads.add(r.asText()));
+        assertThat(reads).as("reads limited to the answered panels").containsExactly("total");
+        assertThat(one.path("answers").path("total").path("rows")).isEqualTo(visual(rita(), "main", "total", "{}").path("rows"));
+
+        refused(call("POST", "/api/v1/bi/reports/" + REPORT + "/pages/main/view", rita(), "{\"panels\":\"total\"}"), 422, "DRS-9035");
+        refused(call("POST", "/api/v1/bi/reports/" + REPORT + "/pages/main/view", rita(), "{\"panels\":[\"nope\"]}"), 422, "DRS-9035");
+    }
+
     // ---- what the fold switch-over carries: served as the Sutra, with the report path's features ------------------------------------
 
     static final String BOTH_DAYS = "{\"dates\":{\"from\":\"2026-10-07\",\"to\":\"2026-10-08\"}}";

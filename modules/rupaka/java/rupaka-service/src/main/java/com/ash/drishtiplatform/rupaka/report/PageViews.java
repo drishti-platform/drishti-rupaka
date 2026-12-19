@@ -17,6 +17,8 @@ package com.ash.drishtiplatform.rupaka.report;
 
 import com.ash.drishtiplatform.framework.server.model.dataset.Dataset;
 import com.ash.drishtiplatform.rachana.view.ViewJson;
+import com.ash.drishtiplatform.api.error.DrishtiException;
+import com.ash.drishtiplatform.api.error.ErrorCode;
 import com.ash.drishtiplatform.rachana.view.ViewModel;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -24,8 +26,10 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 
@@ -44,6 +48,33 @@ final class PageViews {
     private static final ObjectMapper JSON = new ObjectMapper();
 
     private PageViews() {}
+
+    /**
+     * The body's {@code panels} (A9b ruling 1): the ids of the page's visuals to answer; {@code []} answers the controls row only (the report page asks its visuals one by one
+     * through runs). Null when absent: every visual is answered. The slicers are always answered (their lists are the controls' options), and a control's {@code reads} names
+     * only the panels answered.
+     */
+    static Set<String> panels(JsonNode given, Report.Page page) {
+        if (given == null || given.isNull() || given.isMissingNode()) {
+            return null;
+        }
+        if (!given.isArray()) {
+            throw new DrishtiException(ErrorCode.REPORT_STATE, "panels is a list of the page's visual ids ([] for the controls row only)");
+        }
+        Set<String> out = new LinkedHashSet<>();
+        for (JsonNode x : given) {
+            if (!x.isTextual() || page.visuals().stream().noneMatch(v -> v.id().equals(x.asText()))) {
+                throw new DrishtiException(ErrorCode.REPORT_STATE, "the page '" + page.id() + "' has no visual " + x);
+            }
+            out.add(x.asText());
+        }
+        return out;
+    }
+
+    /** Whether the page view answers a visual under the body's {@link #panels}: a slicer always, any other when no list was given or it is listed. */
+    static boolean answered(Report.Visual v, Set<String> only) {
+        return only == null || "slicer".equals(v.type()) || only.contains(v.id());
+    }
 
     /** One visual of the page as the page view got it: its answer (with {@code view}), or why it has none, in words. */
     record Asked(Report.Visual visual, Map<String, Object> answer, String error) {}
