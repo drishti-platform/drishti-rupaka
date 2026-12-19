@@ -278,7 +278,7 @@
     if (following >= MAX_FOLLOW) { chip.set('once', 'This page follows ' + MAX_FOLLOW + ' visuals already; this one was asked once.'); return; }
     chip.set('connecting');
     entry.follow = B.consume.follow(mq, {
-      throttle: Math.max(250, Number(canvas.getAttribute('data-live-min')) || 250) + 'ms', deliver: 'rows', staleSeconds: Number(canvas.getAttribute('data-live-stale')) || 30,
+      throttle: Math.max(250, Number(canvas.getAttribute('data-live-min')) || 250) + 'ms', minMs: Number(canvas.getAttribute('data-live-min')) || 250, deliver: 'rows', staleSeconds: Number(canvas.getAttribute('data-live-stale')) || 30,
       onAnswer: (d) => pushed(spec, entry, d),
       onState: (s, why, info) => { chip.set(state.time.mode === 'window' && (s === 'live' || s === 'quiet') ? 'window' : s, why, Object.assign({}, info, state.time)); B.live.markStale(entry.frame, s === 'stale' || s === 'failed', why); }
     });
@@ -355,9 +355,9 @@
     pageOf(pageId).visuals.forEach((v) => { if (changed.some((n) => readsParam(v, n))) { load(v); } });
   }
 
-  function refreshAll(exceptId) {
+  function refreshAll(exceptId, quietId) {
     syncClock();
-    pageOf(pageId).visuals.forEach((v) => { if (v.id !== exceptId) { load(v); } });
+    pageOf(pageId).visuals.forEach((v) => { if (v.id !== exceptId) { load(v, v.id === quietId ? { quiet: true } : undefined); } });
     syncChips();
   }
 
@@ -427,7 +427,7 @@
     }
     live.textContent = (state.selections.find((s) => s.visual === spec.id) ? 'Selected ' + mark.label : 'Cleared ' + mark.label) + '.';
     if (spec.tooltip && tips) { if (state.selections.find((s) => s.visual === spec.id)) { tips.open(spec, mark); } else { tips.close(); } }          // a tap or Enter on a mark opens its tooltip page as a card (Elements' markCard)
-    pageOf(pageId).visuals.forEach((v) => { if (v.id !== spec.id) { load(v); } else { refreshButtons(v); draw(v.id); } });
+    pageOf(pageId).visuals.forEach((v) => { if (v.id !== spec.id) { load(v); } else { refreshButtons(v); load(v, { quiet: true }); } });          // the marked visual updates in place: its answer carries the selection (the server's `selected` field)
     syncChips();
   }
 
@@ -439,7 +439,7 @@
     state.selections = crossfilter() ? state.selections.filter((s) => s.visual !== spec.id) : [];
     state.selections.push({ visual: spec.id, field: b.field, values: b.values, range: !!b.range, label: b.label });
     live.textContent = 'Selected ' + b.label + '.';
-    pageOf(pageId).visuals.forEach((v) => { if (v.id !== spec.id) { load(v); } else { refreshButtons(v); } });
+    pageOf(pageId).visuals.forEach((v) => { if (v.id !== spec.id) { load(v); } else { refreshButtons(v); load(v, { quiet: true }); } });
     syncChips();
   }
 
@@ -452,7 +452,7 @@
 
   function clearSelection(id) {
     state.selections = state.selections.filter((s) => s.visual !== id);
-    refreshAll(null);
+    refreshAll(null, id);
   }
 
   function drill(spec, dir) {

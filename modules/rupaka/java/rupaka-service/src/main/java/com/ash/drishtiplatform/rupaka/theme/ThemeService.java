@@ -109,6 +109,55 @@ public final class ThemeService {
         return t.toMap();
     }
 
+    /**
+     * The sample the theme designer shows a theme on: the fixed rows (North, South, East and West by sales and margin; a card of 119 million) and, for each visual the page asks
+     * ({@code id}, {@code type}, {@code title}, {@code wells}, {@code format}: the visual after the theme's defaults), the rows with the view the Sutra painter draws from them. The page paints; the
+     * server binds, as for a report.
+     */
+    public List<Map<String, Object>> sample(Principal p, List<Map<String, Object>> visuals) {
+        bi.requirePower(p, com.ash.drishtiplatform.rupaka.RupakaPermissions.AUTHOR);
+        String[] regions = {"North", "South", "East", "West"};
+        double[] sales = {42e6, 31e6, 27e6, 19e6}, margin = {12e5, -4e5, 7e5, 3e5};
+        List<Map<String, Object>> out = new ArrayList<>();
+        for (Map<String, Object> v : visuals == null ? List.<Map<String, Object>>of() : visuals) {
+            String type = String.valueOf(v.get("type"));
+            boolean card = "card".equals(type);
+            List<Object> columns = new ArrayList<>(List.of(Map.of("name", "sample.REGION", "type", "string"), Map.of("name", "Sales", "type", "decimal", "kind", "measure"),
+                    Map.of("name", "Margin", "type", "decimal", "kind", "measure")));
+            List<Object> rows = new ArrayList<>();
+            for (int i = 0; i < regions.length; i++) {
+                rows.add(List.of(regions[i], sales[i], margin[i]));
+            }
+            if (card) {
+                columns = new ArrayList<>(List.of(Map.of("name", "Sales", "type", "decimal", "kind", "measure")));
+                rows = new ArrayList<>(List.of(List.of(119e6)));
+            }
+            Map<String, Object> answer = new LinkedHashMap<>();
+            answer.put("columns", columns);
+            answer.put("rows", rows);
+            answer.put("rowCount", rows.size());
+            answer.put("meta", Map.of());
+            Map<String, List<String>> wells = new LinkedHashMap<>();
+            if (v.get("wells") instanceof Map<?, ?> w) {
+                w.forEach((k, list) -> wells.put(String.valueOf(k), ((List<?>) list).stream().map(String::valueOf).toList()));
+            }
+            @SuppressWarnings("unchecked")
+            Map<String, Object> format = v.get("format") instanceof Map<?, ?> f ? (Map<String, Object>) f : Map.of();
+            Report.Visual visual = new Report.Visual(String.valueOf(v.get("id")), type, v.get("title") == null ? "" : String.valueOf(v.get("title")), null, wells, List.of(), null, null, null, null,
+                    format, null, null, null, true, null, null, null, null, null);
+            com.ash.drishtiplatform.rupaka.report.SutraViews.Painted view = com.ash.drishtiplatform.rupaka.report.SutraViews.panel(visual, answer, List.of(), null);
+            Map<String, Object> one = new LinkedHashMap<>(answer);
+            one.put("visual", visual.id());
+            if (view != null) {
+                one.put("view", view.view());
+                one.put("viewFields", view.fields());
+            }
+            one.put("paintedBy", com.ash.drishtiplatform.rupaka.report.SutraViews.paintedBy(visual, view));
+            out.add(one);
+        }
+        return out;
+    }
+
     /** Checks theme YAML without storing it (authors): the problems with their codes, and the theme when it reads. */
     public Map<String, Object> validate(Principal p, String yaml) {
         bi.requirePower(p, com.ash.drishtiplatform.rupaka.RupakaPermissions.AUTHOR);

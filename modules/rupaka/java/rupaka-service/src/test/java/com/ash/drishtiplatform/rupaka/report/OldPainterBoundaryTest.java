@@ -61,9 +61,8 @@ class OldPainterBoundaryTest {
         Set<String> old = OldPainter.types();
         Set<String> both = new HashSet<>(sutra);
         both.retainAll(old);
-        assertThat(both).as("a type drawn by both painters is one the panel cannot carry whole: exactly the types of PanelWords.UNCARRIED (old-painted per visual)")
-                .isEqualTo(PanelWords.UNCARRIED.keySet());
-        assertThat(PanelWords.UNCARRIED.keySet()).isSubsetOf(SutraViews.PANEL_KINDS);
+        assertThat(both).as("a type drawn by both painters: none (a type is drawn by one painter)")
+                .isEmpty();
         Set<String> all = new HashSet<>(VisualCatalogue.names());
         all.removeAll(sutra);
         all.removeAll(old);

@@ -36,13 +36,6 @@ final class PanelWords {
 
     private PanelWords() {}
 
-    /**
-     * The format keys (and wells) of a visual that {@link PanelWords} cannot carry into a panel yet, by visual type (shrink-only; the pre-drill check
-     * {@code tools/check_old_builder_retired.py} refuses unless this is empty). A visual that USES one is painted by the old painter ({@code old:<TYPE>}), so nothing is lost
-     * quietly. {@code well:<name>} is a well the old draw reads. Nothing is left on the matrix: a colour scale over several figures is one scale per figure ({@code pivot.values[].heat}).
-     */
-    static final Map<String, Set<String>> UNCARRIED = Map.of();
-
     /** The Perspective visuals: each is a {@code grid} panel with the explorer's {@code pivot} (Rachana 1.7, Elements 4.0.0), {@link Words#explorer}. */
     static final Set<String> EXPLORER_TYPES = Set.of("perspective-grid", "perspective-pivot", "perspective-chart");
 
@@ -52,7 +45,7 @@ final class PanelWords {
         return p.contains("Line") ? "line" : "Heatmap".equals(p) ? "heatmap" : "bar";
     }
 
-    /** The analytic-format keys each panel type reads (a key of {@code spec/1/analytic-format} is carried here, listed in {@link #UNCARRIED}, or in {@link #LOOK_ONLY}). */
+    /** The analytic-format keys each panel type reads (a key of {@code spec/1/analytic-format} is carried here or in {@link #LOOK_ONLY}). */
     static final Map<String, Set<String>> CARRIED = Map.ofEntries(
             Map.entry("table", Set.of("numberFormat", "conditional", "dataBars", "totals", "rules")), Map.entry("multirow-card", Set.of("numberFormat", "conditional", "rules")),
             Map.entry("card", Set.of("numberFormat", "conditional", "rules")), Map.entry("kpi", Set.of("numberFormat", "conditional", "rules", "goodWhen")),
@@ -121,23 +114,6 @@ final class PanelWords {
     /** What the engine worked out over all the rows: the figure of each measure (by column name) of the grand total, or empty. */
     record Totals(Map<String, Object> row) {
         static final Totals NONE = new Totals(Map.of());
-    }
-
-    /** The uncarried keys the visual uses, in words (empty: the panel carries the visual whole). {@code rows} is the number of rows of the answer. */
-    static List<String> uncarriedUsed(Source v, int rows) {
-        Set<String> listed = UNCARRIED.get(v.type());
-        List<String> used = new ArrayList<>();
-        if (listed == null) {
-            return used;
-        }
-        for (String key : listed.stream().sorted().toList()) {
-            if (key.startsWith("well:") && !v.wells().getOrDefault(key.substring(5), List.of()).isEmpty()) {
-                used.add(key);
-            } else if (!key.startsWith("well:") && v.format().get(key) != null) {
-                used.add(key);                                     // a format key the panel has no word for: the old painter draws the visual
-            }
-        }
-        return used;
     }
 
     /** The tone word of a node's colour figure: the old sunburst's status, {@code bad} from {@code badAt} (default 1), {@code warn} from {@code warnAt} (default 0.9), else {@code ok}; none for a non-number. */
@@ -724,6 +700,8 @@ final class PanelWords {
             p.put("kind", "waterfall");
             put(p, "label", label);
             put(p, "value", value);
+            // the old painter always closed a waterfall with a bar named Total at the running sum
+            p.put("sum", "Total");
             fmt(p, "fmt", value);
             return p;
         }

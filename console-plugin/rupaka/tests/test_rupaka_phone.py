@@ -77,3 +77,24 @@ def test_a_tablet_visual_takes_half_the_width_unless_it_is_wide_and_its_height_i
     got = run("const lay = %s; const v = (id, h) => ({ id, at: { h } }); console.log(JSON.stringify([P.tabletColumn(v('c', 5), lay), P.tabletColumn(v('e', 4), lay), P.tabletColumn(v('c', 5), null), "
               "P.tabletRow(v('c', 5), 3), P.tabletRow(v('d', 5), null), P.tidy({ order: [], hide: [], span: {}, wide: ['e'] }), P.tidy({ wide: [] })]))" % json.dumps(lay))
     assert got == ["span 6", "1 / -1", "span 6", "span 3", "span 5", {"wide": ["e"]}, None]
+
+
+SUTRA_JS = Path(__file__).resolve().parent.parent / "static" / "js" / "drishti_rupaka-sutra.js"
+
+
+def run_sutra(script: str):
+    """drishti_rupaka-sutra.js on a stub page: B.h makes a bare node, the views library's paint answers a handle that counts what reaches it."""
+    prelude = (
+        "global.window = global; window.Drishti = { bi: { clear: (n) => n, h: (tag, a) => ({ tag, a: a || {}, children: [], appendChild(c) { this.children.push(c); c.parentNode = this; return c; }, querySelector: () => null }) } };"
+        "const log = []; window.Drishti.elements = { views_core: { paint: (box, view, o) => ({ on() {}, update() {}, dispose() { log.push('dispose'); }, resize() { log.push('resize'); } }) } };"
+        "require(%s); const V = window.Drishti.bi.visuals;" % json.dumps(str(SUTRA_JS)))
+    out = subprocess.run([node, "-e", prelude + script], capture_output=True, text=True, timeout=30)
+    assert out.returncode == 0, out.stderr
+    return json.loads(out.stdout)
+
+
+def test_the_resize_of_a_sutra_painted_chart_reaches_the_painted_view_and_an_error_card_has_none_to_reach():
+    got = run_sutra("const host = window.Drishti.bi.h('div'); const api = V.sutra(host, { id: 'v1', type: 'bar' }, {}, { paintedBy: 'sutra', view: { panels: [{ id: 'v1' }] }, viewFields: {} });"
+                    "api.resize(); api.resize(); const err = V.sutra(window.Drishti.bi.h('div'), { id: 'v2', type: 'bar' }, {}, { paintedBy: 'sutra' }); err.resize();"
+                    "console.log(JSON.stringify([log, typeof api.resize, typeof err.resize]))")
+    assert got == [["resize", "resize"], "function", "function"]

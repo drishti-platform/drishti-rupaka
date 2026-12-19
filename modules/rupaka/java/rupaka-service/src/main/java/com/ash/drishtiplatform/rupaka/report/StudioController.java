@@ -20,15 +20,18 @@ import com.fasterxml.jackson.databind.JsonNode;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.springframework.http.CacheControl;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * The server half of the canvas's StudioHost (port 1): {@code POST /api/v1/bi/studio/check} (the server's compiler on the posted text), {@code /preview} (the posted draft text,
+ * The server half of the canvas's StudioHost (port 1): {@code GET /api/v1/bi/studio/libraries} (the fragment libraries offered to the caller), {@code POST /api/v1/bi/studio/check} (the server's compiler on the posted text), {@code /preview} (the posted draft text,
  * never stored, answered as the published path answers: {@link SutraAsk#preview}) {@code /suggest} (the best visual for dropped fields) and {@code /open} (an item's body for the canvas: a Sutra as it is, an old report converted,
  * {@link StudioOpen}). Saving is the item API's ({@code PUT /items/{id}} with the item's etag as {@code baseEtag}; a new item for a converted report): bytes in are bytes out.
  */
@@ -37,15 +40,27 @@ import org.springframework.web.bind.annotation.RestController;
 public class StudioController {
 
     private final SutraAsk asker;
+    private final StudioLibraries libraries;
 
-    public StudioController(SutraAsk asker) {
+    public StudioController(SutraAsk asker, StudioLibraries libraries) {
         this.asker = asker;
+        this.libraries = libraries;
+    }
+
+    /** {@code {libraries: [{name, version, source, files}], problems}}: the fragment libraries offered to the caller (manifest, fragments, base goldens); {@code ETag} and {@code 304} on an unchanged offer. */
+    @GetMapping("/libraries")
+    public ResponseEntity<Map<String, Object>> libraries(@RequestHeader(value = "If-None-Match", required = false) String ifNoneMatch, @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
+        String tag = "\"" + libraries.etag(p) + "\"";
+        if (tag.equals(ifNoneMatch)) {
+            return ResponseEntity.status(304).eTag(tag).cacheControl(CacheControl.noCache().cachePrivate()).build();
+        }
+        return ResponseEntity.ok().eTag(tag).cacheControl(CacheControl.noCache().cachePrivate()).body(libraries.of(p));
     }
 
     /** Body {@code {sutra}}: {@code {problems: [{code, severity, message, range}]}}. */
     @PostMapping("/check")
     public Map<String, Object> check(@RequestBody JsonNode body, @RequestAttribute(Principal.ATTRIBUTE) Principal p) {
-        return asker.check(body.path("sutra").asText(""));
+        return asker.check(p, body.path("sutra").asText(""));
     }
 
     /** Body {@code {sutra, controls?, date?}}: {@code {viewModel, marks}} as the caller. */

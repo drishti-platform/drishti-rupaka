@@ -91,7 +91,7 @@ public final class SutraViews {
             BusinessDays.of(LocalDate.of(2000, 1, 3), BusinessCalendar.of("WEEKENDS")), Duration.ofSeconds(2));
 
     /** The language level a document is written at when a chart figure carries its own format (K8, SPEC 2.16.1); every other document stays at {@link ReportMigrator#LEVEL}. */
-    private static final String LEVEL_18 = "1.8";
+    private static final String LEVEL_18 = SutraAsk.HOST_LEVEL;
     private static final Rachana RACHANA_18 = Rachana.at(LEVEL_18, RachanaOptions.DEFAULTS, Profile.core());
     private static final ViewBuilder BUILDER_18 = new ViewBuilder(RACHANA_18.compiler(), RACHANA_18.formats(), new Binder(RACHANA_18.compiler(), RACHANA_18.formats()), TableProvider.NONE,
             BusinessDays.of(LocalDate.of(2000, 1, 3), BusinessCalendar.of("WEEKENDS")), Duration.ofSeconds(2));
@@ -114,11 +114,6 @@ public final class SutraViews {
      * Who draws the visual of an answer: {@code sutra} when it carries a ViewModel, else {@code old:<TYPE>} ({@link OldPainter}). A visual that is neither is an error in
      * words, never a quiet fall-back to the old painter.
      */
-    /** As {@link #paintedBy(Report.Visual, Painted)} for the report page's painter setting: with the old painter every type is named from its type. */
-    public static String paintedBy(Report.Visual visual, Painted painted, boolean sutra) {
-        return sutra ? paintedBy(visual, painted) : OldPainter.wordOf(visual.type());
-    }
-
     public static String paintedBy(Report.Visual visual, Painted painted) {
         if (painted != null || VISUAL_ALONE.contains(visual.type())) {
             return OldPainter.SUTRA;                          // a host kind that asks no question is drawn from the visual alone: its view travels in the report's answer ({@link #hostView})
@@ -127,12 +122,7 @@ public final class SutraViews {
                 + ") has no ViewModel panel and is not on the list of types the old painter still draws (OldPainter); it cannot be painted."));
     }
 
-    /** The format keys (and wells) that made the visual old-painted though its type is a panel kind (empty when the panel carries it whole): the answer's {@code oldBecause}. */
-    public static List<String> oldBecause(Report.Visual visual, Map<String, Object> answer) {
-        return visual == null || !(answer.get("rows") instanceof List<?> rows) ? List.of() : PanelWords.uncarriedUsed(PanelWords.Source.of(visual), rows.size());
-    }
-
-    /** Whether a chart's figures have formats the panel cannot write: a figure with no format name beside others, or (until Rachana's K8b) a secondary figure of another format; the one thing of {@link ChartWords} that keeps a chart with whole wells old-painted. */
+    /** Whether a chart's figures have formats the panel cannot write: a figure with no format name beside others; the one thing of {@link ChartWords} that keeps a chart with whole wells old-painted. */
     static boolean figuresDifferInFormat(PanelWords.Source source, Map<String, Object> answer, Dataset dataset) {
         if (!ChartWords.TYPES.contains(source.type()) || !(answer.get("columns") instanceof List<?> cols)) {
             return false;
@@ -143,7 +133,7 @@ public final class SutraViews {
         figures.addAll(secondary);
         String first = figures.isEmpty() ? null : formats.get(figures.get(0));
         return figures.stream().anyMatch(f -> !java.util.Objects.equals(first, formats.get(f))
-                && (formats.get(f) == null || first == null || (secondary.contains(f) && !ChartWords.SECONDARY_OWN_FMT)));
+                && (formats.get(f) == null || first == null));
     }
 
     /** The tone word nearest to a hex colour of a rule ({@code ToneWords.nearest}; owner-approved 2026-12-12), or null when the text is not a hex colour or the nearest has no ViewModel tone. */
@@ -188,9 +178,6 @@ public final class SutraViews {
                 && !columnNames(cols).contains(axis.get(0))) {
             source = source.withAxis(columnNames(cols).get(0));      // a drilled hierarchy: the answer's first column is the level drilled to, the axis of the chart now
         }
-        if (!PanelWords.uncarriedUsed(source, rows.size()).isEmpty()) {
-            return null;                                      // a key the panel cannot carry yet: the old painter draws it (paintedBy old:<TYPE>), nothing is lost quietly
-        }
         PanelWords.Mapped m = PanelWords.of(source, cols, rows, answer.get("levels") instanceof List<?> l ? l : List.of(), formats(source, cols, dataset),
                 dataset == null || dataset.measures() == null ? Set.of() : dataset.measures().keySet(), totals(answer),
                 new ChartWords.Extras(answer.get("highlight") instanceof Map<?, ?> h && h.get("rows") instanceof List<?> hr ? hr : List.of(), selected == null ? List.of() : selected), answer.get("totals") instanceof List<?> t ? t : List.of());
@@ -206,6 +193,11 @@ public final class SutraViews {
             interact.put("brush", DRAGGED.contains(visual.type()) || Set.of("line", "area").contains(visual.type()) ? "x" : "pick");
             interact.put("by", List.of(panel.get("x")));
             panel.put("interact", interact);
+        }
+        if (visual.interacts() && "table".equals(visual.type()) && panel.get("columns") instanceof List<?> tableColumns && !tableColumns.isEmpty()
+                && tableColumns.get(0) instanceof Map<?, ?> first && first.get("bind") instanceof String bind && bind.startsWith("@.")) {
+            String key = bind.substring(2);              // a row of a table is the report's selection by its first column (the old page's mark): the page's host action rupaka.select
+            panel.put("on", Map.of("row-click", List.of(Map.of("host", "rupaka.select", "with", Map.of("field", "'" + key + "'", "value", bind)))));
         }
         Map<String, String> fields = m.fields();
         Map<String, Object> hostFill = "map".equals(visual.type()) ? MapWords.fill(source, fields, formats(source, cols, dataset), m.rows(), (f, x) -> RACHANA.formats().format(f, x)) : null;
@@ -384,7 +376,9 @@ public final class SutraViews {
         Map<String, Object> panel = new LinkedHashMap<>();
         panel.put("id", visual.id());
         panel.put("kind", "markdown");
-        panel.put("text", visual.text() == null ? "" : visual.text());
+        String words = visual.text() == null ? "" : visual.text();
+        boolean heading = visual.format() != null && "heading".equals(visual.format().get("size"));
+        panel.put("text", heading ? java.util.Arrays.stream(words.split("\\n+")).map(l -> "### " + l).collect(java.util.stream.Collectors.joining("\n\n")) : words);          // a text of size heading is a heading of its lines
         Map<String, Object> doc = new LinkedHashMap<>();
         doc.put("rachana", Double.valueOf(ReportMigrator.LEVEL));
         doc.put("sutra", "visual");

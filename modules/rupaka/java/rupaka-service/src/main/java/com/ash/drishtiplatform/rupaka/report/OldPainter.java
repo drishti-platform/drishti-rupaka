@@ -57,11 +57,6 @@ public enum OldPainter {
         return PREFIX + name();
     }
 
-    /** The word of an answer for any visual type drawn by the old painter, listed or not (the report page's painter setting {@code old} asks it of every type): formed from the type. */
-    public static String wordOf(String type) {
-        return PREFIX + type.toUpperCase(java.util.Locale.ROOT).replace('-', '_');
-    }
-
     /** The entry of a visual type, if the old painter still draws it. */
     public static Optional<OldPainter> of(String type) {
         return Arrays.stream(values()).filter(o -> o.type.equals(type)).findFirst();

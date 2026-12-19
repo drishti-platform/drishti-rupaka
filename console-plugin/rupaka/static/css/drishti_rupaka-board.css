@@ -48,8 +48,8 @@
 .bi-board-grid .bi-card-value { font-size: var(--d-fs-tile-number); }
 .bi-tile-warn { border-color: var(--d-warn); box-shadow: inset 0 0 0 3px var(--d-warn); }
 .bi-tile-crit { border-color: var(--d-bad); box-shadow: inset 0 0 0 3px var(--d-bad); }
-.bi-tile-warn .bi-card-value { color: var(--d-warn); }
-.bi-tile-crit .bi-card-value { color: var(--d-bad); }
+.bi-tile-warn .bi-card-value, .bi-tile-warn .dv-metric-value { color: var(--d-warn); }
+.bi-tile-crit .bi-card-value, .bi-tile-crit .dv-metric-value { color: var(--d-bad); }
 .bi-tile-badge { font-weight: 700; }
 .bi-tile-badge-warn { color: var(--d-warn); }
 .bi-tile-badge-crit { color: var(--d-bad); }

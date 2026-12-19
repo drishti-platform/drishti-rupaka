@@ -570,7 +570,7 @@ public final class LoweredHost {
 
     /** The query with its date axis bucketed by a period ({@code <axis>.<period>_start}), in date order. */
     @SuppressWarnings("unchecked")
-    private static Map<String, Object> bucketed(Map<String, Object> mq, String axis, String period, Integer limit) {
+    static Map<String, Object> bucketed(Map<String, Object> mq, String axis, String period, Integer limit) {
         String b = axis + "." + period + "_start";
         Map<String, Object> out = JSON.convertValue(mq, Map.class);
         Map<String, Object> select = (Map<String, Object>) out.get("select");

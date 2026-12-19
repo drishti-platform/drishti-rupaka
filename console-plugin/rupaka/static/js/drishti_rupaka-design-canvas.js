@@ -184,7 +184,14 @@
       const spec = B.theme.spec(Object.assign({}, v, { title: v.title || '' }), D.theme, D.families);          // the theme's visual defaults under the visual's own format (2.4.0)
       B.visuals.frameFormat(e.frame, spec);                                                                    // the frame of the format (subtitle, border ...) follows each change
       if (group === 'board') { D.tilePreview(e.frame, v); return; }                                            // a tile (R7): its report's visual, asked as the author
-      if (group === 'static' || group === 'entity') { e.frame.result(null, (host) => B.visuals.draw(host, spec, ctxFor(v), null)); return; }
+      if (group === 'static' || group === 'entity') {                                                          // a visual that asks no question: the server makes its view (the draft's, as it is now)
+        const token = ++e.token;
+        B.enqueue(() => previewQuery(id)).then((res) => {
+          if (token !== e.token) { return; }
+          e.frame.result(null, (host) => B.visuals.draw(host, Object.assign({}, spec, { view: res.view, paintedBy: res.paintedBy, viewError: res.viewError }), ctxFor(v), null));
+        }, (err) => { if (token === e.token) { e.frame.error(err); } });
+        return;
+      }
       if (group === 'python') {                                           // Python runs when the report is viewed (server or browser), never while designing
         const item = (v.format && v.format.python) || ((v.wells.values || [])[0] ? 'the measure ' + v.wells.values[0] : '');
         B.clear(e.frame.body).appendChild(h('div', { class: 'bi-vis-empty bi-dropnote', role: 'status', 'data-py-placeholder': '' }, B.icon('filetype-py'), ' Python visual' + (item ? ' · ' + item : ''), h('br'),

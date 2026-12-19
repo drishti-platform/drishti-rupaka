@@ -42,7 +42,7 @@ It writes `<name>.sutra.yaml` and `<name>.item.yaml` into DIR (`--check` writes 
 
 ## What a migrated report shows
 
-The old report builder is retired: a report on a model is served as its Sutra, with the figures computed by the server. The report page draws each visual as Rūpaka 0.9.0 did (the setting `drishti.rupaka.report.painter` is `old`, the default); the Studio canvas and the standalone host draw the Sutra with Drishti Elements' painter (the Sutra painter). A report written in the old YAML is migrated when you open it in the canvas (or with the command above), and its notes say what changed. What the canvas shows is what the Sutra says, with these differences from the report page:
+The old report builder is retired: a report on a model is served as its Sutra, with the figures computed by the server. The report page, the Studio canvas and the standalone host draw each visual with one painter, Drishti Elements' Sutra painter; the slicer is the one visual the page still draws itself, until the page host. A report written in the old YAML is migrated when you open it in the canvas (or with the command above), and its notes say what changed. What the canvas shows is what the Sutra says, with these differences from the report page:
 
 | Old report | Migrated Sutra | Note |
 |---|---|---|
@@ -58,7 +58,7 @@ The old report builder is retired: a report on a model is served as its Sutra, w
 | a KPI's delta, target line and sparkline | a metric's `goodWhen`, `spark` and its caption | the KPI's `axis` has no form in a metric panel yet: dropped, `MIG-001` |
 | a gauge's minimum, value and colour | the gauge's `min`, `show: value`, `max` and `tone: link` | none |
 | a histogram's bins | `from`, `to` and `count`; the server bins. A `values` well holding a numeric **field** bins the rows of that field and the panel has a drag brush (`interact: { as: filter, brush: x, by: [<field>] }`: a range on that field); a **measure** bins the per-member figure and keeps click selection only | none |
-| a chart's looks (label density and position, label style, value and category axes, legend, colours, small multiples) | the panel's own words (`labelDensity`, `labelPosition`, `labelStyle`, `valueAxis`, `categoryAxis`, `legend`, `tones`, `split`); a colour is its nearest tone word (a grey draws none) and a bar's rules or conditional colour become each row's tone | `MIG-003` names a colour that was written |
+| a chart's looks (label density and position, label style, value and category axes, legend, colours, small multiples) | the panel's own words (`labelDensity`, `labelPosition`, `labelStyle`, `valueAxis`, `categoryAxis`, `legend`, `tones`, `split`); a colour is its nearest tone word (a grey draws none) and a bar's rules or conditional colour become each row's tone | `MIG-003` names a colour that was written. `colour`, `seriesColours`, `legend` and `labelStyle` are drawn on the chart types that carry them (bar, column, line, area, combo, pie, donut, funnel, calendar, heatmap; each type its own subset); on scatter, bubble, waterfall, treemap, histogram and gauge the theme draws them |
 | a matrix whose colour scale spans several figures | each figure carries its own `heat` and scale (one colour scale per figure, not one over all of them) | none |
 | a map | a `map` panel: the shade of each place (ISO country code, English name or ISO 3166-2 region code) or its points; a click on a shaded country zooms to its regions unless the format says `drill: false` | places the shapes do not know are counted in the shade's note |
 | a box plot | a `box` chart over the server's summary (`min q1 median q3 max`, `count`, `outliers`) | none |
@@ -101,7 +101,7 @@ Open a report in the canvas from its page in the designer (**Open in the canvas*
 
 | Pane | What it is |
 |---|---|
-| **Fields** | the tables and models you may read, as a tree (masked columns are marked; a personal table says so), then the library fragments; **Add data** opens the same drawer as My data |
+| **Fields** | the tables and models you may read, as a tree (masked columns are marked; a personal table says so), then the library fragments the person is offered (one heading per library with its count, one search box); choosing one shows its card at the top of **Properties**: what it is for, when to use it, a small preview, its parameters with "Only rows where" filters, and **Insert**; **Add data** opens the same drawer as My data |
 | **Passage** | the place for describing a board in words, one line per panel (`- bar: Notional by Desk`); [the flow](#describing-a-board-in-words) below. Needs `rupaka:passage`; no model is involved |
 | **Page** | the board as it will be published, on the 12-column grid |
 | **Properties** | edits the selected panel, its page and the report ([below](#properties)) |
@@ -171,7 +171,7 @@ A published report is a page of panels painted by Elements from the server's ans
 - **First N of M.** When a visual's row limit left rows out, the answer says so and the panel shows *only the first N of M rows are shown* with the reason (the row cap); nothing is cut quietly. The server computes it, the page only shows it. A masked, partial or stale panel says so the same way.
 - **Live.** A report on a live table is refreshed as the table changes (a badge shows a panel being asked again); it needs no reload.
 - **Tooltip cards and bookmarks.** A tap or Enter on a mark whose visual names a tooltip page opens one card with that page's visuals asked with the mark carried; **Drill through** opens the target page with the mark's field. The report's bookmarks are one star menu in its header.
-- **The matrix.** A matrix visual (rows, columns, values, subtotals and totals) is drawn by the page's matrix painter from the server's figures. A Sutra written by hand may also use the pivot panel's matrix words (`values`, `across`, `agg: none` with `totalsFrom`, `stepped`, `valuesOn`, `rowSubtotals`, `columnSubtotals`; the Rachana key reference), where the server works every figure out.
+- **The matrix.** A matrix visual (rows, columns, values, subtotals and totals) is drawn by the Sutra painter's pivot panel from the server's figures. A Sutra written by hand may also use the pivot panel's matrix words (`values`, `across`, `agg: none` with `totalsFrom`, `stepped`, `valuesOn`, `rowSubtotals`, `columnSubtotals`; the Rachana key reference), where the server works every figure out.
 
 ![A report page after a click on a bar: the chip trade.DESK DESK-RATES and the cards re-asked](img/report-cross-filter.jpg)
 

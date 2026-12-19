@@ -30,8 +30,7 @@ import java.util.Set;
  * The Offer 2 of one person (C4 2.2): the models, fields, measures and themes that person may name, built from the model layer's {@code describe} as that
  * person (the server's own answer: what a role may not see is left out of it; a masked column or measure is marked) and from the themes the person may open.
  * A hidden or masked field and a hidden or masked measure are not offered, so they cannot be named in a passage; no row and no value is ever in it. Two people
- * of different roles get different Offers from the same models. Each field carries its {@code ref} (what a Sutra writes in a well: {@code alias.column}) and a measure shown under a display name its own name. The fragment catalogue is empty in this host (it has no fragment libraries); a library host
- * would add its fragments here.
+ * of different roles get different Offers from the same models. Each field carries its {@code ref} (what a Sutra writes in a well: {@code alias.column}) and a measure shown under a display name its own name. The fragment catalogue of the canvas is {@code StudioLibraries} ({@code GET /studio/libraries}); the passage Offer holds tables and fields only, so its fragment list stays empty here.
  */
 public final class OfferSource {
 

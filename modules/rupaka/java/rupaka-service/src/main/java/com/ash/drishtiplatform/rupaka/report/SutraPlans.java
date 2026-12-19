@@ -15,22 +15,14 @@
  */
 package com.ash.drishtiplatform.rupaka.report;
 
-import com.ash.drishtiplatform.rachana.Rachana;
-import com.ash.drishtiplatform.rachana.RachanaOptions;
 import com.ash.drishtiplatform.rachana.SutraException;
-import com.ash.drishtiplatform.rachana.analytic.AnalyticProfile;
 import com.ash.drishtiplatform.rachana.analytic.Lowering;
-import com.ash.drishtiplatform.rachana.model.HostKind;
 import com.ash.drishtiplatform.rachana.model.Panel;
 import com.ash.drishtiplatform.rachana.model.Sutra;
-import com.ash.drishtiplatform.rachana.profile.Profile;
 import com.ash.drishtiplatform.rupaka.report.migrate.Migration;
 import com.ash.drishtiplatform.rupaka.report.migrate.ReportMigrator;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
-import java.io.IOException;
-import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -47,7 +39,6 @@ import java.util.Optional;
 public final class SutraPlans {
 
     private static final int KEPT = 128;
-    private static final Rachana RACHANA = build();
     @com.ash.drishtiplatform.api.kernel.module.EngineWide("the plans of the reports this server serves: a pure function of the report's text (the migration and the compile hold nothing of a person), kept to migrate a page's visuals once")
     private static final Map<String, Optional<Plan>> PLANS = Collections.synchronizedMap(new LinkedHashMap<>(16, 0.75f, true) {
         @Override
@@ -176,7 +167,7 @@ public final class SutraPlans {
             return null;
         }
         try {
-            RACHANA.parser().parse(m.yaml(), "served.sutra.yaml", "rupaka");
+            SutraAsk.compiler().parser().parse(m.yaml(), "served.sutra.yaml", "rupaka");
             return null;
         } catch (SutraException e) {
             return e.getMessage();
@@ -234,7 +225,7 @@ public final class SutraPlans {
         }
         Sutra sutra;
         try {
-            sutra = RACHANA.parser().parse(m.yaml(), "served.sutra.yaml", "rupaka");
+            sutra = SutraAsk.compiler().parser().parse(m.yaml(), "served.sutra.yaml", "rupaka");
         } catch (SutraException e) {
             return Optional.empty();
         }
@@ -360,21 +351,5 @@ public final class SutraPlans {
             return out.stream().allMatch(java.util.Objects::isNull) ? List.of() : out;
         }
         return ReportState.values(n);
-    }
-
-    private static Rachana build() {
-        Profile.Builder host = Profile.named("rupaka");
-        try (InputStream in = SutraPlans.class.getClassLoader().getResourceAsStream("META-INF/drishti/host-kinds.yaml")) {
-            @SuppressWarnings("unchecked")
-            Map<String, Object> doc = new ObjectMapper(new YAMLFactory()).readValue(in, Map.class);
-            for (Object k : (List<?>) doc.get("kinds")) {
-                @SuppressWarnings("unchecked")
-                Map<String, Object> kind = (Map<String, Object>) k;
-                host.hostKind(HostKind.of(kind));
-            }
-        } catch (IOException e) {
-            throw new IllegalStateException(e);
-        }
-        return Rachana.at(ReportMigrator.LEVEL, RachanaOptions.DEFAULTS, Profile.core(), AnalyticProfile.profile(), host.build());
     }
 }

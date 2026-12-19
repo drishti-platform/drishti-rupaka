@@ -103,6 +103,16 @@ class SutraViewsTest {
         assertEquals("scatter", panel(SutraViews.panel(visual("scatter", Map.of("x", List.of("a"), "y", List.of("b"), "legend", List.of("c")), Map.of()), pts, List.of(), null)).get("kind"));
     }
 
+    @Test
+    @SuppressWarnings("unchecked")
+    void aWaterfallEndsInTheTotalBarTheOldPainterDrew() {
+        SutraViews.Painted p = SutraViews.panel(visual("waterfall", Map.of("axis", List.of("trade.DESK"), "values", List.of("MTM")), Map.of()), DESKS, List.of(), null);
+        List<Map<String, Object>> steps = (List<Map<String, Object>>) data(p).get("steps");
+        Map<String, Object> last = steps.get(steps.size() - 1);
+        assertEquals(Boolean.TRUE, last.get("total"));
+        assertEquals("Total", last.get("label"));
+    }
+
     @SuppressWarnings("unchecked")
     private static Map<String, Object> data(SutraViews.Painted p) {
         return (Map<String, Object>) panel(p).get("data");
@@ -160,7 +170,6 @@ class SutraViewsTest {
         Report.Visual v = visual("table", wells, rules);
         SutraViews.Painted p = SutraViews.panel(v, withTotals, List.of(), ds);
         assertEquals("sutra", SutraViews.paintedBy(v, p));
-        assertTrue(SutraViews.oldBecause(v, withTotals).isEmpty());
         List<List<Map<String, Object>>> rows = cells(p);
         Map<String, Object> fx = rows.get(0).get(1);
         Map<String, Object> rates = rows.get(1).get(1);
@@ -208,7 +217,6 @@ class SutraViewsTest {
         Report.Visual v = visual("sunburst", wells, Map.of());
         SutraViews.Painted p = SutraViews.panel(v, hot, List.of(), null);
         assertEquals("sutra", SutraViews.paintedBy(v, p));
-        assertTrue(SutraViews.oldBecause(v, hot).isEmpty());
         assertEquals("tone", data(p).get("toneBy"), "the tree names the field that holds each node's tone word");
         String view = String.valueOf(p.view());
         assertTrue(view.contains("ok") && view.contains("warn") && view.contains("bad"), "within, near and over as ok, warn and bad: " + view);
@@ -297,7 +305,7 @@ class SutraViewsTest {
         Map<String, Object> pts = answer(List.of("trade.DESK", "MTM"), List.of(List.of("FX", 5)));
         for (Map<String, Object> format : List.of(Map.<String, Object>of("labelDensity", 5), Map.<String, Object>of("seriesColours", Map.of("MTM", "#123456")), Map.<String, Object>of("legend", "top"))) {
             Report.Visual v = visual("line", Map.of("axis", List.of("trade.DESK"), "values", List.of("MTM")), format);
-            assertTrue(PanelWords.uncarriedUsed(PanelWords.Source.of(v), 1).isEmpty(), format.toString());       // the looks are words of the panel now (Rachana 1.8, SPEC 2.16.7)
+            assertNotNull(SutraViews.panel(v, pts, List.of(), null), format.toString());       // the looks are words of the panel now (Rachana 1.8, SPEC 2.16.7)
         }
         Report.Visual twoAxes = visual("column", Map.of("axis", List.of("trade.DESK", "trade.BOOK"), "values", List.of("MTM")), Map.of());
         assertNull(SutraViews.panel(twoAxes, answer(List.of("trade.DESK", "trade.BOOK", "MTM"), List.of(List.of("FX", "a", 5))), List.of(), null));
@@ -318,6 +326,21 @@ class SutraViewsTest {
         assertEquals("selected", d.get("selected"));
         List<List<Object>> values = (List<List<Object>>) ((Map<String, Object>) ((Map<String, Object>) p.view().get("datasets")).values().iterator().next()).get("values");
         assertEquals(List.of(List.of("FX", 5, 0, true), List.of("Rates", 7, 2, false)).toString().replaceAll("\\s", ""), values.toString().replaceAll("\\s", ""));
+    }
+
+    @SuppressWarnings("unchecked")
+    @Test
+    void theMarksSelectedOnABarDimTheOthersWhateverRouteAnswersIt() {
+        ReportState state = new ReportState(Map.of(), List.of(new ReportState.Selection("v1", "trade.CURRENCY", List.of("EUR"), false), new ReportState.Selection("v2", "trade.CURRENCY", List.of("USD"), false)),
+                List.of(), List.of(), null, null, null, null, null);
+        assertEquals(List.of("EUR"), BiReportService.selectedOf(state, "v1"), "the selection of this visual's own marks, not another visual's");
+        assertEquals(List.of(), BiReportService.selectedOf(ReportState.NONE, "v1"));
+        Report.Visual v = visual("bar", Map.of("axis", List.of("trade.CURRENCY"), "values", List.of("MTM")), Map.of());
+        Map<String, Object> ccy = answer(List.of("trade.CURRENCY", "MTM"), List.of(List.of("EUR", 5), List.of("USD", 7)));
+        SutraViews.Painted p = SutraViews.panel(v, ccy, BiReportService.selectedOf(state, "v1"), null);
+        assertEquals("selected", data(p).get("selected"));
+        List<List<Object>> values = (List<List<Object>>) ((Map<String, Object>) ((Map<String, Object>) p.view().get("datasets")).values().iterator().next()).get("values");
+        assertEquals(List.of(List.of("EUR", 5, true), List.of("USD", 7, false)).toString().replaceAll("\\s", ""), values.toString().replaceAll("\\s", ""));
     }
 
     @Test
@@ -374,19 +397,33 @@ class SutraViewsTest {
         Map<String, Object> format = Map.of("dataBars", List.of("MTM"), "conditional", List.of(Map.of("measure", "MTM", "op", "lt", "value", 0, "colour", "#b3261e")), "rules", List.of(
                 Map.of("type", "gradient", "apply", "MTM", "min", "#ffffff", "max", "#ff0000"), Map.of("type", "icons", "apply", "MTM", "icons", "arrows", "thresholds", List.of(0, 10))));
         Report.Visual v = visual("matrix", wells, format);
-        assertTrue(SutraViews.oldBecause(v, MATRIX).isEmpty());
         SutraViews.Painted p = SutraViews.panel(v, MATRIX, List.of(), null);
         assertNotNull(p);
         String text = String.valueOf(p.view());
         assertTrue(text.contains("bar") && text.contains("level") && text.contains("icon"), "the cells of a figure carry its bar, its level and its icon: " + text);
         Report.Visual several = visual("matrix", Map.of("rows", List.of("trade.BOOK"), "columns", List.of("trade.CCY"), "values", List.of("MTM", "DV01")),
                 Map.of("rules", List.of(Map.of("type", "gradient", "apply", "MTM", "min", "#ffffff", "max", "#ff0000"))));
-        assertTrue(SutraViews.oldBecause(several, MATRIX).isEmpty(), "a colour scale over several figures is carried: one scale per figure");
         SutraViews.Painted both = SutraViews.panel(several, MATRIX, List.of(), null);
         assertNotNull(both);
         List<?> figures = (List<?>) data(both).get("measures");
         assertEquals(2, figures.size());
         assertTrue(String.valueOf(both.view()).contains("level"), "the scaled figure carries its level: " + both.view());
+    }
+
+    @Test
+    void aSteppedMatrixKeepsAGroupsFiguresOnItsOwnLine() {
+        Report.Visual v = visual("matrix", Map.of("rows", List.of("trade.BOOK"), "columns", List.of("trade.CCY"), "values", List.of("MTM", "DV01")), Map.of("subtotals", true, "stepped", true));
+        Map<String, Object> d = data(SutraViews.panel(v, MATRIX, List.of(), null));
+        assertFalse(d.containsKey("subtotalsAt"), "stepped: the figures stay on the group's own line, as the old page did");
+        assertEquals(Boolean.TRUE, d.get("stepped"));
+    }
+
+    @Test
+    void aCardsToneRuleReadsTheFigureOfTheFirstRow() {
+        Map<String, Object> card = data(SutraViews.panel(visual("card", Map.of("values", List.of("MTM")),
+                Map.of("conditional", List.of(Map.of("measure", "MTM", "op", "gt", "value", 0, "colour", "#2e7d32")))), DESKS, List.of(), null));
+        String tone = String.valueOf(card);
+        assertTrue(tone.contains("tone=ok") && tone.contains("path=$.rows[0].MTM"), "the rule is scoped to the first row's figure: " + tone);
     }
 
     @SuppressWarnings("unchecked")
@@ -522,16 +559,36 @@ class SutraViewsTest {
                 Map.of("MTM", mtm, "MARGIN", pct), Map.of(), null, List.of(), null, null, null, List.of(), null);
         Map<String, Object> two = answer(List.of("trade.DESK", "MTM", "MARGIN"), List.of(List.of("FX", 10, 0.25), List.of("Rates", 20, 0.5)));
         Report.Visual v = visual("column", Map.of("axis", List.of("trade.DESK"), "values", List.of("MTM", "MARGIN")), Map.of());
-        assertTrue(SutraViews.oldBecause(v, two).isEmpty(), "different formats are no reason to stay old-painted");
         SutraViews.Painted p = SutraViews.panel(v, two, List.of(), ds);
         assertNotNull(p, "the panel carries a figure's own format (language 1.8)");
         List<Map<String, Object>> y = (List<Map<String, Object>>) data(p).get("y");
         assertEquals("signed0", y.get(0).get("fmt"));
         assertEquals("pct2", y.get(1).get("fmt"), "the second figure's own format, not the panel's");
         Report.Visual combo = visual("combo", Map.of("axis", List.of("trade.DESK"), "values", List.of("MTM"), "secondary", List.of("MARGIN")), Map.of());
-        assertNull(SutraViews.panel(combo, two, List.of(), ds), "until the secondary figure may carry its own format (K8b) a combo of two formats stays old-painted");
-        assertTrue(SutraViews.figuresDifferInFormat(PanelWords.Source.of(combo), two, ds));
+        Map<String, Object> cd = data(SutraViews.panel(combo, two, List.of(), ds));
+        assertEquals("combo", cd.get("type"), "a combo of two formats is a panel (Rachana 1.9, K8b)");
+        assertEquals("pct2", ((List<Map<String, Object>>) cd.get("secondary")).get(0).get("fmt"), "the secondary figure's own format");
+        assertTrue(ChartWords.ownFormats(cd));
+        assertFalse(SutraViews.figuresDifferInFormat(PanelWords.Source.of(combo), two, ds));
         assertFalse(SutraViews.figuresDifferInFormat(PanelWords.Source.of(v), two, ds));
+    }
+
+    @Test
+    void aTextOfSizeHeadingIsAHeading() {
+        Report.Visual text = new Report.Visual("t", "text", null, null, Map.of(), List.of(), null, null, null, null, Map.of("size", "heading"), "A text visual", null, null, true, null, null);
+        assertEquals("### A text visual", data(SutraViews.textView(text)).get("text"));
+    }
+
+    @SuppressWarnings("unchecked")
+    @Test
+    void aComboOfAmountAndSignedFiguresIsAPanel() {
+        com.ash.drishtiplatform.framework.server.model.dataset.Dataset.Measure n = new com.ash.drishtiplatform.framework.server.model.dataset.Dataset.Measure("Notional", "sum(x)", "amount0", null, null, List.of(), List.of());
+        com.ash.drishtiplatform.framework.server.model.dataset.Dataset.Measure m = new com.ash.drishtiplatform.framework.server.model.dataset.Dataset.Measure("MTM", "sum(m)", "signed0", null, null, List.of(), List.of());
+        com.ash.drishtiplatform.framework.server.model.dataset.Dataset ds = new com.ash.drishtiplatform.framework.server.model.dataset.Dataset("d", 1, "d", null, false, "duckdb", Map.of(), List.of(),
+                Map.of("Notional", n, "MTM", m), Map.of(), null, List.of(), null, null, null, List.of(), null);
+        Map<String, Object> two = answer(List.of("trade.DESK", "Notional", "MTM"), List.of(List.of("FX", 10, 5), List.of("Rates", 20, -5)));
+        Report.Visual combo = visual("combo", Map.of("axis", List.of("trade.DESK"), "values", List.of("Notional"), "secondary", List.of("MTM")), Map.of());
+        assertNotNull(SutraViews.panel(combo, two, List.of(), ds));
     }
 
     @SuppressWarnings("unchecked")
@@ -555,7 +612,6 @@ class SutraViewsTest {
     void aMapIsAMapPanelWhoseShadeTheHostFillsFromTheAnswersRows() {
         Map<String, Object> places = answer(List.of("trade.COUNTRY", "MTM"), List.of(List.of("Australia", 10), List.of("au-nsw", 5), List.of("DE", 3), List.of("Atlantis", 1), List.of("Narnia", 2)));
         Report.Visual v = visual("map", Map.of("location", List.of("trade.COUNTRY"), "values", List.of("MTM")), Map.of());
-        assertTrue(SutraViews.oldBecause(v, places).isEmpty());
         SutraViews.Painted p = SutraViews.panel(v, places, List.of(), null);
         assertNotNull(p);
         assertEquals("map", panel(p).get("kind"));
@@ -595,7 +651,6 @@ class SutraViewsTest {
     void aBoxIsABoxChartOverTheServersFiveFigures() {
         Map<String, Object> boxes = answer(List.of("trade.DESK", "min", "q1", "median", "q3", "max", "count", "outliers"), List.of(List.of("FX", 1, 2, 3, 4, 5, 12, "-9, 40")));
         Report.Visual v = visual("box", Map.of("axis", List.of("trade.DESK"), "values", List.of("MTM")), Map.of());
-        assertTrue(SutraViews.oldBecause(v, boxes).isEmpty());
         SutraViews.Painted p = SutraViews.panel(v, boxes, List.of(), null);
         assertNotNull(p);
         assertEquals("chart", panel(p).get("kind"));

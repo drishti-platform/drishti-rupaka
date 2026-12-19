@@ -145,8 +145,15 @@ public class RupakaConfiguration {
     /** The answers of a Sutra's panels as the caller: the one path a standalone Rupaka host asks (LoweredHost behind {@code POST /api/v1/bi/sutra/ask}). */
     @Bean
     public com.ash.drishtiplatform.rupaka.report.SutraAsk sutraAsk(com.ash.drishtiplatform.framework.server.model.mq.ModelCatalog catalog,
-            com.ash.drishtiplatform.framework.server.analytics.host.mq.MqService mq, DatasetService datasets, BiReportProperties props) {
-        return new com.ash.drishtiplatform.rupaka.report.SutraAsk(catalog, mq, datasets, props);
+            com.ash.drishtiplatform.framework.server.analytics.host.mq.MqService mq, DatasetService datasets, BiReportProperties props,
+            com.ash.drishtiplatform.framework.server.api.LibraryOffer offer) {
+        return new com.ash.drishtiplatform.rupaka.report.SutraAsk(catalog, mq, datasets, props, offer);
+    }
+
+    /** The fragment libraries as the Studio's catalogue reads them ({@code GET /api/v1/bi/studio/libraries}): the ones the caller is offered, once per library version. */
+    @Bean
+    public com.ash.drishtiplatform.rupaka.report.StudioLibraries studioLibraries(com.ash.drishtiplatform.framework.server.api.LibraryOffer offer) {
+        return new com.ash.drishtiplatform.rupaka.report.StudioLibraries(offer);
     }
 
     /** The strict passage pipeline of the canvas ({@code POST /api/v1/bi/studio/passage}): the Offer as the caller, then the engine; no model is involved. */

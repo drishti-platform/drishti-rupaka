@@ -1,0 +1,189 @@
+{
+  "bar" : {
+    "contract" : "1.7",
+    "datasets" : {
+      "v1" : {
+        "fields" : [ {
+          "name" : "trade_DESK",
+          "type" : "string"
+        }, {
+          "name" : "MTM",
+          "type" : "number"
+        }, {
+          "name" : "trade_BOOK",
+          "type" : "string"
+        } ],
+        "values" : [ [ "FX", 12, "a" ], [ "Rates", -4, "a" ], [ "Credit", 3, "b" ], [ "FX", 5, "b" ] ]
+      }
+    },
+    "keys" : [ ],
+    "panels" : [ {
+      "area" : "main",
+      "data" : {
+        "dataset" : "v1",
+        "horizontal" : true,
+        "split" : "trade_BOOK",
+        "type" : "bar",
+        "x" : "trade_DESK",
+        "y" : [ {
+          "field" : "MTM"
+        } ]
+      },
+      "empty" : false,
+      "id" : "v1",
+      "inferred" : false,
+      "interact" : {
+        "as" : "filter",
+        "brush" : "pick",
+        "by" : [ "trade_DESK" ]
+      },
+      "kind" : "chart",
+      "title" : "P&L"
+    } ],
+    "strip" : [ ],
+    "title" : {
+      "id" : "v1",
+      "pill" : null,
+      "with" : null
+    }
+  },
+  "funnel" : {
+    "contract" : "1.7",
+    "datasets" : {
+      "v1" : {
+        "fields" : [ {
+          "name" : "trade_DESK",
+          "type" : "string"
+        }, {
+          "name" : "MTM",
+          "type" : "number"
+        }, {
+          "name" : "trade_BOOK",
+          "type" : "string"
+        } ],
+        "values" : [ [ "FX", 12, "a" ], [ "Rates", -4, "a" ], [ "Credit", 3, "b" ], [ "FX", 5, "b" ] ]
+      }
+    },
+    "keys" : [ ],
+    "panels" : [ {
+      "area" : "main",
+      "data" : {
+        "dataset" : "v1",
+        "type" : "funnel",
+        "x" : "trade_DESK",
+        "y" : [ {
+          "field" : "MTM"
+        } ]
+      },
+      "empty" : false,
+      "id" : "v1",
+      "inferred" : false,
+      "interact" : {
+        "as" : "filter",
+        "brush" : "pick",
+        "by" : [ "trade_DESK" ]
+      },
+      "kind" : "chart",
+      "title" : "P&L"
+    } ],
+    "strip" : [ ],
+    "title" : {
+      "id" : "v1",
+      "pill" : null,
+      "with" : null
+    }
+  },
+  "heatmap" : {
+    "contract" : "1.7",
+    "datasets" : {
+      "v1" : {
+        "fields" : [ {
+          "name" : "trade_DESK",
+          "type" : "string"
+        }, {
+          "name" : "MTM",
+          "type" : "number"
+        }, {
+          "name" : "trade_BOOK",
+          "type" : "string"
+        } ],
+        "values" : [ [ "FX", 12, "a" ], [ "Rates", -4, "a" ], [ "Credit", 3, "b" ], [ "FX", 5, "b" ] ]
+      }
+    },
+    "keys" : [ ],
+    "panels" : [ {
+      "area" : "main",
+      "data" : {
+        "by" : "trade_BOOK",
+        "dataset" : "v1",
+        "type" : "heatmap",
+        "x" : "trade_DESK",
+        "y" : [ {
+          "field" : "MTM"
+        } ]
+      },
+      "empty" : false,
+      "id" : "v1",
+      "inferred" : false,
+      "interact" : {
+        "as" : "filter",
+        "brush" : "pick",
+        "by" : [ "trade_DESK" ]
+      },
+      "kind" : "chart",
+      "title" : "P&L"
+    } ],
+    "strip" : [ ],
+    "title" : {
+      "id" : "v1",
+      "pill" : null,
+      "with" : null
+    }
+  },
+  "pie" : {
+    "contract" : "1.7",
+    "datasets" : {
+      "v1" : {
+        "fields" : [ {
+          "name" : "trade_DESK",
+          "type" : "string"
+        }, {
+          "name" : "MTM",
+          "type" : "number"
+        }, {
+          "name" : "trade_BOOK",
+          "type" : "string"
+        } ],
+        "values" : [ [ "FX", 12, "a" ], [ "Rates", -4, "a" ], [ "Credit", 3, "b" ], [ "FX", 5, "b" ] ]
+      }
+    },
+    "keys" : [ ],
+    "panels" : [ {
+      "area" : "main",
+      "data" : {
+        "dataset" : "v1",
+        "type" : "pie",
+        "x" : "trade_DESK",
+        "y" : [ {
+          "field" : "MTM"
+        } ]
+      },
+      "empty" : false,
+      "id" : "v1",
+      "inferred" : false,
+      "interact" : {
+        "as" : "filter",
+        "brush" : "pick",
+        "by" : [ "trade_DESK" ]
+      },
+      "kind" : "chart",
+      "title" : "P&L"
+    } ],
+    "strip" : [ ],
+    "title" : {
+      "id" : "v1",
+      "pill" : null,
+      "with" : null
+    }
+  }
+}
