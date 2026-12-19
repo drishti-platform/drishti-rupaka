@@ -3,6 +3,11 @@
 
 ## Unreleased (i12)
 
+- **Freshness through the kernel API's preview package (API 1.0, Fable ruling 2).** `RupakaConfiguration` reads a kind's staleness
+  with `api.kernel.preview.Freshness.of(kernel).staleSince(kind)`; the frozen `Kernel` no longer has `freshness()`. Merges together with
+  drishti-api's and drishti's `i12/api-1-0`.
+- **`tools/app.py` reads the layered settings with the Drishti API's SDK** (`drishti_sdk.settings`, from the framework's pinned wheel
+  through its `tools/sdkwheel.py`): the framework's `tools/settings_layers.py` is gone. Merges together with drishti's `i12/api-1-0`.
 - **Two Rupaka read POSTs declare their token scope.** `POST /api/v1/bi/themes/sample` and `POST /api/v1/bi/reports/{id}/pages/{page}/view` read and store nothing; both are `read-posts` in `META-INF/drishti/token-scopes.yaml`, so a personal API token may call them (Banking's `TokenScopeGuardTest` named them undeclared).
 - **The report page's slicers are one controls row (A9b, controls first).** The page asks `POST .../pages/{page}/view` with `panels: []` for its controls row and paints it with Elements' own controls (`[data-controls]` above the grid, `[data-ctl=<control id>]` per slicer); a pick goes through Elements' bind to the same route, and the answer's `slicers` is the one state the visuals, exports, subscriptions, alert links and tooltip pages are asked under (sent as `state.slicers`, shapes unchanged). Bookmarks and Reset go through the route too (the row shows the server's values). Slicers have no frame on the grid any more; the rows only slicers held are dropped (desktop) and the phone and tablet lists skip them. The visuals still ask `/query` through runs, and each keeps its own chrome. `setSlicer` and every write of the page's slicer state are deleted; a console guard test forbids them and a control-change listener. The designer's canvas still draws a draft slicer, with the line "On the page this slicer is in the controls row."
 - **The page view answers only the panels asked for (A9b ruling 1).** The body key `panels` lists the visuals to answer; `panels: []` answers the controls row only (the slicers, their options and the resolved `slicers`), and a control's `reads` names only the panels answered. An unknown id or a non-list is refused (`DRS-9035`). `BiReportPageViewTest`, `BiReportApiTest`.

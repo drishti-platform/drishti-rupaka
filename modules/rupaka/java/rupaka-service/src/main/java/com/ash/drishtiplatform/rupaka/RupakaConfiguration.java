@@ -131,7 +131,7 @@ public class RupakaConfiguration {
         reports.pythonItems(pythonItems);
         reports.staleSince(kind -> {                                    // the kernel API's (preview) freshness: since when the data of a kind has been behind
             com.ash.drishtiplatform.api.kernel.services.Kernel k = kernel.getIfAvailable();
-            return k == null ? java.util.Optional.empty() : k.freshness().staleSince(kind);
+            return k == null ? java.util.Optional.empty() : com.ash.drishtiplatform.api.kernel.preview.Freshness.of(k).staleSince(kind);
         });
         reports.serving(catalog, mq);                                   // a report on a model is served as its Sutra, asked by LoweredHost
         return reports;

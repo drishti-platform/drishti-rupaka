@@ -203,13 +203,15 @@ def install_console(a) -> int:
 
 
 def layers(home: Path):
-    """The framework's settings layering (tools/settings_layers.py, the one implementation of ``--app`` and the layered files), imported from the framework."""
+    """The settings layering (``--app`` and the layered files): ``drishti_sdk.settings`` of the Drishti API, the wheel the framework pins
+    (its ``tools/sdkwheel.py`` puts it on the path; ``DRISHTI_API_HOME`` for development)."""
     framework.reach()
     try:
-        import settings_layers
-    except ImportError:
-        die(f"the framework {home} has no tools/settings_layers.py (the layered settings, module model MM04): build this application on a framework revision that has it")
-    return settings_layers
+        import sdkwheel  # noqa: F401  (the framework's pinned Drishti API wheel on the path)
+        from drishti_sdk import settings
+    except ImportError as e:
+        die(f"the framework {home} gives no drishti_sdk ({e}): build this application on a framework revision with tools/sdkwheel.py and its pinned wheel")
+    return settings
 
 
 def app_settings(a, home: Path, folder: Path) -> dict[str, str]:
