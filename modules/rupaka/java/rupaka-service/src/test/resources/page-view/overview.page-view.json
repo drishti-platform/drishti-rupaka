@@ -1,0 +1,205 @@
+{
+  "report" : "r",
+  "page" : "overview",
+  "view" : {
+    "ref" : {
+      "kind" : "report",
+      "id" : "r/overview"
+    },
+    "title" : {
+      "id" : "Overview"
+    },
+    "strip" : [ ],
+    "panels" : [ {
+      "id" : "desks",
+      "kind" : "chart",
+      "title" : "By desk",
+      "area" : "main",
+      "inferred" : false,
+      "data" : {
+        "dataset" : "desks",
+        "type" : "bar",
+        "x" : "trade_DESK",
+        "y" : [ {
+          "field" : "MTM"
+        } ],
+        "horizontal" : true
+      },
+      "empty" : false,
+      "interact" : {
+        "as" : "filter",
+        "brush" : "pick",
+        "by" : [ "trade_DESK" ]
+      }
+    }, {
+      "id" : "note",
+      "kind" : "markdown",
+      "area" : "main",
+      "inferred" : false,
+      "data" : {
+        "text" : "Read me"
+      },
+      "empty" : false
+    } ],
+    "keys" : [ ],
+    "timings" : { },
+    "contract" : "1.7",
+    "datasets" : {
+      "desks" : {
+        "fields" : [ {
+          "name" : "trade_DESK",
+          "type" : "string"
+        }, {
+          "name" : "MTM",
+          "type" : "number"
+        } ],
+        "values" : [ [ "FX", 12.5 ], [ "Rates", -4.0 ] ]
+      }
+    },
+    "controls" : [ {
+      "id" : "overview_ccy",
+      "kind" : "multi-select",
+      "label" : "Currency",
+      "placement" : "strip",
+      "options" : [ {
+        "value" : "EUR",
+        "label" : "EUR"
+      }, {
+        "value" : "GBP",
+        "label" : "GBP"
+      }, {
+        "value" : "USD",
+        "label" : "USD"
+      } ],
+      "values" : [ "USD" ],
+      "required" : false,
+      "remember" : false,
+      "range" : false,
+      "reads" : [ "desks", "note" ],
+      "truncated" : false,
+      "page" : "overview"
+    }, {
+      "id" : "overview_when",
+      "kind" : "dropdown",
+      "label" : "trade.TRADE_DATE",
+      "placement" : "strip",
+      "options" : [ {
+        "value" : "last-7-days",
+        "label" : "Last 7 days"
+      }, {
+        "value" : "last-30-days",
+        "label" : "Last 30 days"
+      }, {
+        "value" : "last-90-days",
+        "label" : "Last 90 days"
+      }, {
+        "value" : "last-5-business-days",
+        "label" : "Last 5 business days"
+      }, {
+        "value" : "last-4-weeks",
+        "label" : "Last 4 weeks"
+      }, {
+        "value" : "last-3-months",
+        "label" : "Last 3 months"
+      }, {
+        "value" : "last-12-months",
+        "label" : "Last 12 months"
+      }, {
+        "value" : "this-week",
+        "label" : "This week to date"
+      }, {
+        "value" : "this-month",
+        "label" : "This month to date"
+      }, {
+        "value" : "this-quarter",
+        "label" : "This quarter to date"
+      }, {
+        "value" : "this-year",
+        "label" : "This year to date"
+      }, {
+        "value" : "previous-week",
+        "label" : "Previous week"
+      }, {
+        "value" : "previous-month",
+        "label" : "Previous month"
+      }, {
+        "value" : "previous-quarter",
+        "label" : "Previous quarter"
+      }, {
+        "value" : "previous-year",
+        "label" : "Previous year"
+      }, {
+        "value" : "all",
+        "label" : "All dates"
+      } ],
+      "value" : "last-30-days",
+      "required" : false,
+      "remember" : false,
+      "range" : false,
+      "reads" : [ "desks", "note" ],
+      "truncated" : false,
+      "page" : "overview"
+    }, {
+      "id" : "overview_size",
+      "kind" : "number-range",
+      "label" : "trade.QTY",
+      "placement" : "strip",
+      "value" : "10..",
+      "required" : false,
+      "remember" : false,
+      "min" : "5",
+      "max" : "100",
+      "range" : false,
+      "reads" : [ "desks", "note" ],
+      "truncated" : false
+    } ],
+    "layout" : {
+      "areas" : [ ". . . . . . . . . . . .", ". . . . . . . . . . . .", ". . . . . . . . . . . .", ". . . . . . . . . . . .", "v0 v0 v0 v0 v0 v0 v1 v1 v1 v1 v1 v1", "v0 v0 v0 v0 v0 v0 v1 v1 v1 v1 v1 v1", "v0 v0 v0 v0 v0 v0 . . . . . .", "v0 v0 v0 v0 v0 v0 . . . . . ." ],
+      "place" : {
+        "desks" : {
+          "area" : "v0"
+        },
+        "note" : {
+          "area" : "v1"
+        }
+      }
+    }
+  },
+  "answers" : {
+    "desks" : {
+      "columns" : [ {
+        "type" : "string",
+        "name" : "trade.DESK"
+      }, {
+        "type" : "string",
+        "name" : "MTM"
+      } ],
+      "rows" : [ [ "FX", 12.5 ], [ "Rates", -4.0 ] ],
+      "meta" : { },
+      "viewFields" : {
+        "trade.DESK" : "trade_DESK",
+        "MTM" : "MTM"
+      },
+      "paintedBy" : "sutra",
+      "mq" : {
+        "model" : "trading-risk"
+      }
+    },
+    "note" : {
+      "paintedBy" : "sutra"
+    }
+  },
+  "errors" : { },
+  "slicers" : {
+    "ccy" : [ "USD" ],
+    "size" : {
+      "from" : 10,
+      "to" : null
+    }
+  },
+  "controlIds" : {
+    "ccy" : "overview_ccy",
+    "when" : "overview_when",
+    "size" : "overview_size"
+  }
+}

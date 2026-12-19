@@ -687,6 +687,45 @@ class BiReportApiTest {
         assertThat(ok(call("GET", "/api/v1/bi/datasets/file:table:bi.lake_report_trades/refresh", rita(), null)).path("scheduled").asBoolean()).isFalse();
     }
 
+    /** A9b: one page of a report is ONE ViewModel; each visual in it is the answer the per-visual route gives (one answer builder); a slicer is a control of its controls row. */
+    @Test @Order(13)
+    void aPageIsOneViewModelOfTheSameAnswersWithItsSlicersAsControls() throws Exception {
+        String dates = "{\"dates\":{\"from\":\"2026-10-08\",\"to\":\"2026-10-08\"}}";
+        JsonNode page = ok(call("POST", "/api/v1/bi/reports/" + REPORT + "/pages/main/view", rita(), "{\"state\":" + dates + "}"));
+        JsonNode view = page.path("view");
+        List<String> panels = new ArrayList<>();
+        view.path("panels").forEach(p -> panels.add(p.path("id").asText()));
+        assertThat(panels).as("every visual of the page but its slicer, in the page's order").containsExactly("total", "by-desk", "by-ccy", "top2", "rows", "pgrid");
+        assertThat(page.path("errors").size()).as(page.path("errors").toString()).isZero();
+        assertThat(view.path("datasets").size()).as("the panels' rows in one dataset map").isPositive();
+        assertThat(view.path("layout").path("areas").size()).as("the page's grid as the painter's picture").isPositive();
+        JsonNode ctl = view.path("controls").get(0);
+        String id = page.path("controlIds").path("ccy").asText();
+        assertThat(ctl.path("id").asText()).isEqualTo(id);
+        assertThat(ctl.path("kind").asText()).isEqualTo("multi-select");
+        List<String> options = new ArrayList<>();
+        ctl.path("options").forEach(o -> options.add(o.path("value").asText()));
+        assertThat(options).as("the slicer's values are the control's options").containsExactly("EUR", "USD");
+        for (String v : List.of("by-desk", "by-ccy", "total")) {
+            assertThat(page.path("answers").path(v).path("rows")).as(v + ": the page's answer is the per-visual route's").isEqualTo(visual(rita(), "main", v, "{}").path("rows"));
+        }
+
+        JsonNode usd = ok(call("POST", "/api/v1/bi/reports/" + REPORT + "/pages/main/view", rita(), "{\"state\":" + dates + ",\"controls\":{\"" + id + "\":\"USD\"}}"));
+        assertThat(byFirst(usd.path("answers").path("by-ccy"), 1)).as("the control's value is the slicer's choice").containsOnlyKeys("USD");
+        assertThat(usd.path("answers").path("by-ccy").path("rows")).isEqualTo(visual(rita(), "main", "by-ccy", "{\"slicers\":{\"ccy\":[\"USD\"]}}").path("rows"));
+        assertThat(usd.path("view").path("controls").get(0).path("values").get(0).asText()).as("the control says the choice the panels were asked under").isEqualTo("USD");
+        assertThat(usd.path("view").path("controls").get(0).path("options").size()).as("a slicer never narrows its own list").isEqualTo(2);
+
+        JsonNode drilled = ok(call("POST", "/api/v1/bi/reports/" + REPORT + "/pages/main/view", rita(), "{\"state\":" + dates + ",\"visuals\":{\"by-desk\":{\"drill\":[\"DESK-A\"]}}}"));
+        assertThat(drilled.path("answers").path("by-desk").path("rows")).as("a visual's own part of the state (its drill path)").isEqualTo(visual(rita(), "main", "by-desk", "{\"drill\":[\"DESK-A\"]}").path("rows"));
+        assertThat(drilled.path("answers").path("total").path("rows")).isEqualTo(page.path("answers").path("total").path("rows"));
+
+        JsonNode hers = ok(call("POST", "/api/v1/bi/reports/" + REPORT + "/pages/main/view", hana(), "{\"state\":" + dates + "}"));
+        assertThat(byFirst(hers.path("answers").path("by-desk"), 1)).as("each reader gets their own rows: nothing is shared between calls").containsOnlyKeys("DESK-A");
+        refused(call("POST", "/api/v1/bi/reports/" + REPORT + "/pages/nope/view", rita(), "{}"), 422, "DRS-9035");
+        refused(call("POST", "/api/v1/bi/reports/" + REPORT + "/pages/main/view", rita(), "{\"controls\":[1]}"), 422, "DRS-9035");
+    }
+
     // ---- what the fold switch-over carries: served as the Sutra, with the report path's features ------------------------------------
 
     static final String BOTH_DAYS = "{\"dates\":{\"from\":\"2026-10-07\",\"to\":\"2026-10-08\"}}";
