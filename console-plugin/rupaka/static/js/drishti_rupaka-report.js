@@ -17,7 +17,8 @@
 /* Rupaka phase 3 (ARCHITECTURE.md §28 › Rūpaka: the original design and every phase as built, section 8): the report viewer at /bi/r/<id>[/<page>]. It asks the server for the report once (/bi/api/reports/<id>: the model, the
    problems and the dataset's fields), lays each page out on its 12-column grid, and asks for each visual's data one query at a time (at most three at once:
    the server allows three per person; a refusal for busy is retried), under the state the person has built: slicers, the marks selected on other visuals,
-   the drill-down path of each visual, the values carried by a drill-through and the business date. Interactions: clicking (or Enter on) a mark selects it,
+   the drill-down path of each visual, the values carried by a drill-through and the business date. The slicers are the page's controls row (A9b): Elements'
+   controls painted from the page route's ViewModel, the slicers' state the server's answer. Interactions: clicking (or Enter on) a mark selects it,
    which filters or highlights the other visuals; the buttons in a visual's header then drill down, drill through to another page, show the rows behind it, or
    open the entity in the terminal. Same-origin JSON only; the server applies the reader's row rules and masks. */
 (function () {
@@ -35,7 +36,12 @@
     window.Drishti.keys.describe({ id: d[0], keys: d[1], scope: 'panel', area: 'bi-visual', group: 'Report', description: d[2] });
   });
 
-  const state = { slicers: {}, selections: [], drills: {}, carry: [], dates: null, mode: 'filter', rows: {}, all: {}, asTable: {}, time: { mode: 'now' } };
+  const state = { selections: [], drills: {}, carry: [], dates: null, mode: 'filter', rows: {}, all: {}, asTable: {}, time: { mode: 'now' } };
+  // A9b (the page host, controls first): the slicers are the page's controls row, Elements' own controls painted from the page route's ViewModel
+  // (POST .../pages/{page}/view with panels: []). `resolved` is the server's answer of the slicers' state (typed, sync groups applied, relative windows
+  // as the server wrote them): ONE read-only value, replaced whole by each answer, never written by this page, sent as state.slicers of every question.
+  let resolved = {};
+  let row = null, rowView = null, rowIds = {}, rowAsk = 0;     // the controls row's view handle, its last ViewModel, slicer id -> control id, the newest ask
   const MAX_FOLLOW = 12;                    // standing queries one page holds (the server allows drishti.model.mq.max-subscriptions-per-user for a person)
   let pbar = null, picker = null;           // wave B: the parameter slicers and Show as (drishti_rupaka-consume.js), the time picker
   let rep = null, idx = null, pageId = null, palette = null, tokens = null;
@@ -75,9 +81,7 @@
 
   function stateFor(spec) {
     const st = { dates: state.dates || undefined, carry: state.carry };
-    const sl = {};
-    Object.keys(state.slicers).forEach((k) => { if (state.slicers[k] != null) { sl[k] = state.slicers[k]; } });
-    st.slicers = sl;
+    st.slicers = Object.assign({}, resolved);                                       // the server's resolved slicers, as the page route last answered them
     st.selections = state.selections.map((s) => ({ visual: s.visual, field: s.field, values: s.values, range: !!s.range, highlight: state.mode === 'highlight' }));
     st.drill = state.drills[spec.id] || [];
     if (state.rows[spec.id]) { st.rows = state.rows[spec.id] === true ? true : state.rows[spec.id]; }
@@ -93,17 +97,86 @@
       index: idxOf(spec), palette, t: tokens, interactive: true, selected: sel || null, rolling, entity: true, selections: state.selections, theme,
       onMark: (mark) => selectMark(spec, mark), onBrush: (b) => selectRange(spec, b), navigate: (a) => navigate(a),
       linked: linked ? linked.painter : null, quiet: (fn) => (linked ? linked.quiet(fn) : fn()),
-      owned: (id, names, on) => { if (on) { owned[id] = names; } else { delete owned[id]; } },
-      slicer: spec.type === 'slicer' ? { value: state.slicers[spec.id] == null ? null : state.slicers[spec.id], onChange: (v) => { setSlicer(spec, v); refreshAll(spec.id); } } : null
+      owned: (id, names, on) => { if (on) { owned[id] = names; } else { delete owned[id]; } }
     };
   }
 
-  /** A slicer's choice; the slicers of its sync group (on any page) take the same choice (Power BI's sync slicers, 2.4.0). */
-  function setSlicer(spec, v) {
-    state.slicers[spec.id] = v;
-    const group = (spec.format || {}).syncGroup;
-    if (!group) { return; }
-    rep.report.pages.forEach((p) => p.visuals.forEach((x) => { if (x.id !== spec.id && x.type === 'slicer' && (x.format || {}).syncGroup === group) { state.slicers[x.id] = v; } }));
+  // ---- the controls row (A9b): a pick -> Elements' host.bind -> the page route -> answer.slicers --------------------------------------------------
+  const viewsLib = () => window.Drishti && window.Drishti.elements && window.Drishti.elements.views_core;
+
+  /**
+   * Asks the page route for the controls row of the page shown (panels: [], so no visual is answered there: the visuals keep asking /query).
+   * `o.controls`: the reader's control values (Elements' controlValues); `o.slicers`: the slicers' state to start from (a bookmark's, Reset's none),
+   * else the last answer's. Only the newest ask's answer is taken; it replaces `resolved` whole.
+   */
+  function askRow(o) {
+    const mine = ++rowAsk;
+    const st = stateFor({ id: '' });
+    delete st.drill;
+    if (o && o.slicers) { st.slicers = o.slicers; }
+    const body = { state: st, panels: [] };
+    if (o && o.controls) { body.controls = o.controls; }
+    const host = q('[data-controls]');
+    host.setAttribute('data-row-busy', '');                                         // an ask is out (tests and the page's own state wait on it)
+    const done = () => { if (mine === rowAsk) { host.removeAttribute('data-row-busy'); } };
+    return B.api('POST', '/reports/' + B.id2path(reportId) + '/pages/' + encodeURIComponent(pageId) + '/view', body).then((ans) => {
+      done();
+      if (mine !== rowAsk) { return null; }
+      resolved = (ans && ans.slicers) || {};
+      rowIds = (ans && ans.controlIds) || {};
+      rowView = (ans && ans.view) || null;
+      return ans;
+    }, (e) => { done(); if (mine !== rowAsk) { return null; } throw e; });
+  }
+
+  /** Paints the row from the answer's view: in place (a new page's controls keep the reader's values), or a new handle (`fresh`: a bookmark or Reset shows the server's values only). */
+  function paintRow(view, fresh) {
+    const host = q('[data-controls]');
+    const has = !!(view && Array.isArray(view.controls) && view.controls.length);
+    host.hidden = !has;
+    host.removeAttribute('data-ctl-failed');
+    { const old = host.querySelector('.bi-ctl-failed'); if (old) { old.remove(); } }
+    if (row && (!has || fresh)) { row.dispose(); row = null; B.clear(host); }
+    if (!has) { return; }
+    if (row) { row.update(view); return; }
+    const E = viewsLib();
+    if (!E || typeof E.paint !== 'function') { rowFailed('the controls library did not load'); return; }
+    row = E.paint(host, view, { complete: true, header: 'none', shadow: false, validate: 'off', controls: true, label: 'Slicers', host: { bind: bindRow } });
+  }
+
+  /** A pick in the row: the page route answers the slicers under every value the reader set; the visuals are asked again under them; the row is reconciled in place. */
+  function bindRow(req) {
+    return askRow({ controls: req.controls || (row ? row.controlValues : {}) }).then((ans) => {
+      if (!ans) { return null; }
+      refreshAll(null, null, true);
+      return ans.view;
+    });
+  }
+
+  /** The page route did not answer outside a pick (a pick's failure Elements says in the row itself): said in words; the visuals keep the slicers they had. */
+  function rowFailed(why) {
+    const host = q('[data-controls]');
+    host.hidden = false;
+    host.setAttribute('data-ctl-failed', '');
+    let p = host.querySelector('.bi-ctl-failed');
+    if (!p) { p = h('p', { class: 'bi-ctl-failed', role: 'status' }); host.appendChild(p); }
+    p.textContent = 'The slicers could not be read: ' + why;
+  }
+
+  /** The row asked again under the state now (a selection, a date, a parameter narrow the slicers' lists), drawn in place. */
+  function rowAgain() {
+    if (!rowView) { return Promise.resolve(); }
+    const was = JSON.stringify(resolved);
+    return askRow({ controls: row ? row.controlValues : undefined }).then((ans) => {
+      if (!ans) { return; }
+      paintRow(ans.view, false);
+      if (JSON.stringify(resolved) !== was) { refreshAll(null, null, true); }      // this answer overtook a pick's: the visuals follow the newest slicers
+    }, (e) => rowFailed(e.message));
+  }
+
+  /** The row for the page shown (opening it, a tab, a drill-through, a bookmark, Reset), then the visuals as before. */
+  function openRow(o) {
+    return askRow(o).then((ans) => { if (ans) { paintRow(ans.view, !!(o && o.fresh)); } }, (e) => { rowView = null; paintRow(null, true); rowFailed(e.message); });
   }
 
   function buttons(spec) {
@@ -177,10 +250,10 @@
     return kind ? { kind, value: sel.values[0] } : null;
   }
 
-  function buildFrame(spec) {
+  function buildFrame(spec, y) {
     const f = B.frame(themed(spec), { buttons: buttons(spec), onRetry: () => load(spec), onShowAll: () => { state.all[spec.id] = true; load(spec); } });
     f.el.style.gridColumn = (spec.at.x + 1) + ' / span ' + spec.at.w;
-    f.el.style.gridRow = (spec.at.y + 1) + ' / span ' + spec.at.h;
+    f.el.style.gridRow = ((y == null ? spec.at.y : y) + 1) + ' / span ' + spec.at.h;          // y: the row once the rows only slicers held are dropped
     f.el.tabIndex = 0;
     f.el.addEventListener('keydown', (e) => visualKey(spec, e));
     return f;
@@ -355,9 +428,11 @@
     pageOf(pageId).visuals.forEach((v) => { if (changed.some((n) => readsParam(v, n))) { load(v); } });
   }
 
-  function refreshAll(exceptId, quietId) {
+  /** Every visual asked again (but `exceptId`; `quietId` quietly); the controls row too, unless the row's own pick asked (`rowDone`). */
+  function refreshAll(exceptId, quietId, rowDone) {
     syncClock();
     pageOf(pageId).visuals.forEach((v) => { if (v.id !== exceptId) { load(v, v.id === quietId ? { quiet: true } : undefined); } });
+    if (!rowDone) { rowAgain(); }
     syncChips();
   }
 
@@ -383,13 +458,14 @@
     live.textContent = mine.length ? 'Selected ' + mine.map((s) => s.field + ': ' + (s.range ? s.label : s.values.join(', '))).join('; ') + '.' : 'Selection cleared.';
     syncChips();
     pageOf(pageId).visuals.forEach((v) => { if (!owned[v.id]) { load(v); } else { refreshButtons(v); } });      // the coordinator asks the owned panels itself
+    rowAgain();
   }
 
   // ---- live: the page follows the report's live tables (ARCHITECTURE.md §28 › Rūpaka: the original design and every phase as built, section 12) -----------------------------------------------
   /** A tick: every visual of the page that draws data is asked again, quietly, three at a time; a burst of ticks is one round (drishti_rupaka-live.js coalesce). */
   function refreshLive() {
     if (watch && watch.paused()) { return Promise.resolve(); }      // a round asked just before Pause (waiting out the coalescing) does not redraw a paused page
-    const specs = pageOf(pageId).visuals.filter((v) => ['static', 'entity', 'slicer'].indexOf(VGROUP[v.type]) < 0);
+    const specs = pageOf(pageId).visuals.filter((v) => ['static', 'entity'].indexOf(VGROUP[v.type]) < 0 && frames.has(v.id));
     canvas.setAttribute('data-live-busy', '');                         // a round under way (its answers may land just after a Pause)
     return Promise.all(specs.map((v) => load(v, { quiet: true }))).then(() => { canvas.setAttribute('data-live-round', String((Number(canvas.getAttribute('data-live-round')) || 0) + 1)); })
       .finally(() => canvas.removeAttribute('data-live-busy'));
@@ -428,6 +504,7 @@
     live.textContent = (state.selections.find((s) => s.visual === spec.id) ? 'Selected ' + mark.label : 'Cleared ' + mark.label) + '.';
     if (spec.tooltip && tips) { if (state.selections.find((s) => s.visual === spec.id)) { tips.open(spec, mark); } else { tips.close(); } }          // a tap or Enter on a mark opens its tooltip page as a card (Elements' markCard)
     pageOf(pageId).visuals.forEach((v) => { if (v.id !== spec.id) { load(v); } else { refreshButtons(v); load(v, { quiet: true }); } });          // the marked visual updates in place: its answer carries the selection (the server's `selected` field)
+    rowAgain();
     syncChips();
   }
 
@@ -440,6 +517,7 @@
     state.selections.push({ visual: spec.id, field: b.field, values: b.values, range: !!b.range, label: b.label });
     live.textContent = 'Selected ' + b.label + '.';
     pageOf(pageId).visuals.forEach((v) => { if (v.id !== spec.id) { load(v); } else { refreshButtons(v); load(v, { quiet: true }); } });
+    rowAgain();
     syncChips();
   }
 
@@ -514,14 +592,15 @@
     const grid = B.clear(q('[data-grid]'));
     const page = pageOf(pageId);
     const dl = deviceLayout(), lay = dl && dl.lay;                      // on a phone or tablet, the report's own arrangement (order, hidden, width, heights) when it has one
-    const ordered = B.phone.arrange(page, lay);                         // else the keyboard reading order is the picture's
+    const ordered = B.phone.arrange(page, lay).filter(({ spec }) => spec.type !== 'slicer');          // else the keyboard reading order is the picture's; a slicer is a control of the row above
+    const rowOf = packedRows(ordered.map((o) => o.spec));
     grid.classList.toggle('bi-board-grid', page.layout === 'board');
     canvas.setAttribute('data-layout', page.layout || 'grid');
     canvas.setAttribute('data-page-id', page.id);
     grid.setAttribute('data-phone', dl && dl.device === 'phone' ? 'layout' : 'auto');
     grid.setAttribute('data-device', dl ? dl.device : 'desktop');
     ordered.forEach(({ spec, rows }) => {
-      const frame = buildFrame(spec);
+      const frame = buildFrame(spec, rowOf[spec.id]);
       if (dl && dl.device === 'tablet') {
         frame.el.style.gridColumn = B.phone.tabletColumn(spec, lay);
         frame.el.style.gridRow = B.phone.tabletRow(spec, rows);
@@ -535,7 +614,20 @@
     syncChips();
   }
 
-  function go(page, carry, push) {
+  /** The grid row of each visual once the rows no drawn visual occupies (the slicers' old rows) are dropped: row arithmetic only, sizes and order kept. */
+  function packedRows(specs) {
+    const used = new Set();
+    specs.forEach((v) => { for (let y = v.at.y; y < v.at.y + v.at.h; y++) { used.add(y); } });
+    const out = {};
+    specs.forEach((v) => { let n = 0; used.forEach((y) => { if (y < v.at.y) { n++; } }); out[v.id] = n; });
+    return out;
+  }
+
+  /**
+   * Shows a page: the controls row is asked first (the slicers' state the visuals are asked under is the server's answer), then the grid is drawn as before.
+   * `rowFrom`: {slicers, fresh} for a bookmark (its slicers, no control values) or Reset (none); else the reader's control values go with the ask.
+   */
+  function go(page, carry, push, rowFrom) {
     if (tips) { tips.close(); }
     pageId = page;
     state.carry = carry || [];
@@ -546,9 +638,13 @@
     const url = drishti_url('/bi/r/') + B.id2path(reportId) + '/' + encodeURIComponent(page) + (state.carry.length ? '?carry=' + encodeURIComponent(JSON.stringify(state.carry)) : '');
     if (push !== false) { window.history.pushState({ page, carry: state.carry }, '', drishti_url(url)); }
     drawTabs();
-    drawGrid();
     q('[data-back]').hidden = !state.carry.length;
-    document.dispatchEvent(new CustomEvent('drishti:report-page'));
+    frames.forEach((e) => e.frame.busy());                                         // the page's figures are not the new page's until its grid is drawn
+    return openRow(rowFrom || { controls: row ? row.controlValues : undefined }).then(() => {
+      if (pageId !== page) { return; }                                             // another page was asked for meanwhile: its own go draws it
+      drawGrid();
+      document.dispatchEvent(new CustomEvent('drishti:report-page'));
+    });
   }
 
   function syncChips() {
@@ -558,11 +654,16 @@
     state.selections.forEach((s) => box.appendChild(h('span', { class: 'bi-chip', 'data-chip': 'selection' }, B.icon('cursor'), ' ' + s.field + ': ' + (s.range ? s.label : s.values.join(', ')),
       h('button', { type: 'button', class: 'bi-chip-x', 'aria-label': 'Clear ' + s.field, text: '×', onclick: () => clearSelection(s.visual) }))));
     if (state.selections.length > 1) { box.appendChild(h('button', { type: 'button', class: 'bi-chip-clear', 'data-chip-clear': '', text: 'Clear all', onclick: clearAllSelections })); }
-    Object.keys(state.slicers).forEach((k) => {
-      const v = state.slicers[k];
+    const ctlLabel = (k) => { const c = rowView && (rowView.controls || []).find((x) => x.id === rowIds[k]); return c && c.label ? c.label : null; };      // the control's label of the view
+    const shown = new Set();                                                       // a sync group's slicers say the same: one chip
+    Object.keys(resolved).forEach((k) => {
+      const v = resolved[k];
       if (v == null) { return; }
       const sp = rep.report.pages.map((p) => p.visuals.find((x) => x.id === k)).find(Boolean);
-      box.appendChild(h('span', { class: 'bi-chip', 'data-chip': 'slicer' }, B.icon('sliders'), ' ' + (sp ? sp.title || B.label(sp.wells.field[0]) : k) + ': ' + (Array.isArray(v) ? v.join(', ') : v.relative ? B.visuals.relativeLabel(v.relative) : (v.from == null ? '' : v.from) + ' to ' + (v.to == null ? '' : v.to))));
+      const text = ' ' + (ctlLabel(k) || (sp ? sp.title || B.label(sp.wells.field[0]) : k)) + ': ' + (Array.isArray(v) ? v.join(', ') : v.relative ? B.visuals.relativeLabel(v.relative) : (v.from == null ? '' : v.from) + ' to ' + (v.to == null ? '' : v.to));
+      if (shown.has(text)) { return; }
+      shown.add(text);
+      box.appendChild(h('span', { class: 'bi-chip', 'data-chip': 'slicer' }, B.icon('sliders'), text));
     });
     if (pbar && pbar.active()) {
       const p = pbar.params(), c = pbar.calc();
@@ -575,14 +676,12 @@
   function applyBookmark(name) {
     const b = (rep.report.bookmarks || []).find((x) => x.name === name);
     if (!b) { return; }
-    state.slicers = {};
-    Object.keys(b.slicers || {}).forEach((k) => { state.slicers[k] = b.slicers[k]; });
-    go(b.page, (b.filters || []).map((f) => ({ field: f.field, op: f.op, values: f.values || [] })));
-    say('Bookmark "' + name + '" applied.');
+    // the bookmark's slicers go to the page route as the state to start from (no control values): the row shows the values the server answers
+    go(b.page, (b.filters || []).map((f) => ({ field: f.field, op: f.op, values: f.values || [] })), undefined, { slicers: Object.assign({}, b.slicers || {}), fresh: true })
+      .then(() => say('Bookmark "' + name + '" applied.'));
   }
 
   function reset() {
-    state.slicers = {};
     state.selections = [];
     state.rows = {};
     state.asTable = {};
@@ -593,8 +692,10 @@
     q('[data-date]').value = '';
     { const t = document.getElementById('asofDate'); if (t && t.value) { q('[data-date]').value = t.value; } }
     Object.keys(state.drills).forEach((k) => { delete state.drills[k]; });
-    refreshAll(null);
-    drawGrid();
+    openRow({ slicers: {}, fresh: true }).then(() => {                             // Reset: no slicer state and no control values; the row shows the server's defaults
+      refreshAll(null, null, true);
+      drawGrid();
+    });
   }
 
   function bar() {
@@ -684,12 +785,12 @@
     if (board) { board.bindKiosk(); }
     linked = B.linkedHost ? B.linkedHost({ ask: linkedAnswer, owns: (id) => !!owned[id], select: linkedSelect, announce: (t) => { live.textContent = t; }, names: (id) => owned[id] }) : null;
     canvas.setAttribute('data-linked', linked ? 'on' : 'off');
-    go(wanted && pageOf(wanted) ? wanted : first.id, carry, false);
+    await go(wanted && pageOf(wanted) ? wanted : first.id, carry, false);
     window.history.replaceState({ page: pageId, carry }, '', window.location.pathname + window.location.search);
     startLive();
     paramBar(r);
     // what the export and subscribe controls (drishti_rupaka-export.js) need: the report, the page being shown, the state of the screen and the visuals that hold data
-    B.reportView = { id: reportId, title: r.title, page: () => pageId, state: () => stateFor({ id: '' }), visuals: () => pageOf(pageId).visuals.filter((v) => ['static', 'entity', 'slicer', 'board'].indexOf(VGROUP[v.type]) < 0) };
+    B.reportView = { id: reportId, title: r.title, page: () => pageId, state: () => stateFor({ id: '' }), visuals: () => pageOf(pageId).visuals.filter((v) => ['static', 'entity', 'slicer', 'board'].indexOf(VGROUP[v.type]) < 0) };          // export state: the resolved slicers (stateFor)
     document.dispatchEvent(new CustomEvent('drishti:report-ready'));
     q('[data-ready]').setAttribute('data-ready', 'yes');
   }).catch((e) => { say(e.message, true); });
