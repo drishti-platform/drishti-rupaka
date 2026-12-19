@@ -10,3 +10,5 @@ read-posts:
   - /api/v1/bi/studio/suggest   # the best visual for dropped fields; reads, changes nothing
   - /api/v1/bi/studio/open      # an item's body for the canvas (an old report converted in memory; saving is the item API's); reads, changes nothing
   - /api/v1/bi/studio/passage   # the strict passage pipeline on posted text; reads, stores nothing
+  - /api/v1/bi/themes/sample    # a theme's look on sample visuals for the caller; reads, stores nothing
+  - /api/v1/bi/reports/*/pages/*/view   # one page of a report as one ViewModel (A9b, the page host), answered as the caller; reads, stores nothing
