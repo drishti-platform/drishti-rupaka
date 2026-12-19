@@ -18,6 +18,7 @@ package com.ash.drishtiplatform.rupaka.report;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -175,6 +176,41 @@ class BiReportPageViewTest {
             java.nio.file.Files.writeString(file, text);
         }
         assertEquals(JSON.readTree(java.nio.file.Files.readString(file)), JSON.readTree(text), "the page view's contract changed: regenerate the fixture and tell the page's builders");
+    }
+
+    /** A9b ruling 1: {@code panels: []} is the controls row only; a listed visual is the only one answered, and a control's reads name only the answered panels. */
+    @Test
+    void panelsAnswersOnlyTheListedVisualsAndReadsNameOnlyThem() throws Exception {
+        Report r = report();
+        Report.Page page = r.page("overview");
+        assertNull(PageViews.panels(null, page), "no list: every visual is answered");
+        assertNull(PageViews.panels(JSON.readTree("{\"a\":1}").get("panels"), page));
+        java.util.Set<String> none = PageViews.panels(JSON.readTree("[]"), page);
+        assertTrue(none.isEmpty());
+        assertEquals(java.util.Set.of("desks"), PageViews.panels(JSON.readTree("[\"desks\"]"), page));
+        assertThrows(com.ash.drishtiplatform.api.error.DrishtiException.class, () -> PageViews.panels(JSON.readTree("\"desks\""), page), "panels is a list");
+        assertThrows(com.ash.drishtiplatform.api.error.DrishtiException.class, () -> PageViews.panels(JSON.readTree("[\"rows\"]"), page), "a visual of another page");
+        assertThrows(com.ash.drishtiplatform.api.error.DrishtiException.class, () -> PageViews.panels(JSON.readTree("[1]"), page), "an id is text");
+
+        List<PageViews.Asked> all = asked(r, null);
+        List<PageViews.Asked> row = all.stream().filter(a -> PageViews.answered(a.visual(), none)).toList();
+        assertEquals(List.of("ccy", "when", "size"), row.stream().map(a -> a.visual().id()).toList(), "the slicers are always answered: their lists are the controls' options");
+        Map<String, Object> out = PageViews.page("r", r, page, row, ids(r), Map.of("ccy", JSON.readTree("[\"USD\"]")), TYPES);
+        Map<String, Object> view = map(out.get("view"));
+        assertTrue(list(view.get("panels")).isEmpty(), "panels: [] is the controls row only");
+        assertTrue(map(out.get("answers")).isEmpty());
+        assertNull(view.get("layout"), "no panel, no grid");
+        List<Map<String, Object>> controls = list(view.get("controls"));
+        assertEquals(List.of("overview_ccy", "overview_when", "overview_size"), controls.stream().map(c -> c.get("id")).toList());
+        controls.forEach(c -> assertTrue(c.get("reads") == null || ((List<?>) c.get("reads")).isEmpty(), "a control reads only the panels answered: none"));
+        assertEquals(List.of("USD"), controls.get(0).get("values"));
+        assertEquals(List.of("EUR", "GBP", "USD"), list(controls.get(0).get("options")).stream().map(o -> o.get("value")).toList());
+        assertEquals(Map.of("ccy", List.of("USD")), out.get("slicers"));
+
+        java.util.Set<String> desks = PageViews.panels(JSON.readTree("[\"desks\"]"), page);
+        Map<String, Object> one = PageViews.page("r", r, page, all.stream().filter(a -> PageViews.answered(a.visual(), desks)).toList(), ids(r), Map.of(), TYPES);
+        assertEquals(List.of("desks"), list(map(one.get("view")).get("panels")).stream().map(p -> p.get("id")).toList());
+        assertEquals(List.of("desks"), list(map(one.get("view")).get("controls")).get(0).get("reads"), "reads limited to the answered panels");
     }
 
     @Test

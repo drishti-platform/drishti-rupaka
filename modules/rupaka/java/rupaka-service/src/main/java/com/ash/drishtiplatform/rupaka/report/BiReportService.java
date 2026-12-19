@@ -652,7 +652,7 @@ public final class BiReportService implements RunQuestionSource {
     /**
      * One page of a stored report as ONE ViewModel (A9b, the page host): every visual of the page answered by {@link #answer} (the one answer builder; the per-visual
      * {@code /query} route calls it too), its panel put into the page's view, and the page's slicers as the view's controls row ({@link PageViews}). Body {@code {state, controls,
-     * visuals}}: {@code state} is the report state every visual shares, {@code controls} the reader's control values by control id as the painter's bind sends them
+     * visuals, panels}}: {@code state} is the report state every visual shares, {@code panels} the visuals to answer ({@code []}: the controls row only, {@link PageViews#panels}), {@code controls} the reader's control values by control id as the painter's bind sends them
      * ({@code ctl.<id>} text), {@code visuals} the per-visual part of the state by visual id ({@code drill}, {@code rows}, {@code limit}). A visual that cannot be answered is said in
      * words in {@code errors} and its panel says so; it never blanks the page. Nothing is kept between calls: the state is the request's (session isolation).
      */
@@ -673,6 +673,7 @@ public final class BiReportService implements RunQuestionSource {
         }
         java.util.Optional<SutraPlans.Plan> plan = l.text() == null ? java.util.Optional.empty() : SutraPlans.of(l.text(), l.tables());
         java.util.function.BiFunction<String, String, String> controlOf = (pg, slicer) -> plan.map(x -> x.controlOf(pg, slicer)).orElse(null);
+        java.util.Set<String> only = PageViews.panels(body == null ? null : body.get("panels"), page);
         Map<String, String> ctl = PageViews.controlValues(body == null ? null : body.get("controls"));
         PageViews.Ids ids = PageViews.ids(report, controlOf);
         Dataset ds = l.dataset();
@@ -693,6 +694,9 @@ public final class BiReportService implements RunQuestionSource {
         Map<String, JsonNode> slicers = PageViews.slicers(report, ids, ctl, common.path("slicers"), slicerAnswers, types);
         List<PageViews.Asked> asked = new ArrayList<>();
         for (Report.Visual v : page.visuals()) {
+            if (!PageViews.answered(v, only)) {
+                continue;                                                             // not asked for (panels: [] is the controls row only): no answer, and no control reads it
+            }
             if ("slicer".equals(v.type())) {
                 asked.add(new PageViews.Asked(v, slicerAnswers.get(v.id()), errors.get(v.id())));
                 continue;
