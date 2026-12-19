@@ -116,6 +116,64 @@ class ReportMigratorGoldenTest {
         assertThat(table).as("the golden table of results (record again with -Drupaka.migrator.record=true)").isEqualTo(Files.readString(GOLDEN, StandardCharsets.UTF_8));
     }
 
+    /**
+     * A9b: every slicer of the corpus is a control of the migrated Sutra, one row per slicer in {@code rupaka/migrator/slicer-controls.tsv} (report, page, slicer, mode, scope,
+     * sync group, then the control: id, kind, page, sync). The Rūpaka server test {@code SlicerReportsParityTest} reads this table: it asks each of these reports' slicers
+     * on the old slicer path and on the page view and holds the answer rows equal. Recorded with {@code -Drupaka.migrator.record=true}.
+     */
+    @Test
+    @SuppressWarnings("unchecked")
+    void everySlicerOfTheCorpusIsAControlOfTheMigratedSutra() throws Exception {
+        List<Path> roots = roots();
+        assumeTrue(!roots.isEmpty(), "no repository of reports found (set -Drupaka.migrator.corpus)");
+        com.fasterxml.jackson.databind.ObjectMapper yaml = new com.fasterxml.jackson.databind.ObjectMapper(new com.fasterxml.jackson.dataformat.yaml.YAMLFactory());
+        List<String> rows = new ArrayList<>();
+        rows.add("report\tpage\tslicer\tmode\tscope\tsyncGroup\tcontrol\tkind\tcontrolPage\tsync");
+        for (Path root : roots) {
+            for (Path file : reports(root)) {
+                String rel = root.getFileName() + "/" + root.relativize(file).toString().replace('\\', '/');
+                String text = Files.readString(file, StandardCharsets.UTF_8);
+                java.util.Map<String, Object> doc = yaml.readValue(text, java.util.Map.class);
+                if (doc == null || !(doc.get("pages") instanceof List<?> pages)) {
+                    continue;
+                }
+                Migration m = ReportMigrator.migrate(text);
+                java.util.Map<String, java.util.Map<String, Object>> controls = new java.util.LinkedHashMap<>();
+                if (m.ok() && yaml.readValue(m.yaml(), java.util.Map.class).get("controls") instanceof List<?> l) {
+                    l.forEach(c -> controls.put(String.valueOf(((java.util.Map<String, Object>) c).get("id")), (java.util.Map<String, Object>) c));
+                }
+                for (Object p : pages) {
+                    java.util.Map<String, Object> page = (java.util.Map<String, Object>) p;
+                    for (Object o : page.get("visuals") instanceof List<?> vs ? vs : List.of()) {
+                        java.util.Map<String, Object> v = (java.util.Map<String, Object>) o;
+                        if (!"slicer".equals(v.get("type"))) {
+                            continue;
+                        }
+                        java.util.Map<String, Object> f = v.get("format") instanceof java.util.Map<?, ?> x ? (java.util.Map<String, Object>) x : java.util.Map.of();
+                        String id = m.ids().controls().getOrDefault(String.valueOf(page.get("id")), java.util.Map.of()).get(String.valueOf(v.get("id")));
+                        java.util.Map<String, Object> c = id == null ? java.util.Map.of() : controls.getOrDefault(id, java.util.Map.of());
+                        rows.add(String.join("\t", rel, String.valueOf(page.get("id")), String.valueOf(v.get("id")), word(f.get("mode"), "list"), word(f.get("scope"), "page"),
+                                word(f.get("syncGroup"), ""), word(id, "NONE"), word(c.get("kind"), "NONE"), word(c.get("page"), ""), word(c.get("sync"), "")));
+                    }
+                }
+            }
+        }
+        String table = rows.stream().collect(Collectors.joining("\n", "", "\n"));
+        Path golden = Path.of("src/test/resources/rupaka/migrator/slicer-controls.tsv");
+        Files.createDirectories(Path.of("target"));
+        Files.writeString(Path.of("target/slicer-controls.tsv"), table, StandardCharsets.UTF_8);
+        if (Boolean.getBoolean("rupaka.migrator.record")) {
+            Files.writeString(golden, table, StandardCharsets.UTF_8);
+        }
+        assertThat(rows).as("the corpus has slicers").hasSizeGreaterThan(1);
+        assertThat(table).as("no slicer of the corpus is left without a control").doesNotContain("\tNONE");
+        assertThat(table).as("the slicers of the corpus and their controls (record again with -Drupaka.migrator.record=true)").isEqualTo(Files.readString(golden, StandardCharsets.UTF_8));
+    }
+
+    private static String word(Object o, String none) {
+        return o == null || String.valueOf(o).isBlank() ? none : String.valueOf(o);
+    }
+
     @Test
     void aFormatValueTheSchemaRefusesIsCarriedAsWrittenAndReported() {
         String r = "rachana: 2\nreport: f\nmodel: m@1\npages:\n  - id: p\n    visuals:\n      - { id: t, type: table, at: { x: 0, y: 0, w: 12, h: 4 }, wells: { columns: [a.b] }, format: { numberFormat: \"#,##0.00\" } }\n";

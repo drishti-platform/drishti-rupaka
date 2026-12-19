@@ -1,0 +1,36 @@
+report	page	slicer	mode	scope	syncGroup	control	kind	controlPage	sync
+drishti/docs/tutorials/data/cp-risk-view.report.yaml	view	sector	dropdown	page		view_sector	multi-select	view	
+drishti/docs/tutorials/data/desk-python.report.yaml	desks	currency	dropdown	page		desks_currency	multi-select	desks	
+drishti/docs/tutorials/data/slicer-kinds.report.yaml	one	by-list	list	page		one_by_list	multi-select	one	
+drishti/docs/tutorials/data/slicer-kinds.report.yaml	one	by-dropdown	dropdown	report		by_dropdown	multi-select		
+drishti/docs/tutorials/data/slicer-kinds.report.yaml	one	by-range	range	page		one_by_range	number-range	one	
+drishti/kernel/drishti-server/src/test/resources/rupaka/samples/reports/cashflow-ladder.report.yaml	ladder	source-system	list	report		source_system	multi-select		
+drishti/kernel/drishti-server/src/test/resources/rupaka/samples/reports/counterparty-risk.report.yaml	exposure	sector	dropdown	report		sector	multi-select		
+drishti/kernel/drishti-server/src/test/resources/rupaka/samples/reports/counterparty-risk.report.yaml	exposure	country	dropdown	report		country	multi-select		
+drishti/kernel/drishti-server/src/test/resources/rupaka/samples/reports/region-economics.report.yaml	regions	country	dropdown	report		country	multi-select		
+drishti/kernel/drishti-server/src/test/resources/rupaka/samples/reports/trades-overview.report.yaml	overview	currency	list	page		overview_currency	multi-select	overview	
+drishti/kernel/drishti-server/src/test/resources/rupaka/samples/reports/trades-overview.report.yaml	products	pick-product	dropdown	page		products_pick_product	multi-select	products	
+drishti/kernel/drishti-server/src/test/resources/rupaka/samples/reports/trades-overview.report.yaml	products	pick-desk	dropdown	page		products_pick_desk	multi-select	products	
+drishti/kernel/drishti-server/src/test/resources/rupaka/samples/reports/trades-overview.report.yaml	products	pick-currency	dropdown	page		products_pick_currency	multi-select	products	
+drishti/kernel/drishti-server/src/test/resources/rupaka/samples/reports/world-economics.report.yaml	world	region	dropdown	report		region	multi-select		
+drishti/kernel/drishti-server/src/test/resources/rupaka/samples/reports/world-economics.report.yaml	world	income	dropdown	report		income	multi-select		
+drishti/modules/external_data/rupaka/reports/region-economics.report.yaml	regions	country	dropdown	report		country	multi-select		
+drishti/modules/external_data/rupaka/reports/world-economics.report.yaml	world	region	dropdown	report		region	multi-select		
+drishti/modules/external_data/rupaka/reports/world-economics.report.yaml	world	income	dropdown	report		income	multi-select		
+drishti/tools/lanefixture/test-trades-overview.report.yaml	overview	currency	list	page		overview_currency	multi-select	overview	
+drishti/tools/lanefixture/test-trades-overview.report.yaml	products	pick-product	dropdown	page		products_pick_product	multi-select	products	
+drishti/tools/lanefixture/test-trades-overview.report.yaml	products	pick-desk	dropdown	page		products_pick_desk	multi-select	products	
+drishti/tools/lanefixture/test-trades-overview.report.yaml	products	pick-currency	dropdown	page		products_pick_currency	multi-select	products	
+drishti-banking/docs/tutorials/data/cp-risk-view.report.yaml	view	sector	dropdown	page		view_sector	multi-select	view	
+drishti-banking/docs/tutorials/data/desk-python.report.yaml	desks	currency	dropdown	page		desks_currency	multi-select	desks	
+drishti-banking/modules/banking/rupaka/reports/cashflow-ladder.report.yaml	ladder	source-system	list	report		source_system	multi-select		
+drishti-banking/modules/banking/rupaka/reports/counterparty-risk.report.yaml	exposure	sector	dropdown	report		sector	multi-select		
+drishti-banking/modules/banking/rupaka/reports/counterparty-risk.report.yaml	exposure	country	dropdown	report		country	multi-select		
+drishti-banking/modules/banking/rupaka/reports/market-risk-var.report.yaml	desk-over-time	pick-desk	dropdown	page		desk_over_time_pick_desk	multi-select	desk-over-time	
+drishti-banking/modules/banking/rupaka/reports/pnl-vs-exposure.report.yaml	overview	sector	dropdown	report		sector	multi-select		
+drishti-banking/modules/banking/rupaka/reports/trades-overview.report.yaml	overview	currency	list	page		overview_currency	multi-select	overview	
+drishti-banking/modules/banking/rupaka/reports/trades-overview.report.yaml	products	pick-product	dropdown	page		products_pick_product	multi-select	products	
+drishti-banking/modules/banking/rupaka/reports/trades-overview.report.yaml	products	pick-desk	dropdown	page		products_pick_desk	multi-select	products	
+drishti-banking/modules/banking/rupaka/reports/trades-overview.report.yaml	products	pick-currency	dropdown	page		products_pick_currency	multi-select	products	
+fold-fixtures/fold-ds-trade.report.yaml	overview	ccy	dropdown	page		overview_ccy	multi-select	overview	
+fold-fixtures/fold-ds-two.report.yaml	overview	desk	dropdown	page		overview_desk	multi-select	overview	
