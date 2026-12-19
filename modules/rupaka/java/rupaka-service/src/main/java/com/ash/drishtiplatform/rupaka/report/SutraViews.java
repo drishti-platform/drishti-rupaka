@@ -272,9 +272,28 @@ public final class SutraViews {
         return "'" + text.replace("\\", "\\\\").replace("'", "\\'") + "'";
     }
 
-    private static final Rachana HOST_RACHANA = SutraAsk.compiler();
-    private static final ViewBuilder HOST_BUILDER = new ViewBuilder(HOST_RACHANA.compiler(), HOST_RACHANA.formats(), new Binder(HOST_RACHANA.compiler(), HOST_RACHANA.formats()), TableProvider.NONE,
-            BusinessDays.of(LocalDate.of(2000, 1, 3), BusinessCalendar.of("WEEKENDS")), Duration.ofSeconds(2));
+    /** The host compiler ({@link SutraAsk#compiler}) and the view builder made over it, together. */
+    private record HostViews(Rachana rachana, ViewBuilder builder) {}
+
+    /** The host views of the compiler {@link SutraAsk#compiler} hands out now: made again when it hands out another (the framework re-resolved the libraries), never fixed at class load. */
+    @com.ash.drishtiplatform.api.kernel.module.EngineWide("the view builder over the host compiler: the same for every person, made again when the host compiler changes; it holds no context")
+    private static volatile HostViews hostViews;
+
+    /** The host compiler a host visual is compiled with: the one {@link SutraAsk#compiler} hands out at this call. */
+    static Rachana hostRachana() {
+        return hostViews().rachana();
+    }
+
+    private static HostViews hostViews() {
+        Rachana r = SutraAsk.compiler();
+        HostViews h = hostViews;
+        if (h == null || h.rachana() != r) {
+            h = new HostViews(r, new ViewBuilder(r.compiler(), r.formats(), new Binder(r.compiler(), r.formats()), TableProvider.NONE,
+                    BusinessDays.of(LocalDate.of(2000, 1, 3), BusinessCalendar.of("WEEKENDS")), Duration.ofSeconds(2)));
+            hostViews = h;
+        }
+        return h;
+    }
 
     /**
      * The ViewModel of a host visual ({@link #HOST_KINDS}), or null when the visual is not one: one panel of the module's own host kind ({@code rupaka.<type>}, {@code host-kinds.yaml}), bound
@@ -351,13 +370,14 @@ public final class SutraViews {
         doc.put("sutra", "visual");
         doc.put("version", 1);
         doc.put("panels", List.of(panel));
+        HostViews host = hostViews();
         Sutra compiled;
         try {
-            compiled = HOST_RACHANA.parser().parse(JSON.writeValueAsString(doc), "visual.sutra.yaml", "rupaka");
+            compiled = host.rachana().parser().parse(JSON.writeValueAsString(doc), "visual.sutra.yaml", "rupaka");
         } catch (com.ash.drishtiplatform.rachana.SutraException | com.fasterxml.jackson.core.JsonProcessingException e) {
             throw new IllegalStateException("the host panel of the visual " + visual.id() + " (" + type + ") does not compile: " + e.getMessage(), e);
         }
-        ViewModel built = HOST_BUILDER.build(ViewBuilder.Request.of(new Entity(EntityRef.of("record", visual.id()), Node.of(new LinkedHashMap<String, Object>())), compiled));
+        ViewModel built = host.builder().build(ViewBuilder.Request.of(new Entity(EntityRef.of("record", visual.id()), Node.of(new LinkedHashMap<String, Object>())), compiled));
         for (ViewModel.PanelView p : built.panels()) {
             if (p.error() != null) {
                 throw new IllegalStateException("the host panel of the visual " + visual.id() + " (" + type + ") could not be bound: " + p.error());
