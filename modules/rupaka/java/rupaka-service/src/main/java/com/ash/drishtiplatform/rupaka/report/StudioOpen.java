@@ -60,7 +60,8 @@ final class StudioOpen {
             throw new DrishtiException(ErrorCode.REPORT_STATE, "this report cannot be opened in the canvas yet (" + m.refusals().stream().map(Object::toString).findFirst().orElse("not convertible")
                     + "); it still opens in the old designer");
         }
-        out.put("text", m.yaml());
+        // the canvas offers the library's fragments, and a Sutra uses fragments of its own level only (RCH-2008): what it opens stands at the host's level
+        out.put("text", m.yaml().replaceFirst("(?m)^rachana: " + java.util.regex.Pattern.quote(ReportMigrator.LEVEL) + "$", "rachana: " + SutraAsk.HOST_LEVEL));
         out.put("migrated", true);
         out.put("notes", m.notes().stream().map(Object::toString).toList());
         return out;

@@ -26,9 +26,9 @@
     if (!/^[a-z]/.test(s) || s.length < 2) { s = 'report-' + s; }
     return s.replace(/-+$/, '').slice(0, 64).replace(/-+$/, '') || 'report';
   }
-  /** The first Sutra of a new report on a model (a ref `name@major` or `dataset:<name>`): the analytic profile at level 1.7, no panel yet (compiled by the Rachana compiler in `test/start_starter.test.mjs`). */
+  /** The first Sutra of a new report on a model (a ref `name@major` or `dataset:<name>`): the analytic profile at level 1.8 (that of the library's fragments), no panel yet (compiled by the Rachana compiler in `test/start_starter.test.mjs`). */
   function starter(title, ref) {
-    return 'rachana: 1.7\nsutra: ' + slug(title) + '\nversion: 1\nmodel: ' + JSON.stringify(ref) + '\npage:\n  title: ' + JSON.stringify(title) + '\npanels: []\n';
+    return 'rachana: 1.8\nsutra: ' + slug(title) + '\nversion: 1\nmodel: ' + JSON.stringify(ref) + '\npage:\n  title: ' + JSON.stringify(title) + '\npanels: []\n';
   }
   /** The models and datasets of GET /bi/model-api/datasets as choices {ref, label, group}: models first, then the person's datasets, then each pack's. */
   function choicesOf(d) {

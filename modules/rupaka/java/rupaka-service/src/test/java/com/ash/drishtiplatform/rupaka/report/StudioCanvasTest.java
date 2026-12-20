@@ -119,6 +119,7 @@ class StudioCanvasTest {
                     assertThat(o).containsEntry("migrated", true);
                     String text = (String) o.get("text");
                     assertThat(StudioOpen.isSutra(text)).isTrue();
+                    assertThat(text).as("the level of the library's fragments").containsPattern("(?m)^rachana: 1\\.8$");
                     assertThat(text.lines().filter(l -> FLOW.matcher(l).find()).toList()).as(f + ": the canvas refuses inline targets, so the migrator writes none").isEmpty();
                     assertThat(text).as("the old item is not touched: the same call twice gives the same bytes").isEqualTo(StudioOpen.open(old).get("text"));
                     assertThat(SutraAsk.compiler().parser().parse(text, "sutra.yaml", "host")).isNotNull();
