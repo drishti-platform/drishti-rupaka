@@ -108,3 +108,10 @@ def test_pack_places_the_canvas_before_it_makes_the_package_and_stops_without_it
     with pytest.raises(SystemExit) as stop:
         app.pack(app.parser().parse_args(["pack", "--rachana", str(tmp_path / "nowhere")]))
     assert "drishti-rachana" in str(stop.value) and "module" not in made and not (tmp_path / "dmod").exists()
+
+
+def test_the_canvas_pages_link_the_packs_one_stylesheet_by_its_bare_name():
+    """Elements knows the pack's stylesheet by an address ending in /drishti-elements.css; with a query behind it, it asks for every library's own file, which no pack holds, and the preview is unstyled."""
+    for name in studio_assets.TEMPLATES:
+        text = (studio_assets.ROOT / "console-plugin/rupaka/templates/rupaka" / name).read_text(encoding="utf-8")
+        assert 'drishti-elements/{{ STUDIO_ELEMENTS }}/drishti-elements.css">' in text, name

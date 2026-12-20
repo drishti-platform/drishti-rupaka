@@ -165,7 +165,7 @@ def main() -> int:
         stack.close()
     bad = 0
     for name, passed, note in results:
-        print(f"{name}: {'ok' if passed else 'FAIL'} {note if (not passed or len(note) < 80) else ''}")
+        print(f"{name}: {'ok' if passed else 'FAIL'} {note if (not passed or len(str(note)) < 80) else ''}")
         bad += 0 if passed else 1
     print("ok" if results and not bad else f"{bad} step(s) failed")
     return 1 if bad or not results else 0
