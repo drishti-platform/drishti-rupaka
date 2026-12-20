@@ -84,6 +84,24 @@ class LoweredHostTest {
     }
 
     @Test
+    void aDrillSortsByTheLevelItCameToNeverByTheOneItReplaced() throws IOException {
+        Dataset ladder = Tables.sample("trading-cashflows").dataset();
+        List<String> levels = ladder.hierarchies().get("Pay date");
+        String year = levels.get(0);
+        Sutra s = SutraProbe.parse(sutra("1.7", "", "  - id: one\n    panels:\n      - { id: bar, kind: chart, type: bar, hierarchy: Pay date, wells: { axis: [" + year + "], values: [Cashflow amount] } }\n")
+                .replace("model: trades", "model: trading-cashflows"));
+        assertThat(sort(LoweredHost.query(lowered(s, "bar"), ladder, panel(s, "bar"), Slots.NONE, PROPS))).containsExactly(year + " asc");
+        for (int steps = 1; steps < levels.size(); steps++) {
+            List<String> path = java.util.Collections.nCopies(steps, "1");
+            Slots down = new Slots(Map.of(), Map.of(), path, Map.of(), Map.of());
+            Map<String, Object> mq = LoweredHost.query(lowered(s, "bar"), ladder, panel(s, "bar"), down, PROPS);
+            assertThat(sort(mq)).as("after " + steps + " steps").containsExactly(levels.get(steps) + " asc");
+            assertThat(((Map<?, ?>) mq.get("drill")).get("path")).isEqualTo(path);
+            assertThat(((Map<?, ?>) mq.get("select")).get("fields")).as("the model layer puts the level in place itself").isEqualTo(List.of(year));
+        }
+    }
+
+    @Test
     void aSutraBelow17KeepsTheFirstMeasureDescendingRule() throws IOException {
         Sutra s = SutraProbe.parse(sutra("1.6", "", TWO_PAGES).replace("interact: filter\n", ""));
         assertThat(lowered(s, "tab")).doesNotContainKey("order");

@@ -568,6 +568,21 @@ public final class LoweredHost {
         return v == null ? null : String.valueOf(v).trim().toLowerCase(java.util.Locale.ROOT);
     }
 
+    /** A drill-down asks a deeper level in the place of the one the visual groups by: a sort by the replaced level is a sort by the level that took its place. */
+    @SuppressWarnings("unchecked")
+    private static void sortByDrilledLevel(Map<String, Object> mq, Dataset ds, List<String> fields) {
+        if (!(mq.get("drill") instanceof Map<?, ?> d) || !(d.get("path") instanceof List<?> path) || path.isEmpty()) {
+            return;
+        }
+        List<String> levels = ds.hierarchies().getOrDefault(String.valueOf(d.get("hierarchy")), List.of());
+        String replaced = fields.stream().filter(levels::contains).findFirst().orElse(null);
+        int level = levels.indexOf(replaced) + path.size();
+        if (replaced == null || level >= levels.size()) {
+            return;                                                     // the model layer refuses such a drill in its own words
+        }
+        ((List<Map<String, Object>>) mq.get("sort")).stream().filter(s -> replaced.equals(s.get("by"))).forEach(s -> s.put("by", levels.get(level)));
+    }
+
     /** The query with its date axis bucketed by a period ({@code <axis>.<period>_start}), in date order. */
     @SuppressWarnings("unchecked")
     static Map<String, Object> bucketed(Map<String, Object> mq, String axis, String period, Integer limit) {
@@ -774,6 +789,7 @@ public final class LoweredHost {
             }
             mq.put("sort", sort);
         }
+        sortByDrilledLevel(mq, ds, fields);
         if (mq.get("limit") == null) {
             mq.put("limit", defaultLimit(panel, props));
         }
