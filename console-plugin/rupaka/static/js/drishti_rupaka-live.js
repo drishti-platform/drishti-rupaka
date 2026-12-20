@@ -22,6 +22,7 @@
    Three things are here:
      B.live.watch(ids, handlers)   follows the streams of some reports and keeps one state: live, stale, disconnected, paused or hidden, and the time of the last update;
      B.live.coalesce(job, minMs)   the re-ask round limiter, not a redraw limiter (draws go through Drishti.pace): runs a round at most every minMs and never two at once, so a burst of ticks becomes one round and a slow server is not queued behind;
+     B.live.inTurn(entry, o)       one question of a visual after the other: a push while one is out is asked once more after it, never over it;
      B.live.indicator(el, watch)   the words, the dot and the time a person reads ("Live", "Last update 12:03:04"), and the Pause / Resume button. */
 (function () {
   'use strict';
@@ -111,6 +112,33 @@
       Promise.resolve().then(job).catch(() => {}).then(() => { busy = false; if (dirty) { run(); } });
     }
     return { request() { dirty = true; run(); }, busy: () => busy, runs: () => runs, cancel() { dirty = false; if (timer) { clearTimeout(timer); timer = 0; } } };
+  };
+
+  /**
+   * One question of a visual after the other. A live redraw (`o.quiet`) while the same question is out only marks it: when that answer has been drawn, or has
+   * failed, the visual is asked exactly once more, so answers slower than the pushes are still drawn and the last push is never lost. A reader's question
+   * (not quiet), and any question under another state (`o.sig`), goes out at once and overtakes.
+   * @param entry the visual's record {frame, token, res}; `ask` raises entry.token, so an overtaken answer is never drawn
+   * @param o { sig, quiet, ask() -> promise, again() -> promise: asks once more when the visual is still there }
+   * @returns the question's promise; for a marked one, the promise of the question that follows: it settles in every way out
+   */
+  L.inTurn = function (entry, o) {
+    const out = entry.out;                                             // the question under way: {sig, quiet, token, marked, next, settle}
+    if (o.quiet && out && out.sig === o.sig && out.token === entry.token) {
+      if (out.quiet) { out.marked = true; return out.next || (out.next = new Promise((resolve) => { out.settle = resolve; })); }
+      if (entry.frame.el.classList.contains('bi-vis-busy')) { out.marked = true; return Promise.resolve(); }          // the reader's own question: not waited for (it may end in a run card)
+    }
+    const mine = entry.out = { sig: o.sig, quiet: !!o.quiet, token: 0, marked: false, next: null, settle: null }, before = entry.res;
+    const done = o.ask();
+    mine.token = entry.token;
+    const end = () => {
+      const current = entry.out === mine && mine.token === entry.token;
+      if (entry.out === mine) { entry.out = null; }
+      const more = mine.marked && current && (mine.quiet || entry.res !== before) ? o.again() : null;          // a reader's question that ended without a picture is not asked behind their back
+      if (mine.settle) { mine.settle(more); }
+    };
+    done.then(end, end);
+    return done;
   };
 
   const WORDS = {

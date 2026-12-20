@@ -264,12 +264,24 @@
     const quiet = !!(opts && opts.quiet);
     const entry = frames.get(spec.id);
     if (!entry) { return Promise.resolve(); }
-    const token = ++entry.token;
+    entry.pending = false;
     if (VGROUP[spec.type] === 'board') { return board ? board.load(entry, pageId, spec, quiet) : Promise.resolve(); }          // a tile (R7): asked of the report it shows
+    const page = pageId, sig = stateSig(spec);
+    return B.live.inTurn(entry, { sig, quiet, ask: () => askAndDraw(spec, entry, quiet, sig),
+      again: () => {
+        if (frames.get(spec.id) !== entry || pageId !== page) { return null; }
+        if (watch && watch.paused()) { entry.pending = true; return null; }                          // Resume asks it
+        return load(spec, { quiet: true });
+      } });
+  }
+  /** The reader's state a visual is asked under, as one word to compare. */
+  function stateSig(spec) { return JSON.stringify([pageId, stateFor(spec), state.mode, state.asTable[spec.id] || false]); }
+
+  function askAndDraw(spec, entry, quiet, sig) {
+    const token = ++entry.token;
     if (VGROUP[spec.type] === 'static' || VGROUP[spec.type] === 'entity') { entry.frame.result(null, (host) => B.visuals.draw(host, themed(spec), ctxFor(spec), null)); return Promise.resolve(); }
     if (VGROUP[spec.type] === 'python') { return loadPython(spec, entry, token, quiet); }
     if (!quiet) { entry.frame.busy(); }
-    const sig = JSON.stringify([stateFor(spec), state.mode, state.asTable[spec.id] || false]);
     const done = ask(spec, entry, token, quiet).then((res) => {
       if (!res || token !== entry.token) { return null; }
       entry.mq = res.mq || null;
@@ -325,7 +337,7 @@
   function pushed(spec, entry, d) {
     if (!frames.get(spec.id) || frames.get(spec.id) !== entry) { return; }
     // a new question is out (a selection, a slicer, a drill): a pushed answer to the old one must not paint over it, nor end its busy state
-    if (entry.frame.el.classList.contains('bi-vis-busy')) { return; }
+    if (entry.frame.el.classList.contains('bi-vis-busy')) { if (entry.out) { entry.out.marked = true; } return; }          // asked once more after it
     if (watch && watch.paused()) { entry.pending = true; return; }
     canvas.setAttribute('data-pushed', String((Number(canvas.getAttribute('data-pushed')) || 0) + 1));
     canvas.setAttribute('data-live-round', String((Number(canvas.getAttribute('data-live-round')) || 0) + 1));          // a pushed redraw is a round of the live page too
@@ -443,7 +455,7 @@
   function linkedAnswer(id) {
     const entry = frames.get(id);
     if (!entry) { return Promise.resolve(null); }
-    const sig = JSON.stringify([stateFor(entry.spec), state.mode, state.asTable[id] || false]);
+    const sig = stateSig(entry.spec);
     return (entry.issued && entry.issued.sig === sig ? entry.issued.promise : load(entry.spec)).then(() => entry.res);
   }
 
@@ -481,7 +493,7 @@
       staleSeconds: Number(canvas.getAttribute('data-live-stale')) || 30,
       onHello: (id, d) => { if (wasOff || Number(d.generation) > seenGeneration) { refresher.request(); } wasOff = false; },
       onTick: (id, d) => { if ((d && d.resumed) || !Array.from(frames.values()).some((e) => e.follow)) { refresher.request(); } },          // pushed answers redraw the followed visuals; Resume catches up
-      onState: (info) => { if (info.state === 'disconnected' || info.state === 'hidden') { wasOff = true; } if (info.state === 'paused' && refresher) { refresher.cancel(); } if (indicator) { indicator.draw(); } },
+      onState: (info) => { if (info.state === 'live') { frames.forEach((e) => { if (e.pending) { load(e.spec, { quiet: true }); } }); } if (info.state === 'disconnected' || info.state === 'hidden') { wasOff = true; } if (info.state === 'paused' && refresher) { refresher.cancel(); } if (indicator) { indicator.draw(); } },
       onSignal: () => { if (indicator) { indicator.draw(); } }
     });
     indicator = B.live.indicator(q('[data-live-bar]'), () => watch);

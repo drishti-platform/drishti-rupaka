@@ -82,6 +82,15 @@
       const spec = entry.tileSpec || (entry.tileSpec = specOf(pageId, tile));
       entry.frame.el.setAttribute('data-tile', tile.id);
       if (!spec) { missing(entry, i.report ? 'The report no longer has this visual.' : 'You cannot open the report this tile shows, or it does not exist.'); return Promise.resolve(); }
+      const dates = B.consume.datesOf(o.time());
+      return B.live.inTurn(entry, { sig: JSON.stringify([pageId, dates || null]), quiet, ask: () => askAndDraw(entry, pageId, tile, quiet, i, spec, dates),
+        again: () => {
+          if (o.current() !== pageId || !entry.frame.el.isConnected) { return null; }
+          if (o.watchPaused()) { entry.pending = true; return null; }                                // Resume asks it
+          return load(entry, pageId, tile, true);
+        } });
+    }
+    function askAndDraw(entry, pageId, tile, quiet, i, spec, dates) {
       const token = ++entry.token;
       const key = pageId + '/' + tile.id;
       if (['text', 'image', 'button'].indexOf(spec.type) >= 0) { entry.frame.result(null, (host) => B.visuals.draw(host, spec, ctxFor(i, key), null)); return Promise.resolve(); }
@@ -96,7 +105,6 @@
         }, (e) => { if (token === entry.token) { entry.frame.error(e); } });
       }
       if (!quiet) { entry.frame.busy(); }
-      const dates = B.consume.datesOf(o.time());
       const path = drishti_url('/reports/') + B.id2path(i.report) + '/query', body = { page: i.page, visual: spec.__source, state: dates ? { dates } : {} };
       // a tile asks with the inline wait (ARCHITECTURE.md §28 › BI runs: every BI query as a bounded, visible job (built in 2.6.7), section 6): a slow one shows the run card and is drawn when its run finishes; a live redraw asks as before
       const R = B.runs;
@@ -137,7 +145,7 @@
       entry.follow = B.consume.follow(entry.mq, {
         throttle: Math.max(250, Number(o.canvas.getAttribute('data-live-min')) || 250) + 'ms', minMs: Number(o.canvas.getAttribute('data-live-min')) || 250, deliver: 'rows', staleSeconds: Number(o.canvas.getAttribute('data-live-stale')) || 30,
         onAnswer: (d) => {
-          if (o.watchPaused()) { return; }
+          if (o.watchPaused()) { entry.pending = true; return; }
           o.canvas.setAttribute('data-pushed', String((Number(o.canvas.getAttribute('data-pushed')) || 0) + 1));
           o.canvas.setAttribute('data-live-round', String((Number(o.canvas.getAttribute('data-live-round')) || 0) + 1));          // a pushed redraw is a round of the live page too (as on a report page)
           if (!d.rows || !entry.res || entry.res.paintedBy === 'sutra' || entry.res.totals || (d.rows.length && entry.res.columns && d.rows[0].length !== entry.res.columns.length)) { load(entry, pageId, tile, true); return; }
