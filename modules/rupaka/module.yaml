@@ -32,6 +32,7 @@ rachana: '>=1.0'
 contracts: '>=1.0'
 plugin-api: '>=2.0'
 elements: '>=4.0 <5'
+landing: "route:catalogue"
 # no module is required: Rupaka reads the platform's catalogue, models and runs (framework jars). An application that ships boards declares  requires: rupaka
 requires: {}
 java:
