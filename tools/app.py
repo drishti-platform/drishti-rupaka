@@ -3,7 +3,7 @@
 """Drishti Rupaka: build, pack, install and test the rupaka module against ONE exact revision of the Drishti framework.
 
     python3 tools/app.py check                          the pin: the revision of .mvn/maven.config, the framework's SDK and exec jar of that revision
-    python3 tools/app.py build  [--tests]               mvn package of the module against the framework's SDK repository (<framework>/sdk)
+    python3 tools/app.py build  [--tests]               mvn install of the module (its jar goes into the Maven repository you name, where Banking's build reads it) against the framework's SDK repository (<framework>/sdk)
     python3 tools/app.py pack                           rupaka-<version>.dmod in target/dmod, packed against THE EXEC JAR it will run on, then verified with its conformance checks
     python3 tools/app.py install                        into the application's folder (--app-home): the .dmod in <app-home>/modules, the distribution, the console part
     python3 tools/app.py install-console                only the console part (console-plugin/rupaka, package name plugins.rupaka) into the console's plugin folder
@@ -115,7 +115,8 @@ def build(a) -> int:
         return 1
     # mvn of the PATH first (it reads THIS repository's .mvn/maven.config); the framework's wrapper takes its project folder from the framework
     mvn = [shutil.which("mvn")] if shutil.which("mvn") else ["sh", str(home / "mvnw")] if (home / "mvnw").is_file() else die("no mvn on the PATH and no mvnw in the framework")
-    cmd = [*mvn, *maven_args(a, home), "clean", "package", *([] if a.tests else ["-DskipTests"])]
+    # install, not package: Banking's build reads this jar from the same Maven repository; tests/it needs the packed module and has its own command (it)
+    cmd = [*mvn, *maven_args(a, home), "clean", "install", "-pl", "!tests/it", *([] if a.tests else ["-DskipTests"])]
     say(" ".join(cmd))
     return subprocess.run(cmd, cwd=ROOT).returncode
 

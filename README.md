@@ -43,7 +43,7 @@ Against one framework install (the revision pinned by `.mvn/maven.config`; folde
 
 ```bash
 python3 tools/app.py check      # the pin, the framework's SDK and exec jar
-python3 tools/app.py build      # mvn package of modules/rupaka (--tests also runs its unit tests)
+python3 tools/app.py build      # mvn install of modules/rupaka into the Maven repository you name (--tests also runs its unit tests)
 python3 tools/app.py pack       # target/dmod/rupaka-<version>.dmod, verified with the conformance checks
 python3 tools/app.py install    # Rupaka's own folder, the console part and rupaka.ini
 python3 tools/app.py it         # the module's server tests (tests/it)
