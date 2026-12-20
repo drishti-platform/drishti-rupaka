@@ -225,6 +225,12 @@ public final class SutraViews {
         if (!ROWLESS.contains(String.valueOf(panel.get("kind")))) {
             panel.put("rows", "$.rows");                      // a metric and a gauge read their figure by an expression of the entry
         }
+        Map<?, ?> tones = panel.get("tones") instanceof Map<?, ?> t ? t : null;
+        if (tones != null) {                                 // a tone's key is a figure's or a value's own name, which a Sutra cannot always write: it stands there by a number, and the view gets the names
+            Map<String, Object> numbered = new LinkedHashMap<>();
+            tones.values().forEach(tone -> numbered.put("t" + numbered.size(), tone));
+            panel.put("tones", numbered);
+        }
         boolean own = ChartWords.ownFormats(panel) || ChartWords.looks18(panel);               // a figure written { field, fmt } is language 1.8 (K8): only such a document is at 1.8
         Map<String, Object> doc = new LinkedHashMap<>();
         doc.put("rachana", Double.valueOf(own ? LEVEL_18 : ReportMigrator.LEVEL));
@@ -259,7 +265,41 @@ public final class SutraViews {
         if (hostFill != null && !hostFill.isEmpty() && ((List<?>) tree.get("panels")).get(0) instanceof Map<?, ?> panelView && panelView.get("data") instanceof Map<?, ?> geoData) {
             ((Map<String, Object>) geoData).putAll(hostFill);        // the host's part of a map's data (SPEC 3.20): the shade or the points, from the answer's rows
         }
-        return new Painted(tree, fields, places);
+        return new Painted(tree, figuresByName(tree, fields, tones), places);
+    }
+
+    /**
+     * The figures of a chart by their columns' own names: a Sutra binds them by identifiers ({@code Exposure__EE_peak_}), and the painter names a series in its legend and tooltip by the field it
+     * reads. Only the figures ({@code y}, {@code secondary}) and their columns in the dataset change; the axis and every other field keep the identifier selections and filters go by. A figure whose
+     * name another column of the dataset already has keeps its identifier.
+     *
+     * @return the field of each answer column after the change
+     */
+    @SuppressWarnings("unchecked")
+    private static Map<String, String> figuresByName(Map<String, Object> tree, Map<String, String> fields, Map<?, ?> tones) {
+        if (!(((List<?>) tree.get("panels")).get(0) instanceof Map<?, ?> panel) || !"chart".equals(panel.get("kind")) || !(panel.get("data") instanceof Map<?, ?> raw)) {
+            return fields;
+        }
+        Map<String, Object> data = (Map<String, Object>) raw;
+        if (tones != null) {
+            data.put("tones", tones);
+        }
+        if (!(tree.get("datasets") instanceof Map<?, ?> sets) || !(sets.get(data.get("dataset")) instanceof Map<?, ?> set) || !(set.get("fields") instanceof List<?> columns)) {
+            return fields;
+        }
+        Map<String, String> after = new LinkedHashMap<>(fields);
+        for (Map.Entry<String, String> e : fields.entrySet()) {
+            String name = e.getKey(), id = e.getValue();
+            List<Map<String, Object>> figures = java.util.stream.Stream.of("y", "secondary").filter(k -> data.get(k) instanceof List<?>)
+                    .flatMap(k -> ((List<Map<String, Object>>) data.get(k)).stream()).filter(m -> id.equals(m.get("field"))).toList();
+            List<Map<String, Object>> all = (List<Map<String, Object>>) columns;
+            if (!figures.isEmpty() && all.stream().noneMatch(c -> name.equals(c.get("name")))) {
+                figures.forEach(m -> m.put("field", name));
+                all.stream().filter(c -> id.equals(c.get("name"))).forEach(c -> c.put("name", name));
+                after.put(name, name);
+            }
+        }
+        return after;
     }
 
     /** Whether a well item is a field of a table (binned per row) and not a measure of the dataset; with no dataset a dotted name ({@code table.column}) is a field. */

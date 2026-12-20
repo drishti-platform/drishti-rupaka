@@ -143,10 +143,10 @@ final class PanelWords {
         return out;
     }
 
-    /** The field name of a column name: its characters outside letters, digits and underscore are underscores, and it never starts with a digit (the first of the names a column goes by). */
+    /** The field name of a column name: its characters outside letters, digits and underscore are underscores, and it never starts with a digit or an underscore, which Rachana keeps for itself and leaves out of a dataset (the first of the names a column goes by). */
     static String fieldName(String column) {
         String f = column.replaceAll("[^A-Za-z0-9_]", "_");
-        return f.isEmpty() || Character.isDigit(f.charAt(0)) ? "c_" + f : f;
+        return f.isEmpty() || Character.isDigit(f.charAt(0)) || f.charAt(0) == '_' ? "c_" + f : f;
     }
 
     /** The panel's words (kind and options, no id or title), the rows as objects by field name, and the field names by column name. */

@@ -3,6 +3,8 @@
 
 ## 0.12.0 (2026-12-22; for Drishti framework i12, `v2.9.11.i_12`)
 
+- **Fixed: a report chart names its series as the model names the measures.** Legends and tooltips said `Exposure__EE_peak_` for *Exposure (EE peak)*. A chart with a chosen colour on a measure or value
+  whose name holds a space or a bracket did not draw, and a measure whose name starts with a sign (*% of limit*) was drawn without values. All three are right now.
 - **Fixed: the canvas is installed with the module's console part.** Its files (Rachana Studio's bundle, Drishti Elements, js-yaml with its licence) were in no package, so `/bi/studio` had nothing to
   load on an installed application. `tools/app.py pack` now places them from the pinned Rachana checkout, offline, and stops when a file is missing or empty or another version is there.
 - **Fixed: no button to a canvas that is not there.** Where the files of the canvas (`/bi/studio`) are not installed, the designer shows **Open in the
