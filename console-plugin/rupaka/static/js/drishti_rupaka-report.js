@@ -359,6 +359,7 @@
     if (!mq) { chip.el.remove(); entry.chip = null; return; }
     const at = B.consume.pinned(mq) || state.time;                                  // a report's as-of rule may pin a past date (2.6.7 patch)
     if (!B.consume.followable(at)) { chip.set('asof', 'A past day never changes: it was asked once.', at); return; }
+    if (liveIds().length) { chip.el.remove(); entry.chip = null; return; }             // a page over live tables is redrawn by its rounds (startLive)
     const following = Array.from(frames.values()).filter((e) => e.follow).length;
     if (following >= MAX_FOLLOW) { chip.set('once', 'This page follows ' + MAX_FOLLOW + ' visuals already; this one was asked once.'); return; }
     chip.set('connecting');
@@ -483,9 +484,15 @@
       .finally(() => canvas.removeAttribute('data-live-busy'));
   }
 
-  function startLive() {
+  /** The reports whose live tables this page shows; with any, the whole page is redrawn in rounds, at most one per data-live-min, and no visual holds a standing query. */
+  function liveIds() {
     const ids = (rep.dataset && (rep.dataset.tables || []).some((t) => t.mode === 'live')) ? [reportId] : [];
     if (board) { board.liveIds().forEach((id) => { if (ids.indexOf(id) < 0) { ids.push(id); } }); }          // the reports a board page's tiles show
+    return ids;
+  }
+
+  function startLive() {
+    const ids = liveIds();
     if (!ids.length) { return; }
     const min = Number(canvas.getAttribute('data-live-min')) || 250;
     refresher = B.live.coalesce(refreshLive, min);
@@ -791,7 +798,7 @@
     tips = B.tooltips ? B.tooltips({ reportId, page: pageOf, stateFor: tipState, drill: (pg, field, value) => go(pg, state.carry.concat([{ field, values: [value] }])), apply: (name) => applyBookmark(name) }) : null;
     if (tips) { tips.star(q('[data-bookmarks]'), rep.report.bookmarks || []); }
     const boardPages = () => rep.report.pages.filter((p) => p.layout === 'board' && !p.drillthrough && !p.tooltip).map((p) => p.id);
-    board = boardPages().length && B.reportBoard ? B.reportBoard({ canvas, rep, tokens, time: () => state.time, pages: boardPages, current: () => pageId, go: (id) => go(id, []),
+    board = boardPages().length && B.reportBoard ? B.reportBoard({ canvas, rep, tokens, time: () => state.time, pages: boardPages, current: () => pageId, go: (id) => go(id, []), liveRounds: () => liveIds().length > 0,
       watchPaused: () => !!(watch && watch.paused()), togglePause: () => { if (watch) { if (watch.paused()) { watch.resume(); } else { watch.pause(); } if (indicator) { indicator.draw(); } } } }) : null;
     await (board ? board.init() : Promise.resolve());
     if (board) { board.bindKiosk(); }

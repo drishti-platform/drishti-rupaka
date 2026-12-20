@@ -141,6 +141,7 @@
       if (!entry.mq) { chip.el.remove(); entry.chip = null; return; }
       const at = B.consume.pinned(entry.mq) || o.time();                           // a report's as-of rule may pin a past date (2.6.7 patch)
       if (!B.consume.followable(at)) { chip.set('asof', 'A past day never changes: it was asked once.', at); return; }
+      if (o.liveRounds()) { chip.el.remove(); entry.chip = null; return; }             // a page over live tables is redrawn by its rounds
       chip.set('connecting');
       entry.follow = B.consume.follow(entry.mq, {
         throttle: Math.max(250, Number(o.canvas.getAttribute('data-live-min')) || 250) + 'ms', minMs: Number(o.canvas.getAttribute('data-live-min')) || 250, deliver: 'rows', staleSeconds: Number(o.canvas.getAttribute('data-live-stale')) || 30,

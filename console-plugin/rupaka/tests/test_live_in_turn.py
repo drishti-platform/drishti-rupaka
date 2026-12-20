@@ -29,7 +29,7 @@ pytestmark = pytest.mark.skipif(node is None, reason="needs Node to run the repo
 # The window, the kernel scripts the page calls (faked: the api answers the value the server holds when it is ASKED, after `delay` ms) and the clock.
 WORLD = r"""
 const fs = require('fs'), vm = require('vm');
-const JS = process.argv[1] + '/', KIND = process.argv[2];
+const JS = process.argv[1] + '/', KIND = process.argv[2].replace('live-', '').replace('-past', ''), LIVE = process.argv[2].startsWith('live-');          // live-*: the page shows a live table
 // ---- the clock
 let now = 1000000, seq = 0, timers = [];
 const setT = (f, ms) => { timers.push({ at: now + (ms || 0), n: ++seq, f }); return seq; };
@@ -58,19 +58,23 @@ class El {
 const canvas = new El();
 canvas.setAttribute('data-bi-page', 'report'); canvas.setAttribute('data-item', 'r1'); canvas.setAttribute('data-live-min', '250');
 const found = {};
-const server = { value: 0, delay: 400, out: 0, most: 0, asks: 0, fail: 0, last: null };
+const outBy = {};
+const server = { value: 0, delay: 400, most: 0, asks: 0, fail: 0, last: null };
+const lastBy = {}, chips = [];
 const drawn = [], errors = [], stale = [], follows = [];
 let handlers = null, picked = 'all';
 const query = (path, body) => {
-  server.asks++; server.out++; server.most = Math.max(server.most, server.out); server.last = body;
+  const id = body.visual || 'x';
+  server.asks++; outBy[id] = (outBy[id] || 0) + 1; server.most = Math.max(server.most, outBy[id]); server.last = body;
   const value = server.value, slicers = (body.state || {}).slicers || {}, bad = server.fail > 0 && server.fail-- > 0;
-  return new Promise((ok, no) => setT(() => { server.out--;
+  return new Promise((ok, no) => setT(() => { outBy[id]--;
     if (bad) { no({ code: 'DRS-9999', detail: 'timed out', message: 'timed out' }); } else { ok({ columns: [{ name: 'v' }], rows: [[value]], rowCount: 1, totals: {}, mq: { q: 1 }, slicer: slicers.s || 'none', meta: {} }); } }, server.delay));
 };
 const visual = KIND === 'python' ? { id: 'v1', type: 'python', wells: {}, at: { x: 0, y: 0, w: 1, h: 1 } } : KIND === 'board' ? { id: 'v1', type: 'board', from: { visual: 'x' }, wells: {}, at: { x: 0, y: 0, w: 1, h: 1 } } : { id: 'v1', type: 'card', wells: {}, at: { x: 0, y: 0, w: 1, h: 1 } };
 const page = { id: 'p1', title: 'P', layout: KIND === 'board' ? 'board' : 'grid', visuals: [visual] }, other = { id: 'p2', title: 'P2', visuals: [Object.assign({}, visual, { id: 'v2' })] };
-const tile = { report: 'r2', page: 'tp', visual: 'x', live: true };
-const rep = { title: 'R', report: { pages: [page, other] }, dataset: { tables: [{ mode: 'live' }] }, tiles: { 'p1/v1': tile } };
+for (let i = 2; LIVE && KIND === 'visual' && i <= 10; i++) { page.visuals.push(Object.assign({}, visual, { id: 'n' + i })); }          // a live page of ten visuals
+const tile = { report: 'r2', page: 'tp', visual: 'x', live: LIVE };
+const rep = { title: 'R', report: { pages: [page, other] }, dataset: { tables: [{ mode: LIVE && KIND !== 'board' ? 'live' : 'lake' }] }, tiles: { 'p1/v1': tile } };
 let bind = null;
 const shown = (res) => { const r = res.rows ? res : res.res; drawn.push({ at: now, v: r.rows[0][0], slicer: r.slicer }); return { dispose() {}, resize() {} }; };
 const B = {
@@ -89,8 +93,8 @@ const B = {
   python: { run: (spec, o) => query('python', o).then((res) => ({ res })), footer() {} },
   frame: () => { const el = new El(), f = { el, body: new El(), head: new El(), foot: new El(), tools: new El(), title: new El(),
     busy() { el.classList.add('bi-vis-busy'); }, result(res, draw) { el.classList.remove('bi-vis-busy'); draw(f.body, res); }, error(e) { el.classList.remove('bi-vis-busy'); errors.push(e.code || String(e)); }, resize() {}, dispose() { el.isConnected = false; } }; return f; },
-  visuals: { draw: (host, s, c, res) => shown(res), drawHost: (host, s, c, res, body) => (body ? body(host) : shown(res)), asOfLine: () => '' },
-  consume: { datesOf: () => null, withParams: (mq) => mq, pinned: () => null, followable: () => true, timePicker: () => ({ reset() {} }), chip: () => ({ el: new El(), set() {} }),
+  visuals: { draw: (host, s, c, res) => { lastBy[s.id] = (res.rows ? res : res.res).rows[0][0]; return shown(res); }, drawHost: (host, s, c, res, body) => (body ? body(host) : shown(res)), asOfLine: () => '' },
+  consume: { datesOf: () => null, withParams: (mq) => mq, pinned: () => null, followable: () => !process.argv[2].endsWith('-past'), timePicker: () => ({ reset() {} }), chip: () => ({ el: new El(), set(s) { chips.push(s); } }),
     follow: (mq, o) => { const f = { o, close() { f.closed = true; } }; follows.push(f); return f; } }
 };
 const document = { getElementById: (id) => (id === 'biCanvas' ? canvas : null), querySelector: () => null, addEventListener() {}, dispatchEvent() {}, createTextNode: () => new El(), body: new El(), title: '' };
@@ -108,7 +112,7 @@ const realWatch = B.live.watch;
 B.live.watch = (...a) => (caught = realWatch(...a));
 load('report-board'); load('report');
 // ---- what a test does
-const push = () => { server.value++; if (KIND === 'python') { handlers.tick({}); } else { follows.filter((f) => !f.closed).forEach((f) => f.o.onAnswer({})); } };
+const push = () => { server.value++; if (LIVE) { handlers.tick({}); } else { follows.filter((f) => !f.closed).forEach((f) => f.o.onAnswer({})); } };
 const pushes = async (n, each) => { for (let i = 0; i < n; i++) { push(); if (each) { await each(i); } await run(250); } };
 const pick = (v) => { picked = v; return bind({ controls: {} }); };
 const last = () => drawn[drawn.length - 1];
@@ -116,9 +120,9 @@ const last = () => drawn[drawn.length - 1];
   await run(2000);
   if (handlers && handlers.hello) { handlers.hello({ state: 'live' }); await run(2000); }
   const first = { errors: errors.slice(), drawn: drawn.length, problem: (found['[data-msg]'] || {}).textContent };
-  drawn.length = 0; server.most = server.out; server.asks = 0;
+  drawn.length = 0; server.most = 0; server.asks = 0;
   const out = await (async () => { /*TEST*/ })();
-  process.stdout.write(JSON.stringify(Object.assign({ first, errors, drawn, most: server.most, asks: server.asks, value: server.value, rounds: Number(canvas.getAttribute('data-live-round')) || 0 }, out)));
+  process.stdout.write(JSON.stringify(Object.assign({ first, errors, drawn, most: server.most, asks: server.asks, value: server.value, lastBy, chips, follows: follows.length, rounds: Number(canvas.getAttribute('data-live-round')) || 0 }, out)));
   process.exit(0);
 })().catch((e) => { console.error(e); process.exit(1); });
 """
@@ -132,7 +136,7 @@ def page(test: str, kind: str = "visual") -> dict:
     return got
 
 
-@pytest.mark.parametrize("kind", ["visual", "board", "python"])
+@pytest.mark.parametrize("kind", ["visual", "board", "live-python"])
 def test_updates_faster_than_the_answers_keep_the_figure_changing_and_the_last_one_is_shown(kind):
     got = page("await pushes(20); const during = drawn.length; await run(3000); return { during };", kind)
     assert got["during"] >= 8, "5 s of updates every 250 ms, answered in 400 ms each"
@@ -171,11 +175,27 @@ def test_a_question_that_fails_lets_the_next_one_go():
 
 
 def test_a_paused_page_asks_nothing_more_and_resume_shows_the_last_update():
-    got = page("""const w = caught; push(); await run(100); push(); w.pause(); await run(3000);
-      const still = server.asks; w.resume(); await run(3000); return { still };""")
+    got = page("""const w = caught; push(); await run(100); w.pause(); push(); await run(3000);
+      const still = server.asks; w.resume(); await run(3000); return { still };""", "live-python")          # only a page over a live table has the Pause button
     assert got["still"] == 1 and got["drawn"][-1]["v"] == 2
 
 
 def test_another_page_ends_the_old_pages_questions():
     got = page("""push(); await run(100); push(); window.onpop(); await run(3000); return { asked: server.last.visual };""")
     assert got["asked"] == "v2" and got["asks"] == 2 and not got["errors"], "one live question of the old page, one of the new page"
+
+
+@pytest.mark.parametrize("kind", ["live-visual", "live-board"])
+def test_a_page_over_a_live_table_opens_no_standing_query_and_is_redrawn_by_rounds(kind):
+    got = page("""const r = Number(canvas.getAttribute('data-live-round')) || 0; await pushes(40);
+      const added = Number(canvas.getAttribute('data-live-round')) - r; await run(3000); return { added };""", kind)
+    assert got["follows"] == 0 and "connecting" not in got["chips"]
+    assert 8 <= got["added"] <= 40, "10 s of ticks: the page keeps redrawing, at most four rounds a second however many visuals it has"
+    assert got["most"] == 1, "one question of a visual at a time"
+    assert len(got["lastBy"]) == (10 if kind == "live-visual" else 1) and set(got["lastBy"].values()) == {40}, "every visual shows the last update"
+
+
+@pytest.mark.parametrize("kind", ["live-visual-past", "live-board-past"])
+def test_a_past_day_of_a_live_page_says_it_was_asked_once(kind):
+    got = page("", kind)
+    assert got["follows"] == 0 and set(got["chips"]) == {"asof"}
