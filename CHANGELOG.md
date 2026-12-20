@@ -3,6 +3,8 @@
 
 ## 0.12.0 (2026-12-22; for Drishti framework i12, `v2.9.11.i_12`)
 
+- **`app.py --offline` builds with a Maven folder that has not seen the SDK yet (fixed).** Maven's `-o` also refused the framework's `sdk/repo`, which is a folder on
+  this machine; the tool now tells Maven that such a folder may be read offline. Nothing is fetched from the network.
 - **Fixed: `tools/app.py build` puts the module's jar into the Maven repository you name** (`mvn install` instead of `mvn package`). Banking's build reads it there; following both guides, it
   stopped with "could not be resolved: drishti-rupaka".
 - Java 25 only: the build level is 25 (`maven.compiler.release`, enforcer `[25,26)`, compiler plugin 3.14.1); every mention of Java 21 in guides, scripts and comments is now Java 25; `--enable-native-access=ALL-UNNAMED` in the test JVMs.

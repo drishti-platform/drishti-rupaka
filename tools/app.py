@@ -105,7 +105,7 @@ def maven_args(a, home: Path) -> list[str]:
     if a.tail:
         args.append(f"-Dmaven.repo.local.tail={a.tail}")
     if a.offline:
-        args.append("-o")
+        args += ["-o", "-Daether.offline.protocols=file"]      # the SDK's repository is a folder: without the second word Maven's -o refuses it too
     return args
 
 
