@@ -28,6 +28,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import framework  # noqa: E402
+import studio_assets  # noqa: E402
 
 MODULES = {  # module id -> (folder, the jars its .dmod carries, built by `build`)
     "rupaka": ("modules/rupaka", ["modules/rupaka/java/rupaka-service/target/drishti-rupaka-{v}.jar",
@@ -124,6 +125,9 @@ def build(a) -> int:
 def pack(a) -> int:
     home, rev = fw_home(a), revision()
     jar = exec_jar(home)
+    rachana = studio_assets.checkout(getattr(a, "rachana", None))             # the canvas's files join the console part first: no package without them
+    if studio_assets.place(rachana, PLUGIN_SRC / "static" / "studio"):
+        die(f"the canvas's files cannot be taken from {rachana}: name a drishti-rachana checkout of version {studio_assets.RACHANA} with --rachana or DRISHTI_RACHANA_HOME")
     if DMODS.exists():
         shutil.rmtree(DMODS)
     DMODS.mkdir(parents=True)
@@ -198,6 +202,8 @@ def install_console(a) -> int:
     root.mkdir(parents=True, exist_ok=True)
     shutil.copytree(PLUGIN_SRC, target, ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "tests"))
     say(f"console part placed in {target}")
+    if not (target / "static" / "studio").is_dir():
+        say("it holds no canvas (/bi/studio says so in words): python3 tools/app.py pack places the canvas's files first")
     say(f"the console reads it through its setting plugins.dirs = {root}   (console config, or DRISHTI_CONSOLE__PLUGINS__DIRS={root}; "
         "an absolute folder or one starting with ${drishti.home})")
     return 0
@@ -282,6 +288,7 @@ def parser() -> argparse.ArgumentParser:
     b = sub.add_parser("build")
     b.add_argument("--tests", action="store_true", help="run the module's tests too")
     pk = sub.add_parser("pack")
+    pk.add_argument("--rachana", help="a drishti-rachana checkout, which gives the canvas's files (else DRISHTI_RACHANA_HOME, else the folder drishti-rachana beside this repository)")
     pk.add_argument("--allow-failed-conformance", action="store_true", help="exit 0 although a conformance check failed (the package is made either way)")
     for n in ("install", "install-console"):
         sp = sub.add_parser(n)

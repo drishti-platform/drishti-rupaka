@@ -24,6 +24,27 @@ sys.path.insert(0, str(ROOT / "tools"))
 import studio_assets  # noqa: E402
 
 
+def access_steps(browser, helpers, base: str, item: str, text: str) -> list[tuple[str, bool, str]]:
+    """Another person, with no right on the report of the first one's own workspace: the canvas neither shows it nor writes it."""
+    page = helpers.sign_in(browser, "rita")
+    read = page.evaluate("async (id) => { const r = await fetch('/bi/api/items/' + id, {credentials: 'same-origin'}); return {status: r.status, text: await r.text()}; }", item)
+    out = [("another person cannot read the report the canvas would open", read["status"] in (403, 404) and "edited in the canvas" not in read["text"], read["status"])]
+    page.goto(f"{base}/bi/studio/{item}")
+    page.wait_for_load_state("networkidle")
+    shown = page.evaluate("() => (window.__studio && window.__studio.writer ? window.__studio.writer.text : '') + document.documentElement.outerHTML")
+    out.append(("the canvas shows that person nothing of it", "edited in the canvas" not in shown, page.evaluate("() => document.body.innerText.slice(0, 160)")))
+    for how, path, body in (("PUT", item, {"body": "# taken over\n" + text, "message": "Saved from the canvas"}), ("POST", item + "/publish", {})):       # the canvas's own calls (studio-host.js)
+        said = page.evaluate("""async ([m, p, body]) => { const r = await fetch('/bi/api/items/' + p, {method: m, credentials: 'same-origin', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+            return {status: r.status, text: await r.text()}; }""", [how, path, body])
+        out.append((f"that person's {how} of the report is refused", said["status"] in (403, 404) and "edited in the canvas" not in said["text"], (said["status"], said["text"][:120])))
+    page.context.close()
+    owner = helpers.sign_in(browser, "wes")
+    now = owner.evaluate("async (id) => (await (await fetch('/bi/api/items/' + id, {credentials: 'same-origin'})).json()).body", item)
+    out.append(("the report is as its owner saved it", now == text, ""))
+    owner.context.close()
+    return out
+
+
 def steps(browser, stack_mod, report_stack) -> list[tuple[str, bool, str]]:
     out: list[tuple[str, bool, str]] = []
     ok = lambda name, cond, note="": out.append((name, bool(cond), str(note)))     # noqa: E731
@@ -98,6 +119,7 @@ def steps(browser, stack_mod, report_stack) -> list[tuple[str, bool, str]]:
         pass                                                               # the step below says what the page shows
     words = page.evaluate("() => document.body.innerText")
     ok("the report page on a saved Sutra names the canvas and shows no parser error", "canvas" in words.lower() and "unknown key" not in words.lower(), words[:200])
+    out += access_steps(browser, helpers, base, new_id, text1)
     ok("no console error on the way", not [e for e in errs if "favicon" not in e], errs[:3])
     return out
 

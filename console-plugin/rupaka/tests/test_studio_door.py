@@ -1,7 +1,7 @@
 # Project Drishti · Any data. Any domain. One grammar.
 # Copyright (c) 2026 Ashutosh Sinha <ajsinha@gmail.com>. All rights reserved. PROPRIETARY AND CONFIDENTIAL. See the LICENSE file at the root of this repository.
 """The canvas's doors follow its files (routes/pages_routes.py, ``canvas_installed``). The canvas pages read Rachana Studio's bundle, its style sheet, js-yaml and an Elements pack from
-static/studio, which the module's package does not hold (tools/studio_assets.py places them from a Rachana checkout). Without them the designer offers no way to the canvas and the two
+static/studio, where tools/app.py pack places them (tools/studio_assets.py). Without them the designer offers no way to the canvas and the two
 canvas addresses answer a page that says so in words. The real route file is loaded; only the console it plugs into is stubbed."""
 import asyncio
 import importlib.util

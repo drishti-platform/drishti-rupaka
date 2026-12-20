@@ -16,7 +16,7 @@ If a step shows nothing, check **Admin -> Modules** (`rupaka` on) and that your 
 
 ## Part 2: edit a board in the canvas
 
-**Is the canvas installed?** The module's package does not hold the canvas's files. Where they are not installed, the designer shows no **Open in the canvas** button, `/bi/studio` says so, and reports are made and changed in the **Report designer** (`/bi/designer`). This part needs the canvas.
+**The canvas comes with Rūpaka's console part.** Where a site installed that part without the canvas's files, the designer shows no **Open in the canvas** button, `/bi/studio` says so in words, and reports are made and changed in the **Report designer** (`/bi/designer`).
 
 Ten minutes, with the board from Part 1 (or the Banking desk board) and `rupaka:author`. Every step shows what to click and what to type; the Sutra text you should see is under each.
 
