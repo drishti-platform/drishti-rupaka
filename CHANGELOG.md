@@ -1,7 +1,7 @@
 <!-- Copyright (c) 2026 Ashutosh Sinha. Proprietary. All rights reserved. -->
 # Changelog
 
-## 0.12.0 (2026-12-22; for Drishti framework i12, `v2.9.11.i_12`)
+## 0.12.0 (2026-12-20; for Drishti framework i12, `v2.9.11.i_12`)
 
 - **A report's table opens a record in the terminal from its toolbar.** Select the row, then choose *Open ... in the terminal*. The id in the cell itself is no longer a link.
 - **Fixed: a live report keeps showing the newest figures when updates come faster than answers.** Before, the figures could stand still while the page said *Live*. Board tiles are included.
