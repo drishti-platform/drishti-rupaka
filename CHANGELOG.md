@@ -4,6 +4,7 @@
 ## 0.12.0 (2026-12-22; for Drishti framework i12, `v2.9.11.i_12`)
 
 - **A report's table opens a record in the terminal from its toolbar.** Select the row, then choose *Open ... in the terminal*. The id in the cell itself is no longer a link.
+- **Fixed: a live report keeps showing the newest figures when updates come faster than answers.** Before, the figures could stand still while the page said *Live*. Board tiles are included.
 - **Fixed: a drill down a date hierarchy answers.** From year to quarter (the cashflow ladder) the visual said `DRS-9020 cannot sort by ...`: the sort now follows the level the drill came to.
 - **Fixed: a report chart names its series as the model names the measures.** Legends and tooltips said `Exposure__EE_peak_` for *Exposure (EE peak)*. A chart with a chosen colour on a measure or value
   whose name holds a space or a bracket did not draw, and a measure whose name starts with a sign (*% of limit*) was drawn without values. All three are right now.
