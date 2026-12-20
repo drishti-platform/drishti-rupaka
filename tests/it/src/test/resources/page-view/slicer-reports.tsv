@@ -1,0 +1,23 @@
+# A9b: the shipped slicer reports (the migrator corpus, rupaka/migrator/slicer-controls.tsv) and the answer rows SlicerReportsParityTest compared
+# equal on the old slicer path and on the page view (two readers, every choice, every data visual of every page). Record: -Drupaka.parity.record=true
+report	name	slicers	rows
+drishti/docs/tutorials/data/cp-risk-view.report.yaml	parity-01	1	132
+drishti/docs/tutorials/data/desk-python.report.yaml	parity-02	1	132
+drishti/docs/tutorials/data/slicer-kinds.report.yaml	parity-03	3	324
+drishti/kernel/drishti-server/src/test/resources/rupaka/samples/reports/cashflow-ladder.report.yaml	parity-04	1	112
+drishti/kernel/drishti-server/src/test/resources/rupaka/samples/reports/counterparty-risk.report.yaml	parity-05	2	190
+drishti/kernel/drishti-server/src/test/resources/rupaka/samples/reports/region-economics.report.yaml	parity-06	1	112
+drishti/kernel/drishti-server/src/test/resources/rupaka/samples/reports/trades-overview.report.yaml	parity-07	4	775
+drishti/kernel/drishti-server/src/test/resources/rupaka/samples/reports/world-economics.report.yaml	parity-08	2	190
+drishti/modules/external_data/rupaka/reports/region-economics.report.yaml	parity-09	1	112
+drishti/modules/external_data/rupaka/reports/world-economics.report.yaml	parity-10	2	190
+drishti/tools/lanefixture/test-trades-overview.report.yaml	parity-11	4	775
+drishti-banking/docs/tutorials/data/cp-risk-view.report.yaml	parity-12	1	132
+drishti-banking/docs/tutorials/data/desk-python.report.yaml	parity-13	1	132
+drishti-banking/modules/banking/rupaka/reports/cashflow-ladder.report.yaml	parity-14	1	112
+drishti-banking/modules/banking/rupaka/reports/counterparty-risk.report.yaml	parity-15	2	190
+drishti-banking/modules/banking/rupaka/reports/market-risk-var.report.yaml	parity-16	1	132
+drishti-banking/modules/banking/rupaka/reports/pnl-vs-exposure.report.yaml	parity-17	1	112
+drishti-banking/modules/banking/rupaka/reports/trades-overview.report.yaml	parity-18	4	775
+fold-fixtures/fold-ds-trade.report.yaml	parity-19	1	132
+fold-fixtures/fold-ds-two.report.yaml	parity-20	1	132

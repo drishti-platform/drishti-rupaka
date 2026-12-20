@@ -203,6 +203,32 @@ class ReportMigratorTest {
         assertThat(((List<Map<String, Object>>) ((List<Map<String, Object>>) s.get("pages")).get(0).get("panels"))).hasSize(1);
     }
 
+    /**
+     * A9b: the page view reads these controls. The slicers of one sync group on two pages are each a control of its own page with the group as {@code sync} (the page view
+     * gives the group ONE control id, the first slicer's); a relative-date slicer that lists no windows carries none (the page offers the server's windows); a list slicer
+     * is a multi-select in the list style and a dropdown slicer a multi-select in the dropdown style.
+     */
+    @Test
+    @SuppressWarnings("unchecked")
+    void a9bSyncGroupsAcrossPagesAndWindowsAreWhatThePageViewReads() throws Exception {
+        String pages = "  - id: p\n    title: P\n    visuals:\n"
+                + "      - { id: ccy, type: slicer, title: Currency, at: { x: 0, y: 0, w: 3, h: 2 }, wells: { field: [sales.currency] }, format: { mode: list, syncGroup: Money } }\n"
+                + "      - { id: when, type: slicer, title: When, at: { x: 3, y: 0, w: 3, h: 2 }, wells: { field: [sales.sale_date] }, format: { mode: relative-date } }\n"
+                + bar("rev", 0, 2)
+                + "  - id: q\n    title: Q\n    visuals:\n"
+                + "      - { id: ccy2, type: slicer, title: Currency, at: { x: 0, y: 0, w: 3, h: 2 }, wells: { field: [sales.currency] }, format: { mode: dropdown, syncGroup: Money } }\n"
+                + bar("rev2", 0, 2);
+        Migration m = clean(report("", pages));
+        List<Map<String, Object>> controls = (List<Map<String, Object>>) read(m.yaml()).get("controls");
+        assertThat(controls).extracting(c -> c.get("id")).containsExactly("p_ccy", "p_when", "q_ccy2");
+        assertThat(controls.get(0)).containsEntry("kind", "multi-select").containsEntry("style", "list").containsEntry("scope", "page").containsEntry("page", "p")
+                .containsEntry("sync", "money");
+        assertThat(controls.get(2)).containsEntry("kind", "multi-select").containsEntry("style", "dropdown").containsEntry("scope", "page").containsEntry("page", "q")
+                .containsEntry("sync", "money");
+        assertThat(controls.get(1)).containsEntry("kind", "relative-date").doesNotContainKeys("windows", "style", "default");
+        assertThat(m.ids().controls()).isEqualTo(Map.of("p", Map.of("ccy", "p_ccy", "when", "p_when"), "q", Map.of("ccy2", "q_ccy2")));
+    }
+
     @Test
     void aSlicersOwnFiltersAreCarriedBesideTheControl() throws Exception {
         String pages = "  - id: p\n    title: P\n    visuals:\n      - { id: b, type: slicer, title: B, at: { x: 0, y: 0, w: 3, h: 2 }, wells: { field: [sales.book] }, format: { mode: list },"
