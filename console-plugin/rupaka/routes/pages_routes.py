@@ -18,6 +18,7 @@ workspaces, an item, environments, the report page, the designer and its theme d
 from __future__ import annotations
 
 import json
+from pathlib import Path
 from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -43,6 +44,14 @@ router = APIRouter(include_in_schema=False, dependencies=[Depends(_bi_switched_o
 
 # The Drishti Elements the vendored Studio bundle was built against (static/studio/drishti-elements/<this>/): a dev pack until Elements tags the release that carries the canvas parts.
 STUDIO_ELEMENTS = "4.2.0"
+# What the canvas's two pages load from static/studio (tests/test_studio_door.py compares the list with the pages). The module's package does not hold them; tools/studio_assets.py places them.
+STUDIO = Path(__file__).resolve().parent.parent / "static" / "studio"
+STUDIO_FILES = (f"drishti-elements/{STUDIO_ELEMENTS}/drishti-elements.css", f"drishti-elements/{STUDIO_ELEMENTS}/drishti-elements.js", "drishti_rachana-studio.js", "js-yaml.min.js", "rachana_studio.css")
+
+
+def canvas_installed() -> bool:
+    """Whether the canvas can be drawn here: every file its pages load is there and not empty. The one question behind the designer's button and the two canvas addresses."""
+    return all(f.is_file() and f.stat().st_size > 0 for f in (STUDIO / rel for rel in STUDIO_FILES))
 
 
 def _board_as_report(item: str) -> str:
@@ -98,14 +107,20 @@ async def designer(request: Request):
 
 @router.get("/bi/studio")
 async def studio_start(request: Request):
-    """The canvas's start page: your report drafts (opened in the canvas) and a new report on a model. Drawn by ``drishti_rupaka-studio-home.js`` with Elements' own controls."""
+    """The canvas's start page: your report drafts (opened in the canvas) and a new report on a model. Drawn by ``drishti_rupaka-studio-home.js`` with Elements' own controls.
+    Without the canvas's files the page says so and leads to the report designer."""
+    if not canvas_installed():
+        return _page(request, "rupaka/studio_absent.html", "studio", item=None)
     return _page(request, "rupaka/studio_start.html", "studio", STUDIO_ELEMENTS=STUDIO_ELEMENTS)
 
 
 @router.get("/bi/studio/{item:path}")
 async def studio_canvas(request: Request, item: str):
     """The canvas (Rachana Studio, layout B) on one report item: the item's Sutra, or an old report converted when it is opened and written only when you save, as a new item. The
-    old designer stays at ``/bi/design/<item>`` behind the shrink-only ``OldDesigner`` list. A bare page: Studio owns the window."""
+    old designer stays at ``/bi/design/<item>`` behind the shrink-only ``OldDesigner`` list. A bare page: Studio owns the window.
+    Without the canvas's files the page says so and leads to the item in the report designer."""
+    if not canvas_installed():
+        return _page(request, "rupaka/studio_absent.html", "studio", item=item)
     return _page(request, "rupaka/studio_canvas.html", "studio", item=item, STUDIO_ELEMENTS=STUDIO_ELEMENTS)
 
 
@@ -122,7 +137,7 @@ async def design_theme(request: Request, draft: str):
 @router.get("/bi/design/{draft}")
 async def design(request: Request, draft: str):
     """The report designer on one draft (a report item you may edit): the canvas, Fields, Visualizations, Filters, pages, YAML, preview and Check."""
-    return _page(request, "rupaka/design.html", "designer", item=draft)
+    return _page(request, "rupaka/design.html", "designer", item=draft, canvas=canvas_installed())
 
 @router.get("/bi/api/runs/events")
 async def run_events(request: Request):

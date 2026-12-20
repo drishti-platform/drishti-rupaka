@@ -3,6 +3,8 @@
 
 ## 0.12.0 (2026-12-22; for Drishti framework i12, `v2.9.11.i_12`)
 
+- **Fixed: no button to a canvas that is not there.** The module's package does not hold the files of the canvas (`/bi/studio`), so its pages stayed empty. The designer now shows **Open in the
+  canvas** only where every file the canvas loads is installed (one check, `canvas_installed`), and the two addresses say in words that it is not, with the way to the report designer.
 - **`app.py --offline` builds with a Maven folder that has not seen the SDK yet (fixed).** Maven's `-o` also refused the framework's `sdk/repo`, which is a folder on
   this machine; the tool now tells Maven that such a folder may be read offline. Nothing is fetched from the network.
 - **Fixed: `tools/app.py build` puts the module's jar into the Maven repository you name** (`mvn install` instead of `mvn package`). Banking's build reads it there; following both guides, it

@@ -29,7 +29,8 @@ The module's version is the `version:` of `module.yaml`; the versions that go to
 ## What it covers
 
 - Reports on a model, boards, governance, themes and Python visuals, served as Sutra (one BI dialect, with an analytic profile)
-- One designer: the canvas of Rachana Studio, hosted at `/bi/studio`, with properties, rules, the passage flow and a report page with cross-filtering
+- The report designer (`/bi/designer`): reports and boards on a model, from fields or as Sutra text, and a report page with cross-filtering
+- The canvas of Rachana Studio (`/bi/studio`), with properties, rules and the passage flow, where its files are installed: the module's package does not hold them; `tools/studio_assets.py` places them in the console part from a Rachana checkout
 - Passage to Design Brief to board, then tweak or design afresh, all from the UI; AI is optional
 - Charts with their looks as words of the panel (label density and position and style, value and category axes, legend, tone-word colours, small multiples); a histogram of a numeric field with a drag brush that filters every other panel; matrices with a colour scale per figure, maps that zoom into a clicked country and box charts, all drawn by the Elements painter from the server's figures
 - Server-side compute for very large data: push-down, thinning, streamed Arrow, honest caps

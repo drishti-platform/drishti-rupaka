@@ -16,6 +16,8 @@ If a step shows nothing, check **Admin -> Modules** (`rupaka` on) and that your 
 
 ## Part 2: edit a board in the canvas
 
+**Is the canvas installed?** The module's package does not hold the canvas's files. Where they are not installed, the designer shows no **Open in the canvas** button, `/bi/studio` says so, and reports are made and changed in the **Report designer** (`/bi/designer`). This part needs the canvas.
+
 Ten minutes, with the board from Part 1 (or the Banking desk board) and `rupaka:author`. Every step shows what to click and what to type; the Sutra text you should see is under each.
 
 1. Open `/bi/studio`, the start page: your drafts are listed (a click opens one; **New report** takes a title, a model and a workspace and opens a first empty page). Or, in the designer, open your board and choose **Open in the canvas** (address `/bi/studio/<item>`). *You should see* the canvas in arrangement B: Fields on the left, the Passage pane, the page, and Properties on the right. If the board was an old report, a banner says it was converted and lists the notes; nothing is saved yet.

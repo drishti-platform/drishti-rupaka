@@ -87,6 +87,8 @@ A report the migrator refuses is an error in words. It is never drawn by an old 
 
 ## The canvas
 
+**Is the canvas installed?** The module's package does not hold the canvas's files. Where they are not installed, the designer shows no **Open in the canvas** button, `/bi/studio` says so, and reports are made and changed in the **Report designer** (`/bi/designer`). This section describes the canvas where it is installed.
+
 Open a report in the canvas from its page in the designer (**Open in the canvas**, address `/bi/studio/<item>`). The canvas is Rachana Studio, hosted by Rupaka. What you see is always the server's: the page is the posted draft asked as you (your row rules and masks) and painted by the same words as a published report, the Check is the server's compiler, and what you edit is the one Sutra text.
 
 ### The start page

@@ -56,4 +56,4 @@ assets:
   - css/drishti_rupaka-studio.css
   - css/drishti_rupaka-studio-start.css
 templates: [rupaka/catalogue.html, rupaka/environments.html, rupaka/item.html, rupaka/workspace.html, rupaka/workspaces.html, rupaka/runs_admin.html, rupaka/report.html,
-            rupaka/design.html, rupaka/design_theme.html, rupaka/designer.html, rupaka/studio_canvas.html, rupaka/studio_start.html]
+            rupaka/design.html, rupaka/design_theme.html, rupaka/designer.html, rupaka/studio_absent.html, rupaka/studio_canvas.html, rupaka/studio_start.html]
