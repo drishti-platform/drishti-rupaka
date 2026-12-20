@@ -70,3 +70,21 @@ In IntelliJ and PyCharm set them under **Run, Edit Configurations, Edit configur
 | the server refuses the `.dmod` | packed against another exec jar: `pack` and `install` again |
 | `install` cannot replace a file on Windows | the framework is still running: stop it |
 | the debugger cannot attach | the JVM options line is missing, or the server was not restarted |
+
+## Known limitations and workarounds
+
+- **JDK 25 is the project SDK.** IntelliJ: File, Project Structure, Project SDK; VS Code: the Java home of the Java extension. An IDE left on an older JDK builds nothing.
+- **Maven settings and one repository.** Give Maven the framework's `sdk/settings.xml`, and one local repository shared by Risk, Rupaka and Banking, so that each finds the others it was built beside (see "Building Banking beside Risk" in the deployment guide).
+- **A module's run configuration needs the framework folder by its full path:** the environment variable `DRISHTI_HOME` and the Maven option `-Ddrishti.home`, both absolute (a relative `..` misses the jar).
+
+```bash
+export DRISHTI_HOME="$(cd .. && pwd)"
+mvn -s "$DRISHTI_HOME/sdk/settings.xml" -Ddrishti.home="$DRISHTI_HOME" verify
+```
+
+```powershell
+$env:DRISHTI_HOME = (Resolve-Path ..).Path
+mvn -s "$env:DRISHTI_HOME\sdk\settings.xml" "-Ddrishti.home=$env:DRISHTI_HOME" verify
+```
+
+PyCharm and VS Code run the console, tests and the module the same way: put `DRISHTI_HOME` in the run configuration's environment, as a full path.
