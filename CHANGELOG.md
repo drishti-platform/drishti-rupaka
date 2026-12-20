@@ -7,6 +7,8 @@
 - **Freshness through the kernel API's preview package (API 1.0, Fable ruling 2).** `RupakaConfiguration` reads a kind's staleness
   with `api.kernel.preview.Freshness.of(kernel).staleSince(kind)`; the frozen `Kernel` no longer has `freshness()`. Merges together with
   drishti-api's and drishti's `i12/api-1-0`.
+- **The standalone host carries the released Elements 4.2.0** (the tag `v4.2.0`; its copy was a build made before the release). The release adds the click on a line or area point, the brushing
+  of a histogram, Arrow 21.2.0, CodeMirror 5.65.21 and Bootstrap Icons 1.13.2.
 - **`tools/app.py` reads the layered settings with the Drishti API's SDK** (`drishti_sdk.settings`, from the framework's pinned wheel
   through its `tools/sdkwheel.py`): the framework's `tools/settings_layers.py` is gone. Merges together with drishti's `i12/api-1-0`.
 - **Two Rupaka read POSTs declare their token scope.** `POST /api/v1/bi/themes/sample` and `POST /api/v1/bi/reports/{id}/pages/{page}/view` read and store nothing; both are `read-posts` in `META-INF/drishti/token-scopes.yaml`, so a personal API token may call them (Banking's `TokenScopeGuardTest` named them undeclared).
