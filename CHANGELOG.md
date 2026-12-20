@@ -1,7 +1,7 @@
 <!-- Copyright (c) 2026 Ashutosh Sinha. Proprietary. All rights reserved. -->
 # Changelog
 
-## Unreleased (i12)
+## 0.12.0 (2026-12-22; for Drishti framework i12, `v2.9.11.i_12`)
 
 - Java 25 only: the build level is 25 (`maven.compiler.release`, enforcer `[25,26)`, compiler plugin 3.14.1); every mention of Java 21 in guides, scripts and comments is now Java 25; `--enable-native-access=ALL-UNNAMED` in the test JVMs.
 - **Freshness through the kernel API's preview package (API 1.0, Fable ruling 2).** `RupakaConfiguration` reads a kind's staleness

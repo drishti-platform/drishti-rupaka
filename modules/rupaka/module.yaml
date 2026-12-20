@@ -17,7 +17,7 @@
 # stay on the platform (G1 section 6). Per-user control is rupaka:* (permissions/rupaka.yaml): the platform's BI powers map onto it.
 format: 1
 id: rupaka
-version: 0.11.0
+version: 0.12.0
 title: Rupaka
 about: Business intelligence and GenBI on Sutra - reports, boards, the designer, governance, BI AI, themes and Python visuals
 domain: platform
@@ -27,7 +27,7 @@ publisher:
   name: Ashutosh Sinha
 licence:
   feature: rupaka
-kernel: '>=0.7 <1.0'
+kernel: '>=1.0 <2.0'
 rachana: '>=1.0'
 contracts: '>=1.0'
 plugin-api: '>=2.0'
@@ -38,7 +38,7 @@ java:
   jars:
   - drishti-rupaka.jar
   lib:
-  - rachana-brief-1.9.0.jar     # the strict passage pipeline (W8c); pure Java; its rachana-core comes with the framework's server jar. RupakaLibGuardTest keeps this list in step with the service's dependencies
+  - rachana-brief-1.10.0.jar     # the strict passage pipeline (W8c); pure Java; its rachana-core comes with the framework's server jar. RupakaLibGuardTest keeps this list in step with the service's dependencies
   spring:
   - com.ash.drishtiplatform.rupaka.RupakaAutoConfiguration
   packages:

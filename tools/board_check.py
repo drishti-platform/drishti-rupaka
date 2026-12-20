@@ -77,7 +77,7 @@ class Stack:
                 die(f"tools/app.py {' '.join(step)} failed")
         for jar in filter(None, os.environ.get("BOARD_CHECK_EXTRA_JARS", "").split(":")):          # jars the hosting framework does not carry yet, put into the module's java/ folder of the scratch copy
             import zipfile
-            with zipfile.ZipFile(app / "modules" / "rupaka-0.11.0.dmod", "a") as z:
+            with zipfile.ZipFile(app / "modules" / "rupaka-0.12.0.dmod", "a") as z:
                 z.write(jar, "java/" + Path(jar).name)
         for name in FIXTURES:
             shutil.copy(self.fw / "tools" / "lanefixture" / name, tables)
