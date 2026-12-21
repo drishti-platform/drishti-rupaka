@@ -23,5 +23,9 @@
   if (typeof g.drishti_url !== 'function') { g.drishti_url = function (p) { return (el.getAttribute('data-base') || '') + p; }; }
   var say = function (e) { el.textContent = 'The canvas could not start: ' + ((e && e.message) || e); };
   if (!g.Drishti || !g.Drishti.rachanaStudio || !g.Drishti.rupakaStudioHost) { say('the Studio bundle or the host did not load'); return; }
-  g.Drishti.rachanaStudio.startStudio(el, g.Drishti.rupakaStudioHost.make({ item: el.getAttribute('data-item') })).catch(say);
+  var H = g.Drishti.rupakaStudioHost, host = H.make({ item: el.getAttribute('data-item') });
+  g.Drishti.rachanaStudio.startStudio(el, host).then(function () {
+    var E = g.Drishti.elements, toast = E && E.kernel && E.kernel.toast;          // a fragment that needs a later language level raises the report's, and says so
+    H.followLevels(g.__studio, host, function (text) { if (toast) { toast({ text: text }); } });
+  }).catch(say);
 })(window);

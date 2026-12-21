@@ -103,7 +103,7 @@ Open a report in the canvas from its page in the designer (**Open in the canvas*
 
 | Pane | What it is |
 |---|---|
-| **Fields** | the tables and models you may read, as a tree (masked columns are marked; a personal table says so), then the library fragments the person is offered (one heading per library with its count, one search box); choosing one shows its card at the top of **Properties**: what it is for, when to use it, a small preview, its parameters with "Only rows where" filters, and **Insert**; **Add data** opens the same drawer as My data |
+| **Fields** | the tables and models you may read, as a tree (masked columns are marked; a personal table says so), then the library fragments the person is offered (one heading per library with its count, one search box); choosing one shows its card at the top of **Properties**: what it is for, when to use it, a small preview, its parameters with "Only rows where" filters, and **Insert** (when the fragment is written for a later language level than the report, Insert raises the report's `rachana:` line to it in the same step, which one Undo puts back, and says so; never lowered, never above the level the server reads); **Add data** opens the same drawer as My data |
 | **Passage** | the place for describing a board in words, one line per panel (`- bar: Notional by Desk`); [the flow](#describing-a-board-in-words) below. Needs `rupaka:passage`; no model is involved |
 | **Page** | the board as it will be published, on the 12-column grid |
 | **Properties** | edits the selected panel, its page and the report ([below](#properties)) |

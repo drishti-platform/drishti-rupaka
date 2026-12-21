@@ -84,7 +84,7 @@ class LoweredHostTest {
     }
 
     @Test
-    void aDrillSortsByTheLevelItCameToNeverByTheOneItReplaced() throws IOException {
+    void aDrillKeepsTheVisualsOrderAndTheModelLayerMovesItToTheLevelItCameTo() throws IOException {
         Dataset ladder = Tables.sample("trading-cashflows").dataset();
         List<String> levels = ladder.hierarchies().get("Pay date");
         String year = levels.get(0);
@@ -95,7 +95,7 @@ class LoweredHostTest {
             List<String> path = java.util.Collections.nCopies(steps, "1");
             Slots down = new Slots(Map.of(), Map.of(), path, Map.of(), Map.of());
             Map<String, Object> mq = LoweredHost.query(lowered(s, "bar"), ladder, panel(s, "bar"), down, PROPS);
-            assertThat(sort(mq)).as("after " + steps + " steps").containsExactly(levels.get(steps) + " asc");
+            assertThat(sort(mq)).as("after " + steps + " steps: the model layer turns the order with the drill (MqValidator)").containsExactly(year + " asc");
             assertThat(((Map<?, ?>) mq.get("drill")).get("path")).isEqualTo(path);
             assertThat(((Map<?, ?>) mq.get("select")).get("fields")).as("the model layer puts the level in place itself").isEqualTo(List.of(year));
         }

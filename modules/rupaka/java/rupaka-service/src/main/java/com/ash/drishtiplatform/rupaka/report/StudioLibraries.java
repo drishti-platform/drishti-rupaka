@@ -45,7 +45,7 @@ public final class StudioLibraries {
         this.offer = offer;
     }
 
-    /** {@code {libraries: [{name, version, source, files}], problems: [..]}}, sorted by name, as the caller. */
+    /** {@code {libraries: [{name, version, source, files}], problems: [..], level}}, sorted by name, as the caller; {@code level} the highest language level the server reads. */
     public Map<String, Object> of(Principal who) {
         List<Object> libraries = new ArrayList<>();
         for (LibraryBundle b : bundles(who)) {
@@ -59,6 +59,7 @@ public final class StudioLibraries {
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("libraries", libraries);
         out.put("problems", offer.problems());
+        out.put("level", SutraAsk.HOST_LEVEL);                     // the highest language level the server's Rachana reads: an insert never raises a report above it
         return out;
     }
 
@@ -69,6 +70,7 @@ public final class StudioLibraries {
             text.append(b.name()).append('@').append(b.version()).append(':').append(b.sha384()).append('\n');
         }
         offer.problems().forEach(p -> text.append("problem:").append(p).append('\n'));
+        text.append("level:").append(SutraAsk.HOST_LEVEL).append('\n');
         try {
             return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(text.toString().getBytes(StandardCharsets.UTF_8)));
         } catch (java.security.NoSuchAlgorithmException e) {

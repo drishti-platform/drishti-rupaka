@@ -89,10 +89,10 @@
 
   /** The host for one item: `make({item: <id of the report item>})`. */
   function make(o) {
-    var st = { id: o.item, workspace: null, title: '', description: '', text: '', latest: '', migrated: false, origin: null };
+    var st = { libs: null, id: o.item, workspace: null, title: '', description: '', text: '', latest: '', migrated: false, origin: null };
     var host = {
       kind: 'rupaka', port: PORT, previewDelay: 600,
-      libraries: function () { return api('GET', '/studio/libraries'); },                   // the fragment libraries the person is offered (manifest, fragments, base goldens): the canvas's catalogue
+      libraries: function () { return api('GET', '/studio/libraries').then(function (l) { st.libs = l; return l; }); },                   // the fragment libraries the person is offered (manifest, fragments, base goldens): the canvas's catalogue
       list: function () { return Promise.resolve({ documents: [{ path: st.id, label: st.title || st.id }] }); },
       open: function (path) {
         return api('GET', itemPath(path)).then(function (it) {
@@ -180,7 +180,58 @@
         });
       }
     };
+    host.levels = function () { return st.libs; };
     return host;
   }
-  g.Drishti.rupakaStudioHost = { make: make, api: api, call: call, PORT: PORT, modelOf: modelOf, offerOf: offerOf };
+
+  // ---- the language level a fragment needs (one place: every insert of the canvas goes through the writer's insertFragment) ----------------------------------------------------
+  var LEVEL = /^rachana:[ \t]*["']?(\d+)(?:\.(\d+))?["']?/m;
+  function levelOf(text) { var m = LEVEL.exec(text || ''); return m ? [Number(m[1]), Number(m[2] || 0)] : null; }
+  function above(a, b) { return a[0] > b[0] || (a[0] === b[0] && a[1] > b[1]); }
+  function words(l) { return l[0] + '.' + l[1]; }
+  /** The level a fragment is written at: the `rachana:` line of its file in the library the server sent (null when not found). */
+  function fragmentLevel(libs, frag) {
+    var lib = ((libs && libs.libraries) || []).filter(function (x) { return x.name === frag.library; })[0], files = (lib && lib.files) || {};
+    var key = Object.keys(files).filter(function (k) { return new RegExp('(^|/)fragments/' + frag.name + '\\.v' + frag.major + '\\.fragment\\.yaml$').test(k); })[0];
+    return key ? levelOf(files[key]) : null;
+  }
+  /**
+   * A report's text with its language level raised to what a fragment needs: {text, from, to} when it rose, {text} when it already reads the fragment, {error} when the fragment needs a level
+   * above `most` (what the server's Rachana reads). Never lowered; only the number of the `rachana:` line changes (its quotes, comment and line ending stay).
+   */
+  function raise(text, need, most) {
+    var have = levelOf(text);
+    if (!need || !have || !above(need, have)) { return { text: text }; }
+    if (most && above(need, most)) { return { error: 'this fragment needs Rachana ' + words(need) + '; this server reads up to ' + words(most) + ': it was not inserted' }; }
+    var m = LEVEL.exec(text), at = m.index + m[0].search(/\d/), number = m[1] + (m[2] !== undefined ? '.' + m[2] : '');
+    return { text: text.slice(0, at) + words(need) + text.slice(at + number.length), from: words(have), to: words(need) };
+  }
+  /**
+   * The canvas raises a report's level when a fragment needs more, in the same command as the insert (one undo puts both back), and says so. Called once the canvas has started
+   * (`studio` is what startStudio publishes: its writer); `say` shows the words.
+   */
+  function followLevels(studio, host, say) {
+    var writer = studio && studio.writer;
+    if (!writer || typeof writer.insertFragment !== 'function' || writer.insertFragment.levels) { return; }
+    var insert = writer.insertFragment;
+    var wrapped = function (frag, values, tables, at) {
+      var libs = host.levels(), most = libs && libs.level ? levelOf('rachana: ' + libs.level) : null, need = fragmentLevel(libs, frag), told = null;
+      var change = writer.change;
+      writer.change = function (label, producer, args, opts) {
+        return change.call(writer, label, function (t, a) {
+          var r = raise(t, need, most);
+          if (r.error) { return { error: r.error }; }
+          if (r.from) { told = r; }
+          return producer(r.text, a);
+        }, args, opts);
+      };
+      var out;
+      try { out = insert.call(writer, frag, values, tables, at); } finally { delete writer.change; }
+      if (told && out && !out.error) { say('The report now reads at language level ' + told.to + ' (it was ' + told.from + '): ' + frag.name + ' needs it.'); }
+      return out;
+    };
+    wrapped.levels = true;
+    writer.insertFragment = wrapped;
+  }
+  g.Drishti.rupakaStudioHost = { make: make, api: api, call: call, PORT: PORT, modelOf: modelOf, offerOf: offerOf, raise: raise, levelOf: levelOf, fragmentLevel: fragmentLevel, followLevels: followLevels };
 })(typeof window !== 'undefined' ? window : globalThis);

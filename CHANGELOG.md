@@ -1,6 +1,11 @@
 <!-- Copyright (c) 2026 Ashutosh Sinha. Proprietary. All rights reserved. -->
 # Changelog
 
+## Unreleased
+
+- **Inserting a library fragment raises the report's language level when the fragment needs it.** A report at level 1.7 was refused with `RCH-2008` when a fragment of level 1.8 was inserted. The canvas now raises the report's `rachana:` line to the fragment's level in the same step as the insert (one Undo puts both back) and says so; it never lowers a level and never goes above the level the server reads (`GET /api/v1/bi/studio/libraries` now answers `level`).
+- **Fixed: a chart in date order drills from year to quarter.** The cashflow ladder's drill-down was refused with `DRS-9020`. The order now follows the drill in the framework's model layer; the report part no longer rewrites it itself.
+
 ## 0.12.0 (2026-12-20; for Drishti framework i12, `v2.9.11.i_12`)
 
 - **A report's table opens a record in the terminal from its toolbar.** Select the row, then choose *Open ... in the terminal*. The id in the cell itself is no longer a link.
