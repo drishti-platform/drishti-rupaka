@@ -42,7 +42,6 @@
   // as the server wrote them): ONE read-only value, replaced whole by each answer, never written by this page, sent as state.slicers of every question.
   let resolved = {};
   let row = null, rowView = null, rowIds = {}, rowAsk = 0;     // the controls row's view handle, its last ViewModel, slicer id -> control id, the newest ask
-  const MAX_FOLLOW = 12;                    // standing queries one page holds (the server allows drishti.model.mq.max-subscriptions-per-user for a person)
   let pbar = null, picker = null;           // wave B: the parameter slicers and Show as (drishti_rupaka-consume.js), the time picker
   let rep = null, idx = null, pageId = null, palette = null, tokens = null;
   let theme = null, families = {}, board = null, tips = null;        // 2.4.0: the report's theme, the format family of each type, its board pages, its tooltip pages
@@ -360,8 +359,6 @@
     const at = B.consume.pinned(mq) || state.time;                                  // a report's as-of rule may pin a past date (2.6.7 patch)
     if (!B.consume.followable(at)) { chip.set('asof', 'A past day never changes: it was asked once.', at); return; }
     if (liveIds().length) { chip.el.remove(); entry.chip = null; return; }             // a page over live tables is redrawn by its rounds (startLive)
-    const following = Array.from(frames.values()).filter((e) => e.follow).length;
-    if (following >= MAX_FOLLOW) { chip.set('once', 'This page follows ' + MAX_FOLLOW + ' visuals already; this one was asked once.'); return; }
     chip.set('connecting');
     entry.follow = B.consume.follow(mq, {
       throttle: Math.max(250, Number(canvas.getAttribute('data-live-min')) || 250) + 'ms', minMs: Number(canvas.getAttribute('data-live-min')) || 250, deliver: 'rows', staleSeconds: Number(canvas.getAttribute('data-live-stale')) || 30,
