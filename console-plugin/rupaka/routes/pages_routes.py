@@ -43,7 +43,7 @@ def _bi_switched_on(request: Request) -> None:
 router = APIRouter(include_in_schema=False, dependencies=[Depends(_bi_switched_on)])
 
 # The Drishti Elements the vendored Studio bundle was built against (static/studio/drishti-elements/<this>/): a dev pack until Elements tags the release that carries the canvas parts.
-STUDIO_ELEMENTS = "4.2.0"
+STUDIO_ELEMENTS = "4.2.1"
 # What the canvas's two pages load from static/studio (tests/test_studio_door.py compares the list with the pages). tools/app.py pack places them (tools/studio_assets.py).
 STUDIO = Path(__file__).resolve().parent.parent / "static" / "studio"
 STUDIO_FILES = (f"drishti-elements/{STUDIO_ELEMENTS}/drishti-elements.css", f"drishti-elements/{STUDIO_ELEMENTS}/drishti-elements.js", "drishti_rachana-studio.js", "js-yaml.min.js", "rachana_studio.css")
