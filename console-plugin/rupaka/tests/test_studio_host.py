@@ -210,3 +210,40 @@ def test_the_start_page_route_template_and_plugin_files_agree():
     for needle in ("drishti_rupaka-studio-home.js", "drishti_rupaka-studio-host.js", "drishti_rupaka-studio-start.css", 'id="studio-start"', "STUDIO_ELEMENTS"):
         assert needle in page, needle
     assert "<script>" not in page and " style=" not in page, "the console's policy allows no inline script or style"
+
+
+LEVEL_SCRIPT = r"""
+global.window = global;
+require(%(host)s);
+const H = window.Drishti.rupakaStudioHost;
+const libs = { level: '1.8', libraries: [{ name: 'core', files: { 'fragments/data-table.v1.fragment.yaml': 'rachana: 1.8\nfragment: data-table\n' } }] };
+const frag = { library: 'core', name: 'data-table', major: 1 };
+const need = H.fragmentLevel(libs, frag), most = H.levelOf('rachana: 1.8');
+const out = { need, up: H.raise('rachana: 1.7  # level\r\nsutra: a\r\n', need, most), same: H.raise('rachana: 1.8\nsutra: a\n', need, most),
+  never: H.raise('rachana: 1.9\n', need, most).text, over: H.raise('rachana: 1.7\n', [1, 9], most).error };
+class W { constructor(t) { this._text = t; this.cmds = 0; } change(label, p, a) { const r = p(this._text, a); if (r.error) return r; this._text = r.text; this.cmds++; return r; }
+  insertFragment(f) { return this.change('Insert', (t) => ({ text: t + 'panels:\n  - use: core/data-table@1\n' })); } }
+const w = new W('rachana: 1.7\nsutra: a\n'), said = [];
+H.followLevels({ writer: w }, { levels: () => libs }, (t) => said.push(t));
+w.insertFragment(frag);
+out.writer = [w._text, w.cmds, said, Object.prototype.hasOwnProperty.call(w, 'change')];
+const w2 = new W('rachana: 1.7\n'); H.followLevels({ writer: w2 }, { levels: () => ({ level: '1.7', libraries: libs.libraries }) }, (t) => said.push(t));
+out.refused = [w2.insertFragment(frag).error, w2._text];
+console.log(JSON.stringify(out));
+"""
+
+
+@needs_node
+def test_inserting_a_fragment_raises_the_reports_level_to_what_it_needs_in_the_same_command_and_says_so():
+    r = subprocess.run([node, "-e", LEVEL_SCRIPT % {"host": json.dumps(str(PLUGIN / "static/js/drishti_rupaka-studio-host.js"))}], capture_output=True, text=True, timeout=60)
+    assert r.returncode == 0, r.stderr
+    o = json.loads(r.stdout.strip().splitlines()[-1])
+    assert o["need"] == [1, 8], "the level is the fragment file's own rachana: line"
+    assert o["up"] == {"text": "rachana: 1.8  # level\r\nsutra: a\r\n", "from": "1.7", "to": "1.8"}, "only the number changes: comment and line ending stay"
+    assert o["same"] == {"text": "rachana: 1.8\nsutra: a\n"} and o["never"] == "rachana: 1.9\n", "never lowered"
+    assert "reads up to 1.8" in o["over"], "never above what the server's Rachana reads"
+    assert o["writer"] == ["rachana: 1.8\nsutra: a\npanels:\n  - use: core/data-table@1\n", 1, ["The report now reads at language level 1.8 (it was 1.7): data-table needs it."], False], \
+        "one command (one undo) raises and inserts; the person is told; the writer is left as it was"
+    assert o["refused"] == ["this fragment needs Rachana 1.8; this server reads up to 1.7: it was not inserted", "rachana: 1.7\n"]
+    start = (PLUGIN / "static/js/drishti_rupaka-studio-start.js").read_text(encoding="utf-8")
+    assert "H.followLevels(g.__studio, host" in start
