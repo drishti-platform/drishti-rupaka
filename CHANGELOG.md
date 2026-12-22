@@ -1,7 +1,7 @@
 <!-- Copyright (c) 2026 Ashutosh Sinha. Proprietary. All rights reserved. -->
 # Changelog
 
-## Unreleased
+## 0.13.0 (2026-12-22; for Drishti framework i13, `v2.9.11.i_13`)
 
 - **The standalone host carries Elements 4.2.1** (`standalone/vendor/drishti-elements/4.2.1/`, the release tree and its one-file pack): a chart category the reader may not see is drawn as the mask, a bar thinner than a pixel can be clicked, and a slow live answer is no longer cancelled by the next tick.
 - **The Studio canvas loads Elements 4.2.1** (`STUDIO_ELEMENTS`): the pack Rachana vendors is the one `tools/app.py pack` places under `static/studio/`.
