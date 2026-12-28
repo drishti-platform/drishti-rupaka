@@ -14,7 +14,7 @@
  * See the LICENSE file in the root of this repository for the full terms.
  */
 /* The report designer's report schema v2 parts (R6 and R7, 2.4.0): how a selection on a visual acts on the others (Edit interactions: a list in Format, and
-   the Power BI way on the canvas, a Filter / Highlight / None choice over each other visual), the tooltip page a visual opens over its marks, the page's
+   on the canvas, a Filter / Highlight / None choice over each other visual), the tooltip page a visual opens over its marks, the page's
    layout (grid or board) and whether it is a tooltip page, the report's theme (a theme item or a palette) and its board settings, and the tile editor of a
    board page (the report and visual a tile shows, and its alert thresholds), with a live preview of the tile on the canvas. Everything is a choice from a
    list, each part a live drishti-inputs Form (B.formatPane.form) whose controls keep their data-* hooks: nothing here needs the YAML tab. */
@@ -66,7 +66,7 @@
     fmt.appendChild(box);
   };
 
-  /** On the canvas, over each other visual: Filter, Highlight, None for the selected one (Power BI's Edit interactions). */
+  /** On the canvas, over each other visual: Filter, Highlight, None for the selected one (edit interactions). */
   function overlays() {
     B.qa('[data-interaction-bar]').forEach((n) => n.remove());
     const grid = D.q('[data-canvas-grid]');

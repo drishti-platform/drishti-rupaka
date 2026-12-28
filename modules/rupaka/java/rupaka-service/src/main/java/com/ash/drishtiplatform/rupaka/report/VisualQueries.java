@@ -361,7 +361,7 @@ public final class VisualQueries {
     }
 
     /**
-     * A slicer of another page reaches this one through its sync group (Power BI's sync slicers): this page has a slicer of the same group (the viewer gives
+     * A slicer of another page reaches this one through its sync group (synced slicers): this page has a slicer of the same group (the viewer gives
      * them all the same choice) and that one holds no choice of its own in the state. A slicer filters its own page only otherwise.
      */
     private boolean synced(Report.Visual s) {
