@@ -3,6 +3,8 @@
 
 ## Unreleased
 
+- **The designer, the theme page and the report page no longer load the Elements grid's compatibility adapter.** None of them used it; they draw the same.
+- **A guard keeps other companies' product names out.** `config/names-not-used.txt` lists them; the commit gate (`guard names-not-used`) fails on any of them in a tracked file or a file name. Vendored folders and released changelog sections are not read.
 - **The standalone host carries Elements 4.2.1** (`standalone/vendor/drishti-elements/4.2.1/`, the release tree and its one-file pack): a chart category the reader may not see is drawn as the mask, a bar thinner than a pixel can be clicked, and a slow live answer is no longer cancelled by the next tick.
 - **The Studio canvas loads Elements 4.2.1** (`STUDIO_ELEMENTS`): the pack Rachana vendors is the one `tools/app.py pack` places under `static/studio/`.
 - **A report page follows every live visual it has.** The page's limit of 12 followed visuals is gone: all of them ride the person's one live stream (the framework's), and the only limit is the person's, `drishti.model.mq.max-subscriptions-per-user` (now 100; the same question counts once).
