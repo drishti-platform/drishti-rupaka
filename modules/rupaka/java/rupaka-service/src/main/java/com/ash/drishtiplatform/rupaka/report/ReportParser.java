@@ -629,7 +629,7 @@ public final class ReportParser {
         return list;
     }
 
-    /** {@code interactions: { <source visual>: { <target visual>: filter | highlight | none } }}: Power BI's Edit interactions, per page; references are checked after the page. */
+    /** {@code interactions: { <source visual>: { <target visual>: filter | highlight | none } }}: edit interactions, per page; references are checked after the page. */
     private static Map<String, Map<String, String>> interactions(JsonNode n, String path, List<Problem> out) {
         Map<String, Map<String, String>> all = new LinkedHashMap<>();
         if (n.isMissingNode() || n.isNull()) {

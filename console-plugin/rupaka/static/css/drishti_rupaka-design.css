@@ -14,7 +14,7 @@
  * See the LICENSE file in the root of this repository for the full terms.
  */
 /* Rupaka phase 3: the report designer and the Model view (ARCHITECTURE.md §28 › Rūpaka: the original design and every phase as built, sections 6.2 and 9). The designer uses the whole width: the BI rail steps aside. Panes sit to the
-   right of the canvas as in Power BI (Filters, Visualizations, Fields); below 1100 px they go under it. Colours are theme tokens. */
+   right of the canvas, where BI authors expect them (Filters, Visualizations, Fields); below 1100 px they go under it. Colours are theme tokens. */
 .bi-shell-design { grid-template-columns: minmax(0, 1fr); max-width: none; }
 .bi-shell-design .bi-rail { display: none; }
 .bi-design { display: flex; flex-direction: column; gap: var(--d-sp-8); min-width: 0; }

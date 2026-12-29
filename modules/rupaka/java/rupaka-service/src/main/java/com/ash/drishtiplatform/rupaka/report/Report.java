@@ -79,7 +79,7 @@ public record Report(String name, int version, String title, String description,
 
     /** The palettes the console draws with; a {@code theme:} that names something else names a theme item ({@code theme: { use: corporate }}). */
     public static final java.util.Set<String> PALETTES = java.util.Set.of("default", "colour-blind", "mono");
-    /** How a selection on one visual acts on another ({@code interactions:} of a page, Power BI's Edit interactions). */
+    /** How a selection on one visual acts on another ({@code interactions:} of a page). */
     public static final java.util.Set<String> INTERACTIONS = java.util.Set.of("filter", "highlight", "none");
 
     /** Compatibility: a report without local measures or perspective. */
@@ -216,7 +216,7 @@ public record Report(String name, int version, String title, String description,
      *
      * @param layout {@code grid} (the default) or {@code board} (R7: a wall of tiles and visuals with kiosk, rotation and tile alerts)
      * @param tooltip true for a tooltip page: left out of the tabs, drawn in a popover over a hovered mark of a visual that names it, filtered to that mark
-     * @param interactions by source visual id, by target visual id: {@code filter}, {@code highlight} or {@code none} (Power BI's Edit interactions); a pair
+     * @param interactions by source visual id, by target visual id: {@code filter}, {@code highlight} or {@code none} ; a pair
      *        not listed keeps the default (the viewer's Filter or Highlight choice)
      */
     public record Page(String id, String title, List<Filter> filters, PageDrill drillThrough, List<Visual> visuals, String layout, boolean tooltip,

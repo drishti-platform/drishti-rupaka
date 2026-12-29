@@ -25,6 +25,8 @@ commit:
     run: guard leg-commands
   - name: guard-parse
     run: guard parse
+  - name: guard-names-not-used
+    run: guard names-not-used
   - name: old-builder-retired
     run: python3 tools/check_old_builder_retired.py
     paths: [modules/rupaka/java/**]

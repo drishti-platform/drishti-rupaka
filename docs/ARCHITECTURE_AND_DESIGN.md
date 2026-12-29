@@ -77,8 +77,8 @@ data, accept the user's own analytic code under control, keep each user's privat
 
 ### 1.4 Non-goals
 
-Rūpaka is Power BI-like, not a Power BI replica. It will not become: automatic insights, machine-learned anomaly detection, a Power Query
-clone, a pricing or valuation tool, a federated SQL engine, or an unrestricted notebook. Free-form Python is allowed only at defined,
+Rūpaka is a familiar BI tool, not a replica of any other. It will not become: automatic insights, machine-learned anomaly detection, a visual data-preparation
+tool, a pricing or valuation tool, a federated SQL engine, or an unrestricted notebook. Free-form Python is allowed only at defined,
 guarded insertion points (section 9), never as the way a dashboard is made.
 
 ---
@@ -1419,7 +1419,7 @@ extraction is left to the later release. Rūpaka runs on the existing model laye
 | Pyodide availability and size | install on demand, large download | vendored, pinned, optional; the server runtime is the fallback |
 | Standalone cost without customers | a second distribution | a thin assembly of the same jars; harden when someone runs it |
 | Two forms drift | the module and standalone differ | one code base against ports; contract suites run on both bindings |
-| Scope creep toward a Power BI replica | endless | non-goals (1.4) |
+| Scope creep toward a replica of another BI tool | endless | non-goals (1.4) |
 | A third stack by accident | the motto | guard tests; each wave deletes what it replaces in the same release |
 | Token and model cost | economy rule | deterministic steps do most of the work; one planning call and at most three repairs; caps from policy |
 
@@ -1457,19 +1457,19 @@ The owner's recorded requirements are binding and are taken as given. The items 
 
 ## 25. Product and literature survey: summary
 
-A fuller survey (about 30 products and about 40 papers) was written for the owner on 2026-12-09. Vendor claims were not independently
+A fuller survey (about 30 products and about 40 papers, kept outside the repository) was written for the owner on 2026-12-09. Vendor claims were not independently
 verified; the benchmark of section 20.3 is the evidence this design relies on. The lessons that shape this design:
 
 ### 25.1 Products
 
-| Group | Examples | What they teach |
-|---|---|---|
-| Drag-and-drop BI with AI | Power BI with Copilot, Tableau, Looker, Qlik, ThoughtSpot, Sigma, Amazon Quick, Databricks AI/BI, Metabase, Superset | AI that works sits on a curated semantic model; the AI's output must be a native editable object, ideally after a visible plan; text-file dashboards (PBIR/TMDL, TML, LookML, JSON) make agents useful authors; ThoughtSpot's search tokens are a constrained intermediate form, close to our brief |
-| Warehouse-native | Snowflake Cortex Analyst, Databricks Genie | **verified-query repositories** with regression runs as ground truth; metric views as open YAML |
-| Notebook and "BI as code" | Hex, Evidence, Quarto, Observable, Rill, Lightdash, Cube, dbt, Malloy | prose and markdown with query blocks is a mainstream way to author a report; semantic layers as code; coding agents write YAML well |
-| Dashboards as JSON | Grafana | the best example of a text dashboard that round-trips with a canvas; live by nature |
-| Generative UI | Google A2UI, Vercel json-render, Thesys C1 | convergence on a **closed catalogue plus a validated declarative spec, streamed**: the shape of Sutra, fragments and Elements |
-| Door for agents | MCP everywhere | the SAJHA kit is Rūpaka's door |
+| Group | What they teach |
+|---|---|
+| Drag-and-drop BI with AI | AI that works sits on a curated semantic model; the AI's output must be a native editable object, ideally after a visible plan; text-file dashboards make agents useful authors; search tokens are a constrained intermediate form, close to our brief |
+| Warehouse-native | **verified-query repositories** with regression runs as ground truth; metric views as open YAML |
+| Notebook and "BI as code" | prose and markdown with query blocks is a mainstream way to author a report; semantic layers as code; coding agents write YAML well |
+| Dashboards as JSON | the best example of a text dashboard that round-trips with a canvas; live by nature |
+| Generative UI | convergence on a **closed catalogue plus a validated declarative spec, streamed**: the shape of Sutra, fragments and Elements |
+| Door for agents | the SAJHA kit is Rūpaka's door |
 
 **Gaps nobody fills well** (Rūpaka's opening): a prose to a *whole* dashboard with a true round trip between prose, a text grammar and a canvas;
 on-premises and local-model operation; a product complete with the AI switched off; live tiles inside a generated dashboard; user code under
