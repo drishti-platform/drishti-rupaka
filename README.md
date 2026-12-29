@@ -35,7 +35,7 @@ The module's version is the `version:` of `module.yaml`; the versions that go to
 - Charts with their looks as words of the panel (label density and position and style, value and category axes, legend, tone-word colours, small multiples); a histogram of a numeric field with a drag brush that filters every other panel; matrices with a colour scale per figure, maps that zoom into a clicked country and box charts, all drawn by the Elements painter from the server's figures
 - Server-side compute for very large data: push-down, thinning, streamed Arrow, honest caps
 - User Python and Java analytic functions on the pivot function contract
-- Per-user private uploads (CSV, JSON, Parquet) and sharing of boards and data, managed from the UI
+- Per-user private uploads (Parquet, CSV, TSV, JSON, JSON lines) through the framework's Add data drawer, and sharing of boards through workspaces with members and roles, all from the UI
 - Rachana and Elements as the bedrock
 
 ## Build, install and test the module
