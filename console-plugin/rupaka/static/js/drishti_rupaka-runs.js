@@ -405,11 +405,15 @@
       el.appendChild(acts);
     };
     draw(run);
+    let ended = false;
     const settle = (r) => {
-      if (!R.finished(r.state)) { return; }
+      if (!R.finished(r.state)) {
+        if (!R.active(r.state) && !ended && o.onEnd) { ended = true; o.onEnd(r); }          // failed, cancelled or expired: the card stays, the caller is told (nothing waits for ever)
+        return;
+      }
       stop();
       B.api('GET', '/runs/' + encodeURIComponent(r.id) + '/result?format=json').then((answer) => { if (o.onAnswer) { o.onAnswer(answer, r); } })
-        .catch((x) => { el.appendChild(h('p', { class: 'bi-run-bad', text: R.words(x.code, x.detail) })); });
+        .catch((x) => { el.appendChild(h('p', { class: 'bi-run-bad', text: R.words(x.code, x.detail) })); if (o.onEnd) { o.onEnd(r, x); } });
     };
     if (R.active(run.state)) { stop = R.follow(run, (r) => { draw(r); settle(r); }); } else { settle(run); }
     return { el, stop: () => stop() };
@@ -453,7 +457,9 @@
 
   /**
    * What a visual does with the outcome of B.ask (drishti_rupaka-lib.js): resolves with the answer to draw, now or when its run finishes; with null when the frame shows a
-   * card instead (a failed run, Not now). `o`: {title, reask(waitSeconds, extra) → Promise of an outcome, narrow(), alive() → false once the visual asked again}.
+   * card instead (a failed run, Not now). `o`: {title, reask(waitSeconds, extra) → Promise of an outcome, wait (the inline wait of a re-ask), narrow(),
+   * alive() → false once the visual asked again}. A run the server cancelled because another question of the same visual reached it later is asked
+   * once more while the visual still wants it (that other question may be an older, stale one); a card whose visual asked again resolves null.
    */
   R.settle = function (got, frame, o) {
     o = o || {};
@@ -461,13 +467,18 @@
     if (got.answer !== undefined) { return Promise.resolve(got.answer); }
     return new Promise((resolve) => {
       const alive = () => !o.alive || o.alive();
+      let reasked = false;
+      const ended = (run) => {
+        if (!alive()) { resolve(null); return; }                                   // the visual asked again meanwhile: nothing waits on this card
+        if (!reasked && o.reask && run && run.state === 'cancelled' && /newer selection/.test(String(run.reason || ''))) { reasked = true; o.reask(o.wait == null ? 2 : o.wait).then(next, () => resolve(null)); }
+      };                                                                           // any other end keeps the card: its Run again may still give the answer
       const show = (run) => {
         if (!alive()) { return resolve(null); }
         frame.el.classList.remove('bi-vis-busy');
         frame.el.removeAttribute('aria-busy');
         frame.el.setAttribute('data-run', run.id);
         R.card(frame.body, run, { onAnswer: (answer) => { frame.el.removeAttribute('data-run'); resolve(alive() ? answer : null); },
-          onRerun: (r) => B.ask('/runs/' + encodeURIComponent(r.id) + '/rerun', { data: 'latest' }, 0).then(next) });
+          onRerun: (r) => B.ask('/runs/' + encodeURIComponent(r.id) + '/rerun', { data: 'latest' }, 0).then(next), onEnd: ended });
       };
       const next = (g) => {
         if (!g) { return resolve(null); }
