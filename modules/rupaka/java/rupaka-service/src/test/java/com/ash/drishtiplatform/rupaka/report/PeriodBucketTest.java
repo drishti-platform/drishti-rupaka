@@ -24,7 +24,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 /**
- * A bar over a date axis with {@code format: {period: month}} (A4b, Fable K2: {@code period} is a word of the host, never a key of the Sutra panel). The host asks the date axis bucketed by
+ * A bar over a date axis with {@code format: {period: month}} (A4b, review K2: {@code period} is a word of the host, never a key of the Sutra panel). The host asks the date axis bucketed by
  * the period ({@link LoweredHost#bucketed}), the answer names the period ({@link LoweredHost.Fit#period}) and gives the bucket under the axis's own name, and the panel
  * {@link SutraViews#panel} builds from that answer carries those rows, the labels of the old answer, and no {@code period}.
  */
