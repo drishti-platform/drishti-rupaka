@@ -63,7 +63,7 @@ class StudioLibrariesApiTest {
 
     @Test
     void aDraftThatUsesACoreFragmentChecksWithNoProblem() throws Exception {
-        String sutra = "rachana: 1.8\nsutra: catalogue-draft\nversion: 1\nlibraries: [core@1]\ndata:\n  orders: { rows: [ { ORDER_ID: A1, AMT_USD: 120 } ] }\npanels:\n  - use: core/data-table@1\n    with:\n"
+        String sutra = "rachana: 1.9\nsutra: catalogue-draft\nversion: 1\nlibraries: [core@1]\ndata:\n  orders: { rows: [ { ORDER_ID: A1, AMT_USD: 120 } ] }\npanels:\n  - use: core/data-table@1\n    with:\n"
                 + "      rows: $.orders\n      columns: [ { label: Order, bind: \"@.ORDER_ID\" } ]\n";
         mvc.perform(post("/api/v1/bi/studio/check").header("Authorization", admin()).contentType(MediaType.APPLICATION_JSON)
                 .content(new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(java.util.Map.of("sutra", sutra)))).andExpect(status().isOk()).andExpect(jsonPath("$.problems").isEmpty());

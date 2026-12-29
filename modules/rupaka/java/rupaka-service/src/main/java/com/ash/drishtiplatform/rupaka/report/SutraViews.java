@@ -91,9 +91,9 @@ public final class SutraViews {
             BusinessDays.of(LocalDate.of(2000, 1, 3), BusinessCalendar.of("WEEKENDS")), Duration.ofSeconds(2));
 
     /** The language level a document is written at when a chart figure carries its own format (K8, SPEC 2.16.1); every other document stays at {@link ReportMigrator#LEVEL}. */
-    private static final String LEVEL_18 = SutraAsk.HOST_LEVEL;
-    private static final Rachana RACHANA_18 = Rachana.at(LEVEL_18, RachanaOptions.DEFAULTS, Profile.core());
-    private static final ViewBuilder BUILDER_18 = new ViewBuilder(RACHANA_18.compiler(), RACHANA_18.formats(), new Binder(RACHANA_18.compiler(), RACHANA_18.formats()), TableProvider.NONE,
+    private static final String HOST_LEVEL = SutraAsk.HOST_LEVEL;
+    private static final Rachana RACHANA_HOST = Rachana.at(HOST_LEVEL, RachanaOptions.DEFAULTS, Profile.core());
+    private static final ViewBuilder BUILDER_HOST = new ViewBuilder(RACHANA_HOST.compiler(), RACHANA_HOST.formats(), new Binder(RACHANA_HOST.compiler(), RACHANA_HOST.formats()), TableProvider.NONE,
             BusinessDays.of(LocalDate.of(2000, 1, 3), BusinessCalendar.of("WEEKENDS")), Duration.ofSeconds(2));
 
     private SutraViews() {}
@@ -233,7 +233,7 @@ public final class SutraViews {
         }
         boolean own = ChartWords.ownFormats(panel) || ChartWords.looks18(panel);               // a figure written { field, fmt } is language 1.8 (K8): only such a document is at 1.8
         Map<String, Object> doc = new LinkedHashMap<>();
-        doc.put("rachana", Double.valueOf(own ? LEVEL_18 : ReportMigrator.LEVEL));
+        doc.put("rachana", Double.valueOf(own ? HOST_LEVEL : ReportMigrator.LEVEL));
         doc.put("sutra", "visual");
         if (panel.containsKey("interact")) {
             doc.put("interact", "filter");                    // the page links its panels (SPEC 2.15.1); the panel says how it takes part
@@ -242,7 +242,7 @@ public final class SutraViews {
         doc.put("panels", List.of(panel));
         Sutra compiled;
         try {
-            compiled = (own ? RACHANA_18 : RACHANA).parser().parse(JSON.writeValueAsString(doc), "visual.sutra.yaml", "rupaka");
+            compiled = (own ? RACHANA_HOST : RACHANA).parser().parse(JSON.writeValueAsString(doc), "visual.sutra.yaml", "rupaka");
         } catch (com.ash.drishtiplatform.rachana.SutraException | com.fasterxml.jackson.core.JsonProcessingException e) {
             throw new IllegalStateException("the panel of the visual " + visual.id() + " (" + visual.type() + ") does not compile: " + e.getMessage(), e);
         }
@@ -254,7 +254,7 @@ public final class SutraViews {
             entry.put("totals", m.totals());                  // the engine's own row of totals (table.totalFrom)
         }
         Entity data = new Entity(EntityRef.of("record", visual.id()), Node.of(entry));
-        ViewModel built = (own ? BUILDER_18 : BUILDER).build(ViewBuilder.Request.of(data, compiled));
+        ViewModel built = (own ? BUILDER_HOST : BUILDER).build(ViewBuilder.Request.of(data, compiled));
         for (ViewModel.PanelView p : built.panels()) {
             if (p.error() != null) {
                 throw new IllegalStateException("the panel of the visual " + visual.id() + " (" + visual.type() + ") could not be bound: " + p.error());

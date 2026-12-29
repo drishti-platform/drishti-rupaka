@@ -74,7 +74,7 @@ class ModelRowsTest {
             ModelRows reader = new ModelRows(mq, bound, "trades", BiReportProperties.defaults(), time);
             assertThat(reader.schemas()).containsKey("trade");
             String column = reader.schemas().get("trade").names().get(0);
-            String text = "rachana: 1.8\nsutra: frag\nversion: 1\nlibraries: [core@1]\nmodel: trades\ndata:\n  t: { table: trade }\npanels:\n"
+            String text = "rachana: 1.9\nsutra: frag\nversion: 1\nlibraries: [core@1]\nmodel: trades\ndata:\n  t: { table: trade }\npanels:\n"
                     + "  - use: core/data-table@1\n    with:\n      rows: $.t\n      columns: [ { label: First, bind: \"@." + column + "\" } ]\n";
             Sutra s = SutraAsk.compiler().parser().parse(text, "sutra.yaml", "host");
             FragmentRows.Result r = FragmentRows.panels(s, com.ash.drishtiplatform.rachana.analytic.Lowering.flatten(s.panels()), reader, 5);

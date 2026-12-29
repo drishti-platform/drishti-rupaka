@@ -90,7 +90,7 @@
     const numeric = names.map((n) => !!ctx.index.measures[n] || tb.rows.some((r) => typeof r[tb.at(n)] === 'number'));
     const columns = names.map((n, i) => ({
       id: ids[i], field: ids[i], header: B.label(n), type: numeric[i] ? 'number' : 'text', pinned: i === 0 ? 'left' : null, width: numeric[i] ? 120 : 160,
-      enableRowGroup: false, enablePivot: false, enableValue: false, additive: false, description: n,
+      canGroup: false, canPivot: false, canAggregate: false, additive: false, description: n,
       format: (v) => cellText(v, spec, ctx, n, tb.isMasked(n))
     }));
     const rows = tb.rows.map((r, k) => { const o = { __k: String(k), __r: r }; names.forEach((n, i) => { o[ids[i]] = r[tb.at(n)]; }); return o; });

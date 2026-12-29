@@ -763,7 +763,7 @@ class BiReportApiTest {
     /** C15 (A13 D2b, the i12 part): a saved item whose body is a Sutra is not an old report; the page view and the query refuse it in words that name the canvas, never a 500 or an empty page. */
     @Test @Order(13)
     void aSutraItemGetsAWordedRefusalOnThePageViewAndOnQueryNamingTheCanvas() throws Exception {
-        String sutra = "rachana: 1.8\nsutra: canvas-made\nversion: 1\nlibraries: [core@1]\ndata:\n  orders: { rows: [ { ORDER_ID: A1, AMT_USD: 120 } ] }\npanels:\n  - use: core/data-table@1\n    with:\n      data: orders\n";
+        String sutra = "rachana: 1.9\nsutra: canvas-made\nversion: 1\nlibraries: [core@1]\ndata:\n  orders: { rows: [ { ORDER_ID: A1, AMT_USD: 120 } ] }\npanels:\n  - use: core/data-table@1\n    with:\n      data: orders\n";
         String id = ok(call("POST", "/api/v1/bi/workspaces/me/items", wes(), Map.of("kind", "report", "title", "Canvas made", "body", sutra))).path("id").asText();
         for (String route : List.of("/pages/main/view", "/query")) {
             var r = call("POST", "/api/v1/bi/reports/" + id + route, wes(), "{\"page\":\"main\",\"visual\":\"a\"}").andReturn().getResponse();

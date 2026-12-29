@@ -3,6 +3,10 @@
 
 ## 0.13.0 (2026-12-29; for Drishti framework i13, `v2.9.11.i_13`)
 
+- **The report grids write the Elements grid's own names (Elements 5.0).** A report table's columns say `canGroup`, `canPivot` and
+  `canAggregate`, so the browser console shows no "earlier spelling" line. The module declares the Elements range `>=5.0 <6`.
+- **Studio and the report views read Sutras at language level 1.9.** The Rachana libraries are written for 1.9; a draft that inserts one of
+  their fragments, and the views the host builds, are read at 1.9 (a report written at 1.7 or 1.8 reads as before).
 - **The editor API test follows the measure-formula route's neutral name** (`POST /api/v1/tables/editor/formula` with `{formula}`, Drishti S14). More BI product names on the guard's list.
 - **The designer, the theme page and the report page no longer load the Elements grid's compatibility adapter.** None of them used it; they draw the same.
 - **A guard keeps other companies' product names out.** `config/names-not-used.txt` lists them; the commit gate (`guard names-not-used`) fails on any of them in a tracked file or a file name. Vendored folders and released changelog sections are not read.

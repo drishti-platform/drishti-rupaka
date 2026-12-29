@@ -59,8 +59,8 @@ public final class SutraAsk implements AutoCloseable {
     private final BiReportProperties props;
     private final LibraryOffer offer;
 
-    /** The language level every Sutra the host compiles is read at: Studio drafts, fragments of the libraries and the views the host builds (the one constant; {@code SutraViews.LEVEL_18} is this). */
-    public static final String HOST_LEVEL = "1.8";
+    /** The language level every Sutra the host compiles is read at: Studio drafts, fragments of the libraries and the views the host builds (the one constant; {@code SutraViews.HOST_LEVEL} is this; the libraries are written for 1.9, and a Sutra uses fragments of its own level or below). */
+    public static final String HOST_LEVEL = "1.9";
 
     /**
      * The offers of the contexts that are open, the newest last: the compiler reads its library set from the newest (the framework re-resolves the set when a module is
