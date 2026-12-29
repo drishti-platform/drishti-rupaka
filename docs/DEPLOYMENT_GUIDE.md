@@ -7,7 +7,7 @@ Windows. A PDF copy is [DEPLOYMENT_GUIDE.pdf](DEPLOYMENT_GUIDE.pdf). The Windows
 
 ## 1. The two forms
 
-| Form | State in this release |
+| Form | What it is |
 |---|---|
 | **A module in Drishti** (`rupaka`) | reports, boards, the designer, governance, BI AI, themes and Python visuals as one module, granted per user or role. Sections 2 to 7 install it |
 | **The standalone host** (on-Drishti mode) | a thin Python process (`tools/rupaka.py`) that serves Sutra dashboards and reads a running Drishti server only through its published API, with a personal API token. It needs no build and installs nothing: section 8 |
@@ -230,4 +230,4 @@ The console keeps a pool of connections to the server (`backend.pool_size`, 512 
 
 - **Intraday P&L is a preview** and not for production use. Keep the stream off (`DRISHTI_VAR_PV_STREAM` off); files act only when a site loads a batch of run kind `INTRADAY`.
 - **A whole lake on plain files cannot be configured:** a lake file that says `format: files` is refused. Use Delta or Iceberg; the File connector reading JSON Lines folders is a separate feature.
-- **PostgreSQL and Aerospike lakes were not tested in this release.** Use them only after your own acceptance run.
+- **PostgreSQL and Aerospike lakes are not covered by this repository's tests.** Use them only after your own acceptance run.
