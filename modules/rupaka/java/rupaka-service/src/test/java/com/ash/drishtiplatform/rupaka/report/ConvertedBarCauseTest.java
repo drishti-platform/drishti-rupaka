@@ -31,7 +31,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
- * A converted bar panel that the canvas answers "not drawn here yet" (Fable ruling 2026-12-12): which of the three causes it is. The shipped converted bar is the fold fixture's
+ * A converted bar panel that the canvas answers "not drawn here yet" (review ruling 2026-12-12): which of the three causes it is. The shipped converted bar is the fold fixture's
  * {@code chart} (a column with field-parameter wells); the two others are the wells check and the formats check of {@code ChartWords}.
  */
 @Tag("kernel")

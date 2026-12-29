@@ -37,7 +37,7 @@
 - **Fixed: `tools/app.py build` puts the module's jar into the Maven repository you name** (`mvn install` instead of `mvn package`). Banking's build reads it there; following both guides, it
   stopped with "could not be resolved: drishti-rupaka".
 - Java 25 only: the build level is 25 (`maven.compiler.release`, enforcer `[25,26)`, compiler plugin 3.14.1); every mention of Java 21 in guides, scripts and comments is now Java 25; `--enable-native-access=ALL-UNNAMED` in the test JVMs.
-- **Freshness through the kernel API's preview package (API 1.0, Fable ruling 2).** `RupakaConfiguration` reads a kind's staleness
+- **Freshness through the kernel API's preview package (API 1.0, review ruling 2).** `RupakaConfiguration` reads a kind's staleness
   with `api.kernel.preview.Freshness.of(kernel).staleSince(kind)`; the frozen `Kernel` no longer has `freshness()`. Merges together with
   drishti-api's and drishti's `i12/api-1-0`.
 - **The standalone host carries the released Elements 4.2.0** (the tag `v4.2.0`; its copy was a build made before the release). The release adds the click on a line or area point, the brushing
