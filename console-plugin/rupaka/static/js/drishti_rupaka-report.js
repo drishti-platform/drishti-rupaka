@@ -47,6 +47,13 @@
   let theme = null, families = {}, board = null, tips = null;        // 2.4.0: the report's theme, the format family of each type, its board pages, its tooltip pages
   const themed = (spec) => B.theme.spec(spec, theme, families);
   const frames = new Map();                 // visual id -> {frame, spec, token, res, mq, follow, chip}
+  // A visual's questions are numbered per visual id for the whole page, across grid redraws (Reset, a bookmark): an answer is drawn only when its
+  // question is the newest of that visual and its frame is still on the page, so a stale answer never paints over, or blocks, a newer one.
+  const askSeq = new Map();                 // visual id -> the number of its newest question
+  function nextAsk(id) { const t = (askSeq.get(id) || 0) + 1; askSeq.set(id, t); return t; }
+  function newestAsk(id, entry, token) { return frames.get(id) === entry && entry.token === token && askSeq.get(id) === token; }
+  /** The server cancelled this question because another question of the same visual reached it later (that one may be the older, stale one). */
+  function replacedByNewer(e) { return !!e && e.code === 'DRS-9083' && /newer selection/.test(String(e.detail || e.reason || '')); }
   const rolling = {};                       // visual id -> the points a rolling chart has collected since the page opened
   let watch = null, indicator = null, refresher = null, seenGeneration = 0, wasOff = false;
   let linked = null;                        // the page's linked frame (drishti_rupaka-linked.js): one coordinator, clock and painter for the visuals the Sutra painter draws
@@ -276,13 +283,14 @@
   /** The reader's state a visual is asked under, as one word to compare. */
   function stateSig(spec) { return JSON.stringify([pageId, stateFor(spec), state.mode, state.asTable[spec.id] || false]); }
 
-  function askAndDraw(spec, entry, quiet, sig) {
-    const token = ++entry.token;
+  function askAndDraw(spec, entry, quiet, sig, retried) {
+    const token = entry.token = nextAsk(spec.id);
+    const current = () => newestAsk(spec.id, entry, token);
     if (VGROUP[spec.type] === 'static' || VGROUP[spec.type] === 'entity') { entry.frame.result(null, (host) => B.visuals.draw(host, themed(spec), ctxFor(spec), null)); return Promise.resolve(); }
     if (VGROUP[spec.type] === 'python') { return loadPython(spec, entry, token, quiet); }
     if (!quiet) { entry.frame.busy(); }
-    const done = ask(spec, entry, token, quiet).then((res) => {
-      if (!res || token !== entry.token) { return null; }
+    const done = ask(spec, entry, token, quiet, retried).then((res) => {
+      if (!res || !current()) { return null; }
       entry.mq = res.mq || null;
       // parameter values and Show as items ride on the model query (MQ v2): the report's own answer gave the query, the server answers it with them
       const asked = askedMq(entry);
@@ -291,7 +299,7 @@
       if (asked !== entry.mq && entry.mq && !DISTRIBUTIONS[spec.type] && JSON.stringify(asked) !== JSON.stringify(entry.mq)) { return B.enqueue(() => B.mq.ask(asked)).then((a) => [Object.assign({}, res, { columns: named(a.columns), rows: a.rows, rowCount: a.rowCount, totals: undefined, highlight: null, formats: formats(a.columns), meta: Object.assign({}, res.meta, a.meta) })]); }
       return [res];
     }).then((got) => {
-      if (!got || token !== entry.token) { return; }
+      if (!got || !current()) { return; }
       const res = got[0];
       if (state.all[spec.id]) { res.allShown = true; }
       entry.res = res;
@@ -301,7 +309,8 @@
       draw(spec.id, quiet);
       if (!quiet) { follow(spec, entry); }
     }, (e) => {
-      if (token !== entry.token) { return; }
+      if (!current()) { return; }                                               // a stale question: its failure is not this visual's any more
+      if (replacedByNewer(e) && !retried) { return askAndDraw(spec, entry, quiet, sig, true); }          // the newest question was cancelled by a stale one that reached the server later: asked once more
       if (quiet && entry.res) { B.live.markStale(entry.frame, true, e.code ? e.code + ' ' + e.detail : e.message); } else { entry.frame.error(e); }
     });
     entry.issued = { sig, promise: done };                                      // a question out under this state: the linked coordinator's ask waits for it, it does not ask again
@@ -313,16 +322,17 @@
    * redraw asks as before (live views stay streams). The first draw of a page is not an interaction; a later ask (a slicer, a cross-filter, a drill) is, and an
    * interaction that would need a background run is refused at once with the way forward. A ?run=<id> in the address draws its visual from the stored result.
    */
-  function ask(spec, entry, token, quiet) {
+  function ask(spec, entry, token, quiet, retried) {
     const path = drishti_url('/reports/') + B.id2path(reportId) + '/query';
     const body = { page: pageId, visual: spec.id, state: stateFor(spec) };
     const R = B.runs;
     if (!R || !B.ask || quiet) { return B.enqueue(() => B.api('POST', path, body)); }
-    const interaction = !!entry.asked;
+    const interaction = retried ? !!entry.interaction : !!entry.asked;          // asked once more after a replacement: the same kind of question as before
     entry.asked = true;
+    entry.interaction = interaction;
     return R.fromUrl(spec.id, q('[data-run-banner]')).then((stored) => stored || R.settings().then((st) => {
       const again = (wait, extra) => B.enqueue(() => B.ask(path, Object.assign({}, body, { interaction, supersedes: reportId + '/' + pageId + '/' + spec.id }, extra || {}), wait));
-      return again(R.seconds(st.inlineWait)).then((got) => R.settle(got, entry.frame, { title: spec.title, reask: again, alive: () => token === entry.token,
+      return again(R.seconds(st.inlineWait)).then((got) => R.settle(got, entry.frame, { title: spec.title, reask: again, wait: R.seconds(st.inlineWait), alive: () => newestAsk(spec.id, entry, token),
         narrow: () => { const d = q('[data-date]'); if (d) { d.focus(); } } }));
     }));
   }
@@ -383,12 +393,12 @@
     if (!B.python) { entry.frame.error({ code: 'DRS-9074', detail: 'The Python visual script did not load.' }); return Promise.resolve(); }
     if (!quiet) { entry.frame.busy(); }
     return B.python.run(spec, { report: reportId, page: pageId, state: stateFor(spec) }).then((res) => {
-      if (token !== entry.token) { return; }
+      if (!newestAsk(spec.id, entry, token)) { return; }
       entry.frame.result(null, (host) => B.visuals.drawHost(host, spec, ctxFor(spec), res), quiet ? { keep: true } : undefined);          // the python visual is a host panel of the Sutra page: its run is what the kind's painter draws
       B.python.footer(entry.frame.foot, res);
       B.live.markStale(entry.frame, false);
     }, (e) => {
-      if (token !== entry.token) { return; }
+      if (!newestAsk(spec.id, entry, token)) { return; }
       if (quiet && entry.frame.body.querySelector('.bi-py-chart,.bi-py-img,drishti-chart')) { B.live.markStale(entry.frame, true, e.code ? e.code + ' ' + e.detail : e.message); return; }
       entry.frame.error(e);
       if (e.traceback) { entry.frame.body.appendChild(B.h('pre', { class: 'bi-py-trace', 'data-py-trace': '', text: e.traceback })); }
@@ -708,8 +718,10 @@
     q('[data-date]').value = '';
     { const t = document.getElementById('asofDate'); if (t && t.value) { q('[data-date]').value = t.value; } }
     Object.keys(state.drills).forEach((k) => { delete state.drills[k]; });
-    openRow({ slicers: {}, fresh: true }).then(() => {                             // Reset: no slicer state and no control values; the row shows the server's defaults
-      refreshAll(null, null, true);
+    // Reset: no slicer state and no control values; the row shows the server's defaults. The grid is drawn once and asks each visual once (asking every
+    // visual and then drawing the grid sent two questions per visual, and the older one could cancel the newer at the server).
+    return openRow({ slicers: {}, fresh: true }).then(() => {
+      syncClock();
       drawGrid();
     });
   }

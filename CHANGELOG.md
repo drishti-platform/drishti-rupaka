@@ -3,6 +3,7 @@
 
 ## Unreleased
 
+- **After Reset every visual shows the newest answer.** Reset asks each visual once; an answer to an older question of a visual is never drawn over, and never holds up, the answer to its newest one, and a newest question the server cancelled as replaced by a newer selection is asked once more instead of showing the cancellation.
 - **The editor API test follows the measure-formula route's neutral name** (`POST /api/v1/tables/editor/formula` with `{formula}`, Drishti S14). More BI product names on the guard's list.
 - **The designer, the theme page and the report page no longer load the Elements grid's compatibility adapter.** None of them used it; they draw the same.
 - **A guard keeps other companies' product names out.** `config/names-not-used.txt` lists them; the commit gate (`guard names-not-used`) fails on any of them in a tracked file or a file name. Vendored folders and released changelog sections are not read.
