@@ -35,7 +35,7 @@ class FragmentRowsTest {
     private static final String USE = "      - use: core/data-table@1\n        with:\n          rows: $.%s\n          columns: [ { label: Desk, bind: \"@.DESK\" }, { label: Notional, bind: \"@.NOTIONAL\", fmt: amount0, total: true } ]\n";
 
     private static String text(String entries, String panels) {
-        return "rachana: 1.8\nsutra: frag\nversion: 1\nlibraries: [core@1]\ndata:\n" + entries + "panels:\n" + panels;
+        return "rachana: 1.9\nsutra: frag\nversion: 1\nlibraries: [core@1]\ndata:\n" + entries + "panels:\n" + panels;
     }
 
     private static final TableSchema TRADES = new TableSchema("trades", List.of(new TableSchema.Column("DESK", "string", true, false), new TableSchema.Column("NOTIONAL", "decimal", true, false)),
