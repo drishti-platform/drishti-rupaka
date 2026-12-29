@@ -3,6 +3,9 @@
 
 ## 0.14.0 (unreleased)
 
+- **The standalone host carries Elements 5.0.0** (`standalone/vendor/drishti-elements/5.0.0/`, replacing 4.2.1: the release tree of commit `c1f7a004`,
+  prepared, not tagged yet, and its one-file pack; the tree carries `THIRD-PARTY-NOTICES.txt`). **The Studio canvas loads Elements 5.0.0**
+  (`STUDIO_ELEMENTS`): the pack Rachana vendors. Nothing on a page changes.
 - **The report grids write the Elements grid's own names (Elements 5.0).** A report table's columns say `canGroup`, `canPivot` and
   `canAggregate`, so the browser console shows no "earlier spelling" line. The module declares the Elements range `>=5.0 <6`.
 - **Studio and the report views read Sutras at language level 1.9.** The Rachana libraries are written for 1.9; a draft that inserts one of
