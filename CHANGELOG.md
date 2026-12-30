@@ -3,6 +3,8 @@
 
 ## 0.14.0 (unreleased)
 
+- **BI Studio opens on Elements 5.0.0.** The studio no longer passes `label` to the Elements designer shell: in 5.0.0 the shell's label is a
+  read-only default that the shell never reads, so passing it stopped the studio before it was ready. Nothing on the page changes.
 - **The standalone host carries Elements 5.0.0** (`standalone/vendor/drishti-elements/5.0.0/`, replacing 4.2.1: the release tree of commit `d541b6e2`,
   prepared, not tagged yet, and its one-file pack; the tree carries `THIRD-PARTY-NOTICES.txt`). **The Studio canvas loads Elements 5.0.0**
   (`STUDIO_ELEMENTS`): the pack Rachana vendors. Nothing on a page changes.
