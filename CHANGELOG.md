@@ -3,7 +3,7 @@
 
 ## 0.14.0 (unreleased)
 
-- **The standalone host carries Elements 5.0.0** (`standalone/vendor/drishti-elements/5.0.0/`, replacing 4.2.1: the release tree of commit `00b27953`,
+- **The standalone host carries Elements 5.0.0** (`standalone/vendor/drishti-elements/5.0.0/`, replacing 4.2.1: the release tree of commit `d541b6e2`,
   prepared, not tagged yet, and its one-file pack; the tree carries `THIRD-PARTY-NOTICES.txt`). **The Studio canvas loads Elements 5.0.0**
   (`STUDIO_ELEMENTS`): the pack Rachana vendors. Nothing on a page changes.
 - **The report grids write the Elements grid's own names (Elements 5.0).** A report table's columns say `canGroup`, `canPivot` and
