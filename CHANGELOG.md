@@ -1,7 +1,7 @@
 <!-- Copyright (c) 2026 Ashutosh Sinha. Proprietary. All rights reserved. -->
 # Changelog
 
-## 0.14.0 (unreleased)
+## 0.14.0 (2026-12-29; for Drishti framework i14, `v2.9.11.i_14`)
 
 - **The standalone host carries Elements 5.0.0** (`standalone/vendor/drishti-elements/5.0.0/`, replacing 4.2.1: the release tree of commit `d541b6e2`,
   prepared, not tagged yet, and its one-file pack; the tree carries `THIRD-PARTY-NOTICES.txt`). **The Studio canvas loads Elements 5.0.0**
