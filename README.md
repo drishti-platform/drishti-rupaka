@@ -9,6 +9,9 @@ Drishti, granted per user or role, and as a **standalone application** with its 
 
 ## Compatibility
 
+This is **Drishti Rūpaka 0.15.0** (Drishti s15), for Drishti framework 2.9.11.i15 (`v2.9.11.i_15`) and Drishti Elements 5.1.0, which the standalone host and the Studio canvas load; report pages read
+write-back drafts on the overlay read routes. Drishti Banking 1.8.0 requires it.
+
 | Needs | Where the pin is |
 |---|---|
 | Drishti framework | the `-Drevision=` line of `.mvn/maven.config` and `pom.xml` |
