@@ -4,7 +4,7 @@
 ## 0.15.0 (unreleased; for Drishti framework i15, `v2.9.11.i_15`)
 
 - **The standalone host and the Studio canvas load Elements 5.1.0** (`standalone/vendor/drishti-elements/5.1.0/`, replacing 5.0.0: the release tree of commit
-  `2e25b4a5`, prepared, not tagged yet, and its one-file pack; `STUDIO_ELEMENTS`).
+  `2e25b4a5` (it differs from the tag `v5.1.0` only in documents, one test and a list of checks), and its one-file pack; `STUDIO_ELEMENTS`).
 
 ## 0.14.0 (2026-12-30; for Drishti framework i14, `v2.9.11.i_14`)
 
