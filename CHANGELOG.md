@@ -1,6 +1,11 @@
 <!-- Copyright (c) 2026 Ashutosh Sinha. Proprietary. All rights reserved. -->
 # Changelog
 
+## Unreleased
+
+- **The standalone host and the Studio canvas load Elements 5.1.0** (`standalone/vendor/drishti-elements/5.1.0/`, replacing 5.0.0: the release tree of commit
+  `2e25b4a5`, prepared, not tagged yet, and its one-file pack; `STUDIO_ELEMENTS`).
+
 ## 0.14.0 (2026-12-30; for Drishti framework i14, `v2.9.11.i_14`)
 
 - **BI Studio opens on Elements 5.0.0.** The studio no longer passes `label` to the Elements designer shell: in 5.0.0 the shell's label is a
