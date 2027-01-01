@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.rupaka.board;
 
-import com.ash.drishtiplatform.framework.jobs.schedule.Schedules;
+import com.ash.drishtiplatform.api.kernel.preview.ScheduleTexts;
 import com.ash.drishtiplatform.framework.server.alerts.TileAlert;
 import com.ash.drishtiplatform.framework.server.model.dataset.DatasetParser;
 import com.ash.drishtiplatform.rupaka.report.Report;
@@ -300,11 +300,8 @@ public final class BoardParser {
         }
         String trigger = n.has("trigger") ? n.path("trigger").asText() : base != null ? base.trigger() : null;
         if (trigger != null && !trigger.equals("live") && !trigger.equals("after-load")) {
-            try {
-                Schedules.parse(trigger, Schedules.Dialect.SUBSCRIPTION);
-            } catch (IllegalArgumentException e) {
-                out.add(error(path + ".trigger", "trigger is live, after-load or a schedule (business-days 07:30, hourly): " + e.getMessage()));
-            }
+            ScheduleTexts.server().problem(trigger, ScheduleTexts.Place.SUBSCRIPTION).ifPresent(why -> out.add(error(path + ".trigger",
+                    "trigger is live, after-load or a schedule (business-days 07:30, hourly): " + why)));
         }
         String severity = n.has("severity") ? n.path("severity").asText() : base != null ? base.severity() : null;
         if (severity != null && !Set.of("info", "warn", "critical").contains(severity)) {
