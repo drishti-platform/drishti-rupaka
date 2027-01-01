@@ -15,7 +15,7 @@
  */
 package com.ash.drishtiplatform.rupaka.board;
 
-import com.ash.drishtiplatform.framework.common.schedule.SubscriptionSchedule;
+import com.ash.drishtiplatform.framework.jobs.schedule.Schedules;
 import com.ash.drishtiplatform.framework.server.alerts.TileAlert;
 import com.ash.drishtiplatform.framework.server.model.dataset.DatasetParser;
 import com.ash.drishtiplatform.rupaka.report.Report;
@@ -301,7 +301,7 @@ public final class BoardParser {
         String trigger = n.has("trigger") ? n.path("trigger").asText() : base != null ? base.trigger() : null;
         if (trigger != null && !trigger.equals("live") && !trigger.equals("after-load")) {
             try {
-                SubscriptionSchedule.parse(trigger);
+                Schedules.parse(trigger, Schedules.Dialect.SUBSCRIPTION);
             } catch (IllegalArgumentException e) {
                 out.add(error(path + ".trigger", "trigger is live, after-load or a schedule (business-days 07:30, hourly): " + e.getMessage()));
             }

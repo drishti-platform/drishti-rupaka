@@ -68,6 +68,11 @@ class PythonRunsTest {
         public List<Event> recent(int limit, String subject) {
             return List.of();
         }
+
+        @Override
+        public void recordAllOrThrow(List<Event> events) {
+            recordAll(events);
+        }
     };
     final Principal ann = new Principal("ann", List.of("analyst"));
 
