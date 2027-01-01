@@ -1,6 +1,11 @@
 <!-- Copyright (c) 2026 Ashutosh Sinha. Proprietary. All rights reserved. -->
 # Changelog
 
+## Unreleased
+
+- **Board triggers through the kernel API.** A board's or a tile's `notify.trigger` is checked by the server's schedule reader through the
+  kernel API (`ScheduleTexts`, preview), not by reaching the jobs' internal parser; the recorded kernel internals lose the old schedule package.
+
 ## 0.15.0 (2027-01-01; for Drishti framework i15, `v2.9.11.i_15`)
 
 - **The standalone host and the Studio canvas load Elements 5.1.0** (`standalone/vendor/drishti-elements/5.1.0/`, replacing 5.0.0: the release tree of commit
