@@ -3,7 +3,7 @@
 
 ## Unreleased
 
-- **Drishti Elements 5.3.0 in the standalone host** (the release tree and its one-file pack, commit `dbfb12c0`, prepared); the Studio canvas loads it.
+- **Drishti Elements 5.3.0 in the standalone host** (the release tree and its one-file pack, commit `aa0f2231`, prepared); the Studio canvas loads it.
 - **Board triggers through the kernel API.** A board's or a tile's `notify.trigger` is checked by the server's schedule reader through the
   kernel API (`ScheduleTexts`, preview), not by reaching the jobs' internal parser; the recorded kernel internals lose the old schedule package.
 

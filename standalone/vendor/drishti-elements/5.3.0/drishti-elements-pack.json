@@ -119,8 +119,8 @@
       "integrity": "sha384-yDOS1c/KNq4SCyyCqgR8HMD7dGVaCleUXG7mO23QBYrd4ZKvwv6Q7jJn7yVBaKpO"
     },
     "drishti-elements.js": {
-      "bytes": 5531195,
-      "integrity": "sha384-4q080R12/vWVV5PKQk195RmTtvbRxWTkzccYQJyYOSN7pYpQ9apxMTUy9KI8Y5H4"
+      "bytes": 5531335,
+      "integrity": "sha384-k2Suit8KazdcpnisNRKm2l5FNJs2GjXfdTJJkH+wxhGgAHmR4AKEkGS1paaSd14c"
     },
     "elements/drishti-data-core/drishti_data-worker.js": {
       "bytes": 5226,
