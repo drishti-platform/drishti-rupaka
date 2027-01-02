@@ -1,7 +1,7 @@
 <!-- Copyright (c) 2026 Ashutosh Sinha. Proprietary. All rights reserved. -->
 # Changelog
 
-## Unreleased
+## 0.16.0 (unreleased; for Drishti framework i16, `v2.9.11.i_16`)
 
 - **Drishti Elements 5.3.0 in the standalone host** (the release tree and its one-file pack, commit `aa0f2231`, prepared); the Studio canvas loads it.
 - **Board triggers through the kernel API.** A board's or a tile's `notify.trigger` is checked by the server's schedule reader through the
