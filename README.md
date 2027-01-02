@@ -9,8 +9,8 @@ Drishti, granted per user or role, and as a **standalone application** with its 
 
 ## Compatibility
 
-This is **Drishti Rūpaka 0.15.0** (Drishti s15), for Drishti framework 2.9.11.i15 (`v2.9.11.i_15`) and Drishti Elements 5.1.0, which the standalone host and the Studio canvas load; report pages read
-write-back drafts on the overlay read routes. Drishti Banking 1.8.0 requires it.
+This is **Drishti Rūpaka 0.16.0** (Drishti s16), for Drishti framework 2.9.11.i16 (`v2.9.11.i_16`) and Drishti Elements 5.3.0, which the standalone host and the Studio canvas load; report pages read
+write-back drafts on the overlay read routes, and a board's or tile's trigger is checked by the server's schedule reader. Drishti Banking 1.9.0 requires it.
 
 | Needs | Where the pin is |
 |---|---|
